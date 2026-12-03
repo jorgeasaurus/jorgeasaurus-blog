@@ -1,9 +1,11 @@
 :root {
+  /* Ink: luminance follows attention. Reading text is the brightest thing on
+     the page; secondary copy steps down; chrome steps down again. */
   --ink: #ffffff;
-  --ink-soft: rgba(238, 255, 244, 0.78);
-  --ink-muted: rgba(225, 255, 235, 0.58);
-  --glass-line: rgba(211, 255, 225, 0.18);
-  --glass-line-strong: rgba(229, 255, 237, 0.34);
+  --ink-1: #f7fdf9;
+  --ink-2: rgba(232, 246, 237, 0.86);
+  --ink-3: rgba(222, 240, 229, 0.78);
+  --ink-4: rgba(222, 240, 229, 0.5);
   --sprout: #9df0b6;
   --sprout-bright: #d7ffe3;
   --deep-forest: #06100b;
@@ -32,11 +34,7 @@ html {
 body {
   min-height: 100vh;
   margin: 0;
-  background:
-    radial-gradient(circle at 78% 6%, rgba(157, 240, 182, 0.14), transparent 24%),
-    radial-gradient(circle at 10% 18%, rgba(255, 255, 255, 0.08), transparent 20%),
-    linear-gradient(180deg, rgba(3, 8, 5, 0.02), rgba(3, 8, 5, 0.42)),
-    var(--deep-forest);
+  background: var(--deep-forest);
 }
 
 button,

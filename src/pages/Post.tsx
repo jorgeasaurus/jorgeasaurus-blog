@@ -184,7 +184,7 @@ export default function Post() {
     borderRadius: 30,
     type: 'rounded',
   })
-  const articleGlassRef = useLiquidGlassSurface<HTMLElement>({
+  const articleGlassRef = useLiquidGlassSurface<HTMLDivElement>({
     borderRadius: 30,
     type: 'rounded',
   })
@@ -281,9 +281,12 @@ export default function Post() {
       <p className="reading-status" ref={statusRef}>
         {readingStatus(minutes, 0)}
       </p>
-      <div className={outline.length >= 2 ? 'post-frame post-frame--with-wayfinder' : 'post-frame'}>
+      <div
+        className={`post-frame glass-panel${outline.length >= 2 ? ' post-frame--with-wayfinder' : ''}`}
+        ref={articleGlassRef}
+      >
       <ArticleWayfinder key={slug} outline={outline} />
-      <article key="article" className="content-panel glass-panel" ref={articleGlassRef}>
+      <article key="article" className="content-panel">
         <header className="post__header">
           <div className="post__kicker">
             <p className="post-card-date">{formatDate(postMeta.date)}</p>

@@ -104,57 +104,59 @@ export default function Home() {
       <Topbar />
       <section className="content-area">
         <h2 className="visually-hidden">Posts</h2>
-        <div className="listing-tools glass-panel" ref={listingGlassRef}>
-          <PostFilters posts={posts} matchCount={filtered.length} />
-        </div>
-        {visiblePosts.map((post, index) => (
-          <PostCard
-            key={post.slug}
-            post={post}
-            featured={index === 0 && currentPage === 1 && !filtersActive}
-            minutes={readingMinutes(post.slug)}
-          />
-        ))}
-        {totalPages > 1 && (
-          <nav className="pagination" aria-label="Posts pagination">
-            {currentPage > 1 ? (
-              <Link className="pagination-link pagination-link--wide" to={listingPath({ category, tag: activeTag, page: currentPage - 1 })} onClick={scrollToTopOnPrimaryClick}>
-                ← Newer
-              </Link>
-            ) : (
-              <span className="pagination-slot" aria-hidden="true" />
-            )}
-            <div className="pagination-pages">
-              {Array.from({ length: totalPages }, (_, index) => {
-                const page = index + 1
-                const isCurrent = page === currentPage
+        <div className="post-sheet">
+          <div className="listing-tools glass-panel" ref={listingGlassRef}>
+            <PostFilters posts={posts} matchCount={filtered.length} />
+          </div>
+          {visiblePosts.map((post, index) => (
+            <PostCard
+              key={post.slug}
+              post={post}
+              featured={index === 0 && currentPage === 1 && !filtersActive}
+              minutes={readingMinutes(post.slug)}
+            />
+          ))}
+          {totalPages > 1 && (
+            <nav className="pagination" aria-label="Posts pagination">
+              {currentPage > 1 ? (
+                <Link className="pagination-link pagination-link--wide" to={listingPath({ category, tag: activeTag, page: currentPage - 1 })} onClick={scrollToTopOnPrimaryClick}>
+                  ← Newer
+                </Link>
+              ) : (
+                <span className="pagination-slot" aria-hidden="true" />
+              )}
+              <div className="pagination-pages">
+                {Array.from({ length: totalPages }, (_, index) => {
+                  const page = index + 1
+                  const isCurrent = page === currentPage
 
-                return isCurrent ? (
-                  <span
-                    className="pagination-link pagination-link--active"
-                    aria-current="page"
-                    key={page}
-                  >
-                    {page}
-                  </span>
-                ) : (
-                  <Link className="pagination-link" to={listingPath({ category, tag: activeTag, page })} key={page} onClick={scrollToTopOnPrimaryClick}>
-                    {page}
-                  </Link>
-                )
-              })}
-            </div>
-            {currentPage < totalPages ? (
-              <Link className="pagination-link pagination-link--wide" to={listingPath({ category, tag: activeTag, page: currentPage + 1 })} onClick={scrollToTopOnPrimaryClick}>
-                Older →
-              </Link>
-            ) : (
-              <span className="pagination-link pagination-link--wide pagination-link--disabled">
-                Older →
-              </span>
-            )}
-          </nav>
-        )}
+                  return isCurrent ? (
+                    <span
+                      className="pagination-link pagination-link--active"
+                      aria-current="page"
+                      key={page}
+                    >
+                      {page}
+                    </span>
+                  ) : (
+                    <Link className="pagination-link" to={listingPath({ category, tag: activeTag, page })} key={page} onClick={scrollToTopOnPrimaryClick}>
+                      {page}
+                    </Link>
+                  )
+                })}
+              </div>
+              {currentPage < totalPages ? (
+                <Link className="pagination-link pagination-link--wide" to={listingPath({ category, tag: activeTag, page: currentPage + 1 })} onClick={scrollToTopOnPrimaryClick}>
+                  Older →
+                </Link>
+              ) : (
+                <span className="pagination-link pagination-link--wide pagination-link--disabled">
+                  Older →
+                </span>
+              )}
+            </nav>
+          )}
+        </div>
         <NewsletterSignup />
       </section>
       <BackdropCredit />
