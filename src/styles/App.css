@@ -2047,6 +2047,11 @@ code {
   outline-offset: 3px;
 }
 
+/* The hero figure clips at its rounded edge, so its ring sits inside. */
+.image-expand-trigger--hero:focus-visible {
+  outline-offset: -4px;
+}
+
 .image-expand-trigger img {
   transition: filter var(--t-light) var(--ease-light);
 }
@@ -2671,6 +2676,13 @@ code {
 
 @media (prefers-reduced-transparency: reduce) {
   .topbar.glass-panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgb(9, 19, 14);
+  }
+
+  /* The hand-written menu, before Glisse loads or if it never does. */
+  .topbar:not([data-glass]) > .topbar-menu {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background-color: rgb(9, 19, 14);
