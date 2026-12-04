@@ -2,7 +2,6 @@ import usePageMetadata from '../hooks/usePageMetadata'
 import Topbar from '../components/Topbar'
 import WallpaperStage from '../components/WallpaperStage'
 import BackdropCredit from '../components/BackdropCredit'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 
 interface Project {
   name: string
@@ -218,10 +217,6 @@ function ProjectCard({ project, featured = false }: { project: Project; featured
 }
 
 export default function Projects() {
-  const sheetGlassRef = useLiquidGlassSurface<HTMLElement>({
-    borderRadius: 28,
-    type: 'rounded',
-  })
 
   usePageMetadata('projects')
 
@@ -229,7 +224,7 @@ export default function Projects() {
     <main className="blog-shell">
       <WallpaperStage />
       <Topbar />
-      <article className="projects-sheet glass-panel" ref={sheetGlassRef}>
+      <article className="projects-sheet glass-panel liquid-glass-surface">
         <header className="projects-header">
           <h1>Projects</h1>
         </header>

@@ -1,7 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { formatDate, type PostMeta } from '../lib/posts'
 import { cardKeywords, categoryLabel, listingPath } from '../lib/postSearch.mjs'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 
 interface PostCardProps {
   post: PostMeta
@@ -11,17 +10,12 @@ interface PostCardProps {
 
 export default function PostCard({ post, featured = false, minutes = 0 }: PostCardProps) {
   const [searchParams] = useSearchParams()
-  const glassRef = useLiquidGlassSurface<HTMLElement>({
-    borderRadius: featured ? 34 : 24,
-    type: 'rounded',
-  })
   const category = searchParams.get('category')
   const keywords = cardKeywords(post)
 
   return (
     <article
-      className={`post-card glass-panel ${featured ? 'post-card--featured' : ''}`}
-      ref={glassRef}
+      className={`post-card glass-panel liquid-glass-surface ${featured ? 'post-card--featured' : ''}`}
     >
       <div className="post-card-body">
         <div className="post-card-meta">

@@ -11,7 +11,6 @@ import { sortPostsByDate } from '../lib/posts'
 import { filterPosts, listingPath } from '../lib/postSearch.mjs'
 import { readingMinutes } from '../lib/readingTime'
 import posts from '../content/posts'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 
 const POSTS_PER_PAGE = 5
 
@@ -28,10 +27,6 @@ function scrollToTopOnPrimaryClick(event: MouseEvent<HTMLAnchorElement>) {
 
 export default function Home() {
   const [searchParams] = useSearchParams()
-  const listingGlassRef = useLiquidGlassSurface<HTMLDivElement>({
-    borderRadius: 34,
-    type: 'rounded',
-  })
 
   const category = searchParams.get('category') ?? ''
   const activeTag = searchParams.get('tag') ?? ''
@@ -105,7 +100,7 @@ export default function Home() {
       <section className="content-area">
         <h2 className="visually-hidden">Posts</h2>
         <div className="post-sheet">
-          <div className="listing-tools glass-panel" ref={listingGlassRef}>
+          <div className="listing-tools glass-panel liquid-glass-surface">
             <PostFilters posts={posts} matchCount={filtered.length} />
           </div>
           {visiblePosts.map((post, index) => (

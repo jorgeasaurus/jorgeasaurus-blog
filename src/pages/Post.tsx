@@ -27,7 +27,6 @@ import { relatedFieldNotes } from '../lib/relatedPosts'
 import postImages from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
 import posts from '../content/posts'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 import useModalDialog from '../hooks/useModalDialog'
 import { useGlisseReady } from '../lib/glisse'
 import GlassPlate from '../components/GlassPlate'
@@ -179,18 +178,6 @@ export default function Post() {
   const closeExpandedImage = useCallback(() => {
     setExpandedImage(null)
   }, [])
-  const loadingGlassRef = useLiquidGlassSurface<HTMLDivElement>({
-    borderRadius: 30,
-    type: 'rounded',
-  })
-  const errorGlassRef = useLiquidGlassSurface<HTMLDivElement>({
-    borderRadius: 30,
-    type: 'rounded',
-  })
-  const articleGlassRef = useLiquidGlassSurface<HTMLDivElement>({
-    borderRadius: 30,
-    type: 'rounded',
-  })
   const related = postMeta ? relatedFieldNotes(postMeta, posts) : []
 
   usePageMetadata(!postMeta || postLoad.status === 'failed' ? 'not-found' : 'post', { post: postMeta })
@@ -237,7 +224,7 @@ export default function Post() {
       <main className="blog-shell">
         <WallpaperStage />
         <Topbar />
-        <div key="loading" className="content-panel glass-panel" ref={loadingGlassRef}>
+        <div key="loading" className="content-panel glass-panel liquid-glass-surface">
           <div className="loading-inline">
             <div className="spinner" />
             Loading&hellip;
@@ -253,7 +240,7 @@ export default function Post() {
       <main className="blog-shell">
         <WallpaperStage />
         <Topbar />
-        <div key="missing" className="content-panel glass-panel" ref={errorGlassRef}>
+        <div key="missing" className="content-panel glass-panel liquid-glass-surface">
           <h1>Post Not Found</h1>
           <p className="hero-copy">
             The post you're looking for doesn't exist.
@@ -293,8 +280,7 @@ export default function Post() {
         </span>
       </div>
       <div
-        className={`post-frame glass-panel${outline.length >= 2 ? ' post-frame--with-wayfinder' : ''}`}
-        ref={articleGlassRef}
+        className={`post-frame glass-panel liquid-glass-surface${outline.length >= 2 ? ' post-frame--with-wayfinder' : ''}`}
       >
       <ArticleWayfinder key={slug} outline={outline} />
       <article key="article" className="content-panel">

@@ -1,5 +1,4 @@
 import { useId, useState, type FormEvent } from 'react'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 
 type NewsletterSurface = 'panel' | 'inline'
 type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error'
@@ -18,10 +17,6 @@ export default function NewsletterSignup({
   const emailId = useId()
   const messageId = useId()
   const honeypotId = useId()
-  const panelRef = useLiquidGlassSurface<HTMLElement>({
-    borderRadius: 30,
-    type: 'rounded',
-  })
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<SubmitStatus>('idle')
   const [message, setMessage] = useState('')
@@ -81,8 +76,7 @@ export default function NewsletterSignup({
 
   return (
     <section
-      className={`newsletter-signup newsletter-signup--${surface}${isPanel ? ' glass-panel' : ''}`}
-      ref={isPanel ? panelRef : undefined}
+      className={`newsletter-signup newsletter-signup--${surface}${isPanel ? ' glass-panel liquid-glass-surface' : ''}`}
       aria-labelledby={`${emailId}-heading`}
     >
       <div className="newsletter-signup__content">
