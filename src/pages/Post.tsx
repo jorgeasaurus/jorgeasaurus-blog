@@ -29,6 +29,8 @@ import imageMetadata from '../content/imageMetadata'
 import posts from '../content/posts'
 import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 import useModalDialog from '../hooks/useModalDialog'
+import { useGlisseReady } from '../lib/glisse'
+import GlassPlate from '../components/GlassPlate'
 
 type MdxImageProps = React.ComponentPropsWithoutRef<'img'>
 
@@ -159,7 +161,8 @@ export default function Post() {
   const contentRef = useRef<HTMLDivElement>(null)
   const focusReturnRef = useRef<HTMLElement | null>(null)
   const progressRef = useRef<HTMLDivElement>(null)
-  const statusRef = useRef<HTMLParagraphElement>(null)
+  const statusRef = useRef<HTMLSpanElement>(null)
+  const glisse = useGlisseReady()
   const PostContent = postLoad.status === 'loaded' ? postLoad.content : null
   const minutes = readingMinutes(slug ?? '')
   useReadingProgress(
@@ -278,9 +281,17 @@ export default function Post() {
         ref={progressRef}
         aria-hidden="true"
       />
-      <p className="reading-status" ref={statusRef}>
-        {readingStatus(minutes, 0)}
-      </p>
+      <div
+        className="reading-status"
+        data-theme="dark"
+        data-glass={glisse ? 'glisse' : undefined}
+        data-glisse-refraction="off"
+      >
+        <GlassPlate />
+        <span className="reading-status__text" ref={statusRef}>
+          {readingStatus(minutes, 0)}
+        </span>
+      </div>
       <div
         className={`post-frame glass-panel${outline.length >= 2 ? ' post-frame--with-wayfinder' : ''}`}
         ref={articleGlassRef}

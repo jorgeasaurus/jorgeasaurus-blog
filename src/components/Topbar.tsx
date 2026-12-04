@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import SocialIcon from './SocialIcon'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
+import { useGlisseReady, useRefractionAtRest } from '../lib/glisse'
+import GlassPlate from './GlassPlate'
 
 const menuId = 'primary-menu'
 const compactQuery = '(max-width: 840px)'
@@ -23,14 +24,8 @@ export default function Topbar() {
     if (shouldRestore) setFocusGeneration(focusGeneration + 1)
   }
   const navRef = useRef<HTMLElement | null>(null)
-  const glassRef = useLiquidGlassSurface<HTMLElement>({
-    borderRadius: 999,
-    type: 'pill',
-  })
-  const setNav = useCallback((node: HTMLElement | null) => {
-    navRef.current = node
-    if (typeof glassRef === 'function') glassRef(node)
-  }, [glassRef])
+  const glisse = useGlisseReady()
+  const refraction = useRefractionAtRest()
 
   useEffect(() => {
     if (!focusMenuAfterNavigation) return
@@ -150,7 +145,15 @@ export default function Topbar() {
     : <span className="brand-name">Jorgeasaurus</span>
 
   return (
-    <nav className="topbar glass-panel" aria-label="Primary navigation" ref={setNav}>
+    <nav
+      className="topbar glass-panel"
+      aria-label="Primary navigation"
+      ref={navRef}
+      data-theme="dark"
+      data-glass={glisse ? 'glisse' : undefined}
+      data-glisse-refraction={refraction}
+    >
+      <GlassPlate />
       <Link to="/" className="brand-link" onClick={scrollListingToTop}>
         <span className="brand-prompt" aria-hidden="true">&gt;</span>
         {name}
@@ -164,71 +167,74 @@ export default function Topbar() {
       >
         Menu
       </button>
-      <div
-        id={menuId}
-        className="topbar-links"
-        hidden={compact && !open}
-        onClickCapture={closeFromLink}
-      >
-        <Link
-          to="/"
-          className={`nav-link nav-link--home ${pathname === '/' ? 'nav-link--active' : ''}`}
-          onClick={scrollListingToTop}
+      <div className="topbar-menu" data-glisse-refraction="off">
+        {compact && open && <GlassPlate />}
+        <div
+          id={menuId}
+          className="topbar-links"
+          hidden={compact && !open}
+          onClickCapture={closeFromLink}
         >
-          Home
-        </Link>
-        <Link
-          to="/projects"
-          className={`nav-link ${pathname === '/projects' ? 'nav-link--active' : ''}`}
-        >
-          Projects
-        </Link>
-        <Link
-          to="/about"
-          className={`nav-link ${pathname === '/about' ? 'nav-link--active' : ''}`}
-        >
-          About
-        </Link>
-        <div className="topbar-social">
-          <a
-            href="https://github.com/jorgeasaurus"
-            className="nav-link nav-link--icon nav-link--social"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub"
+          <Link
+            to="/"
+            className={`nav-link nav-link--home ${pathname === '/' ? 'nav-link--active' : ''}`}
+            onClick={scrollListingToTop}
           >
-            <SocialIcon name="github" />
-            <span>GitHub</span>
-          </a>
-          <a
-            href="https://www.linkedin.com/in/jorgeasaurus/"
-            className="nav-link nav-link--icon nav-link--social"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="LinkedIn"
+            Home
+          </Link>
+          <Link
+            to="/projects"
+            className={`nav-link ${pathname === '/projects' ? 'nav-link--active' : ''}`}
           >
-            <SocialIcon name="linkedin" />
-            <span>LinkedIn</span>
-          </a>
-          <a
-            href="https://www.youtube.com/@jorgeasaurus"
-            className="nav-link nav-link--icon nav-link--social"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="YouTube"
+            Projects
+          </Link>
+          <Link
+            to="/about"
+            className={`nav-link ${pathname === '/about' ? 'nav-link--active' : ''}`}
           >
-            <SocialIcon name="youtube" />
-            <span>YouTube</span>
-          </a>
-          <a
-            href="/rss.xml"
-            className="nav-link nav-link--icon nav-link--social"
-            type="application/rss+xml"
-            aria-label="RSS"
-          >
-            <SocialIcon name="rss" />
-            <span>RSS</span>
-          </a>
+            About
+          </Link>
+          <div className="topbar-social">
+            <a
+              href="https://github.com/jorgeasaurus"
+              className="nav-link nav-link--icon nav-link--social"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub"
+            >
+              <SocialIcon name="github" />
+              <span>GitHub</span>
+            </a>
+            <a
+              href="https://www.linkedin.com/in/jorgeasaurus/"
+              className="nav-link nav-link--icon nav-link--social"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn"
+            >
+              <SocialIcon name="linkedin" />
+              <span>LinkedIn</span>
+            </a>
+            <a
+              href="https://www.youtube.com/@jorgeasaurus"
+              className="nav-link nav-link--icon nav-link--social"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="YouTube"
+            >
+              <SocialIcon name="youtube" />
+              <span>YouTube</span>
+            </a>
+            <a
+              href="/rss.xml"
+              className="nav-link nav-link--icon nav-link--social"
+              type="application/rss+xml"
+              aria-label="RSS"
+            >
+              <SocialIcon name="rss" />
+              <span>RSS</span>
+            </a>
+          </div>
         </div>
       </div>
     </nav>

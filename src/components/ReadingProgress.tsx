@@ -3,7 +3,7 @@ import { readingStatus } from '../lib/readingTime'
 
 export default function useReadingProgress(
   barRef: RefObject<HTMLDivElement | null>,
-  statusRef: RefObject<HTMLParagraphElement | null>,
+  statusRef: RefObject<HTMLElement | null>,
   contentRef: RefObject<HTMLElement | null>,
   minutes: number,
   active: boolean,

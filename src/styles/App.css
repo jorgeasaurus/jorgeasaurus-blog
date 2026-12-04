@@ -229,6 +229,54 @@
   background: var(--specular-raised);
 }
 
+/*
+  Glisse glass for the chrome that floats over the page: the top bar, its
+  compact menu and the reading status. Until the library has loaded (see
+  src/lib/glisse.ts) these paint with the hand-written glass above. Once it
+  has, a Glisse Glass is laid under each surface's own content and the
+  hand-written tint, frost and specular line step aside for its frost, tint
+  and lit rim. Themed only through Glisse's documented --lg-* properties.
+*/
+.topbar,
+.reading-status {
+  --lg-glass: rgba(var(--glass-tint), var(--topbar-glass-scrim));
+  --lg-blur: 24px;
+  /* The raised edge's light catch (--catch-raised), as Glisse's lit rim. */
+  --lg-rim-shine: 0.3;
+  color-scheme: dark;
+}
+
+.reading-status {
+  --lg-glass: rgba(var(--glass-tint), 0.9);
+}
+
+.topbar > .glass-plate,
+.topbar-menu > .glass-plate,
+.reading-status > .glass-plate {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.topbar.glass-panel[data-glass],
+.reading-status[data-glass] {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.topbar.glass-panel[data-glass]::before {
+  content: none;
+}
+
+.reading-status__text {
+  position: relative;
+  z-index: 1;
+}
+
 .nav-toggle {
   display: none;
 }
@@ -238,6 +286,12 @@
   display: flex;
   align-items: center;
   gap: 2px;
+}
+
+/* Above the bar's glass. */
+.topbar-links {
+  position: relative;
+  z-index: 1;
 }
 
 .topbar-social {
@@ -2596,8 +2650,7 @@ code {
   .post-frame.glass-panel,
   .content-panel.glass-panel,
   .about-panel.glass-panel,
-  .projects-sheet.glass-panel,
-  .topbar.glass-panel {
+  .projects-sheet.glass-panel {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background-color: rgb(9, 19, 14);
@@ -2605,6 +2658,12 @@ code {
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .topbar.glass-panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgb(9, 19, 14);
+  }
+
   .image-lightbox,
   .reading-status,
   .backdrop-credit {
@@ -2661,6 +2720,10 @@ code {
   .topbar-links[hidden] {
     display: flex !important;
   }
+
+  .topbar-menu {
+    display: contents;
+  }
 }
 
 @media (max-width: 840px) {
@@ -2711,23 +2774,18 @@ code {
     outline-offset: 3px;
   }
 
-  /* The menu is a raised sheet: denser tint, brighter edge, no shadow. */
-  .topbar.liquid-glass-surface > .topbar-links {
+  /* The menu is a raised sheet: denser tint, brighter edge, no shadow.
+     The panel holds the glass; the list inside it scrolls. */
+  .topbar > .topbar-menu {
+    --lg-glass: rgba(var(--glass-tint), var(--menu-glass-scrim));
     position: absolute;
     top: calc(100% + 8px);
     right: 0;
     z-index: 30;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: stretch;
+    display: block;
     width: min(248px, calc(100vw - 28px));
-    max-height: calc(100svh - var(--fixed-nav-offset) - var(--fixed-nav-block-size) - 24px);
     margin: 0;
-    padding: 6px;
-    gap: 2px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    padding: 0;
     border-radius: 20px;
     background: rgba(var(--glass-tint), var(--menu-glass-scrim));
     -webkit-backdrop-filter: var(--glass-filter);
@@ -2735,6 +2793,32 @@ code {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, var(--catch-raised)),
       inset 0 0 0 1px var(--hairline);
+  }
+
+  .topbar-menu:has(> .topbar-links[hidden]) {
+    display: none;
+  }
+
+  .topbar[data-glass] > .topbar-menu {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .topbar-links {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    max-height: calc(100svh - var(--fixed-nav-offset) - var(--fixed-nav-block-size) - 24px);
+    padding: 6px;
+    gap: 2px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: inherit;
   }
 
   .topbar-links[hidden] {
