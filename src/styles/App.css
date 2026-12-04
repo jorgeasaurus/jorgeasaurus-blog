@@ -1191,6 +1191,18 @@ code {
     0 0 0 2px var(--sprout-bright);
 }
 
+/* Forced colors drops box shadows, which draw this field's edge and focus ring. */
+@media (forced-colors: active) {
+  .newsletter-signup__field input {
+    border: 1px solid FieldText;
+  }
+
+  .newsletter-signup__field input:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
 .newsletter-signup__trap {
   position: absolute;
   left: -10000px;
