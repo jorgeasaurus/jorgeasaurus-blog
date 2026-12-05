@@ -1,55 +1,56 @@
-// One primary shelf per post. Tags remain the keyword vocabulary.
+// The listing shows three shelves. Posts keep the category written in their
+// metadata; small ones are folded into the nearest larger shelf here, so old
+// `?category=` links still land on the shelf that now holds those posts.
 export const categories = [
   { slug: 'intune', label: 'Intune' },
-  { slug: 'powershell', label: 'PowerShell' },
-  { slug: 'microsoft-graph', label: 'Microsoft Graph' },
-  { slug: 'endpoint-management', label: 'Endpoint management' },
-  { slug: 'ai', label: 'AI' },
-  { slug: 'career', label: 'Career' },
+  { slug: 'powershell', label: 'PowerShell & Graph' },
+  { slug: 'career', label: 'Career & AI' },
 ]
 
+export const foldedCategories = {
+  'endpoint-management': 'intune',
+  'microsoft-graph': 'powershell',
+  ai: 'career',
+}
+
+// The shelf a post category, or a category from a URL, belongs to.
+export function listingCategory(slug) {
+  const value = String(slug ?? '').trim().toLowerCase()
+  return Object.hasOwn(foldedCategories, value) ? foldedCategories[value] : value
+}
+
 export function categoryLabel(slug) {
-  return categories.find((category) => category.slug === slug)?.label ?? slug ?? ''
+  const shelf = listingCategory(slug)
+  return categories.find((category) => category.slug === shelf)?.label ?? slug ?? ''
 }
 
 export function filterPosts(posts, { category = '', tag = '' } = {}) {
+  const shelf = listingCategory(category)
   return posts.filter((post) => {
-    if (category && post.category !== category) return false
+    if (shelf && listingCategory(post.category) !== shelf) return false
     if (tag && !(post.tags ?? []).includes(tag)) return false
     return true
   })
 }
 
-export function keywordOptions(posts) {
-  return [...new Set(posts.flatMap((post) => post.tags ?? []))]
-    .sort((a, b) => a.localeCompare(b, 'en'))
-}
-
-// Category is already shown as its own chip. Skip it, and skip repeated keywords.
-export function cardKeywords(post, limit = 4) {
-  const seen = new Set()
-  const categorySlug = String(post?.category ?? '').trim().toLowerCase()
-  const categoryName = categoryLabel(post?.category).trim().toLowerCase()
-  if (categorySlug) seen.add(categorySlug)
-  if (categoryName) seen.add(categoryName)
-
-  const keywords = []
-  for (const tag of post?.tags ?? []) {
-    const value = String(tag).trim()
-    const key = value.toLowerCase()
-    if (!key || seen.has(key)) continue
-    seen.add(key)
-    keywords.push(value)
-    if (keywords.length >= limit) break
+// Newest first in, year groups out, newest year first.
+export function groupPostsByYear(posts) {
+  const groups = []
+  for (const post of posts) {
+    const year = String(post.date ?? '').slice(0, 4)
+    const last = groups.at(-1)
+    if (last && last.year === year) last.posts.push(post)
+    else groups.push({ year, posts: [post] })
   }
-  return keywords
+  return groups
 }
 
-export function listingPath({ category, tag, page } = {}) {
+// The listing is one page: a legacy `page` is not carried into new links.
+export function listingPath({ category, tag } = {}) {
   const params = new URLSearchParams()
-  if (category) params.set('category', category)
+  const shelf = listingCategory(category)
+  if (shelf) params.set('category', shelf)
   if (tag) params.set('tag', tag)
-  if (Number(page) > 1) params.set('page', String(page))
   const search = params.toString()
   return search ? `/?${search}` : '/'
 }

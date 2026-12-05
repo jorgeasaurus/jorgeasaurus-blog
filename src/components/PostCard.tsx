@@ -1,55 +1,30 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { formatDate, type PostMeta } from '../lib/posts'
-import { cardKeywords, categoryLabel, listingPath } from '../lib/postSearch.mjs'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
+import { categoryLabel, listingPath } from '../lib/postSearch.mjs'
 
 interface PostCardProps {
   post: PostMeta
-  featured?: boolean
   minutes?: number
 }
 
-export default function PostCard({ post, featured = false, minutes = 0 }: PostCardProps) {
-  const [searchParams] = useSearchParams()
-  const glassRef = useLiquidGlassSurface<HTMLElement>({
-    borderRadius: featured ? 34 : 24,
-    type: 'rounded',
-  })
-  const category = searchParams.get('category')
-  const keywords = cardKeywords(post)
-
+/* The lead: the newest note in the listing, set large above the archive. */
+export default function PostCard({ post, minutes = 0 }: PostCardProps) {
   return (
-    <article
-      className={`post-card glass-panel ${featured ? 'post-card--featured' : ''}`}
-      ref={glassRef}
-    >
+    <article className="post-card post-card--featured glass-panel liquid-glass-surface">
       <div className="post-card-body">
-        <div className="post-card-meta">
-          <p className="post-card-date">
-            <time dateTime={post.date}>{formatDate(post.date)}</time>
-            {minutes > 0 && <span>{minutes} min read</span>}
-          </p>
-        </div>
         <h3 className="post-card-title">
           <Link to={`/${post.slug}`} className="post-card-link">
             {post.title}
           </Link>
         </h3>
         <p className="post-card-desc">{post.description}</p>
-        <ul className="post-card-tags" aria-label="Category and keywords">
-          <li>
-            <Link className="post-card__category" to={listingPath({ category: post.category })}>
-              {categoryLabel(post.category)}
-            </Link>
-          </li>
-          {keywords.map((keyword) => (
-            <li key={keyword}>
-              <Link to={listingPath({ category, tag: keyword })}>
-                {keyword}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <p className="post-card__meta">
+          <time dateTime={post.date}>{formatDate(post.date)}</time>
+          {minutes > 0 && <span>{minutes} min read</span>}
+          <Link className="post-card__category" to={listingPath({ category: post.category })}>
+            {categoryLabel(post.category)}
+          </Link>
+        </p>
       </div>
     </article>
   )

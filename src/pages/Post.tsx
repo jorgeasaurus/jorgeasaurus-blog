@@ -27,8 +27,10 @@ import { relatedFieldNotes } from '../lib/relatedPosts'
 import postImages from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
 import posts from '../content/posts'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 import useModalDialog from '../hooks/useModalDialog'
+import { useChromeTheme, useGlisseReady } from '../lib/glisse'
+import { ControlButton } from '../components/Controls'
+import GlassPlate from '../components/GlassPlate'
 
 type MdxImageProps = React.ComponentPropsWithoutRef<'img'>
 
@@ -114,14 +116,12 @@ function LightboxDialog({ image, onClose }: LightboxDialogProps) {
       aria-modal="true"
       aria-label="Expanded image preview"
     >
-      <button
-        className="glass-dialog__close image-lightbox__close"
-        type="button"
+      <ControlButton
+        className="image-lightbox__close"
         onClick={onClose}
         aria-label="Close expanded image"
-      >
-        <IconClose />
-      </button>
+        icon={<IconClose />}
+      />
       <figure className="image-lightbox__figure">
         <img
           className="image-lightbox__image"
@@ -159,7 +159,9 @@ export default function Post() {
   const contentRef = useRef<HTMLDivElement>(null)
   const focusReturnRef = useRef<HTMLElement | null>(null)
   const progressRef = useRef<HTMLDivElement>(null)
-  const statusRef = useRef<HTMLParagraphElement>(null)
+  const statusRef = useRef<HTMLSpanElement>(null)
+  const glisse = useGlisseReady()
+  const theme = useChromeTheme()
   const PostContent = postLoad.status === 'loaded' ? postLoad.content : null
   const minutes = readingMinutes(slug ?? '')
   useReadingProgress(
@@ -176,18 +178,6 @@ export default function Post() {
   const closeExpandedImage = useCallback(() => {
     setExpandedImage(null)
   }, [])
-  const loadingGlassRef = useLiquidGlassSurface<HTMLDivElement>({
-    borderRadius: 30,
-    type: 'rounded',
-  })
-  const errorGlassRef = useLiquidGlassSurface<HTMLDivElement>({
-    borderRadius: 30,
-    type: 'rounded',
-  })
-  const articleGlassRef = useLiquidGlassSurface<HTMLElement>({
-    borderRadius: 30,
-    type: 'rounded',
-  })
   const related = postMeta ? relatedFieldNotes(postMeta, posts) : []
 
   usePageMetadata(!postMeta || postLoad.status === 'failed' ? 'not-found' : 'post', { post: postMeta })
@@ -234,7 +224,7 @@ export default function Post() {
       <main className="blog-shell">
         <WallpaperStage />
         <Topbar />
-        <div key="loading" className="content-panel glass-panel" ref={loadingGlassRef}>
+        <div key="loading" className="content-panel reading-sheet glass-panel">
           <div className="loading-inline">
             <div className="spinner" />
             Loading&hellip;
@@ -250,7 +240,7 @@ export default function Post() {
       <main className="blog-shell">
         <WallpaperStage />
         <Topbar />
-        <div key="missing" className="content-panel glass-panel" ref={errorGlassRef}>
+        <div key="missing" className="content-panel reading-sheet glass-panel">
           <h1>Post Not Found</h1>
           <p className="hero-copy">
             The post you're looking for doesn't exist.
@@ -278,12 +268,22 @@ export default function Post() {
         ref={progressRef}
         aria-hidden="true"
       />
-      <p className="reading-status" ref={statusRef}>
-        {readingStatus(minutes, 0)}
-      </p>
-      <div className={outline.length >= 2 ? 'post-frame post-frame--with-wayfinder' : 'post-frame'}>
+      <div
+        className="reading-status"
+        data-theme={theme}
+        data-glass={glisse ? 'glisse' : undefined}
+        data-glisse-refraction="off"
+      >
+        <GlassPlate />
+        <span className="reading-status__text" ref={statusRef}>
+          {readingStatus(minutes, 0)}
+        </span>
+      </div>
+      <div
+        className={`post-frame reading-sheet glass-panel${outline.length >= 2 ? ' post-frame--with-wayfinder' : ''}`}
+      >
       <ArticleWayfinder key={slug} outline={outline} />
-      <article key="article" className="content-panel glass-panel" ref={articleGlassRef}>
+      <article key="article" className="content-panel">
         <header className="post__header">
           <div className="post__kicker">
             <p className="post-card-date">{formatDate(postMeta.date)}</p>

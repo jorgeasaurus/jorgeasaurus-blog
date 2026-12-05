@@ -15,12 +15,14 @@ test.beforeEach(async ({ page, context, baseURL }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 })
 
-test('category chips and the keyword select filter without a category dropdown', async ({ page }) => {
+test('category chips are the one filter: no category dropdown, no keyword select', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('input[type="search"]')).toHaveCount(0)
   await expect(page.getByRole('searchbox')).toHaveCount(0)
   await expect(page.locator('#field-note-category')).toHaveCount(0)
-  await expect(page.locator('#field-note-tag')).toBeVisible()
+  await expect(page.locator('#field-note-tag')).toHaveCount(0)
+  await expect(page.locator('main select')).toHaveCount(0)
+  await expect(page.locator('.category-pill')).toHaveCount(4)
   const all = page.getByRole('button', { name: /^All\b/ })
   await all.focus()
   expect(await all.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none')
@@ -60,6 +62,19 @@ test('homepage leads with the name and the latest note', async ({ page }) => {
   await expect(card.locator('.post-card-desc')).not.toBeEmpty()
   await expect(card.locator('.post-card-cta')).toHaveCount(0)
   await expect(card.locator('.post-card__category')).toBeVisible()
+  // The lead comes before the filters, and its title before its date.
+  const first = await page.locator('.post-sheet > *').first().evaluate((element) => element.classList.contains('post-card--featured'))
+  expect(first).toBe(true)
+  const leadOrder = await card.evaluate((element) => {
+    const title = element.querySelector('.post-card-title')!
+    const date = element.querySelector('time')!
+    return Boolean(title.compareDocumentPosition(date) & Node.DOCUMENT_POSITION_FOLLOWING)
+      && date.getBoundingClientRect().top > title.getBoundingClientRect().bottom
+  })
+  expect(leadOrder).toBe(true)
+  const newest = await page.evaluate(() => [...document.querySelectorAll('.archive-row time')].map((time) => time.getAttribute('datetime') ?? '').sort().at(-1) ?? '')
+  const leadDate = (await card.locator('time').getAttribute('datetime')) ?? ''
+  expect(leadDate >= newest).toBe(true)
   const signup = page.locator('.newsletter-signup')
   await expect(signup.getByRole('heading', { name: 'Get new field notes' })).toBeVisible()
   await expect(signup.getByText('Email list')).toHaveCount(0)
@@ -351,8 +366,10 @@ async function expectCreditFollowsPage(page: Page) {
     const main = document.querySelector('main.blog-shell')
     if (!credit || !nav || !main) return null
     const following = Node.DOCUMENT_POSITION_FOLLOWING
+    const footer = credit.closest('.site-footer')
     const content = [...main.children].filter((child) =>
       child !== credit
+      && child !== footer
       && !child.classList.contains('wallpaper-stage')
       && !child.classList.contains('topbar')
       && !child.classList.contains('reading-progress')
@@ -375,7 +392,9 @@ async function expectCreditFollowsPage(page: Page) {
     const label = (element: HTMLElement) => {
       const group = element.closest('.backdrop-credit')
         ? 'credit'
-        : element.closest('nav[aria-label="Primary navigation"]')
+        : element.closest('.site-footer')
+          ? 'footer'
+          : element.closest('nav[aria-label="Primary navigation"]')
           ? 'nav'
           : 'content'
       const name = (element.getAttribute('aria-label') || element.textContent || element.tagName).replace(/\s+/g, ' ').trim()
@@ -398,7 +417,11 @@ async function expectCreditFollowsPage(page: Page) {
     .filter((index) => index >= 0)
   expect(creditAt).toBeGreaterThan(lastNavAt)
   expect(contentStops.length === 0 || Math.max(...contentStops) < creditAt).toBe(true)
-  expect(order!.sequence.slice(creditAt)).toEqual([
+  expect(order!.sequence.slice(creditAt - 4)).toEqual([
+    'footer:GitHub',
+    'footer:LinkedIn',
+    'footer:YouTube',
+    'footer:RSS',
     'credit:Colchuck Lake',
     'credit:Buidhe',
     'credit:CC BY-SA 4.0',
@@ -448,14 +471,14 @@ test('publishes the Colchuck Lake backdrop credit', async ({ page }) => {
   await expect(page.locator('.reading-status')).toBeVisible()
   await credit.scrollIntoViewIfNeeded()
   const separated = await page.evaluate(() => {
-    const creditBox = document.querySelector('.backdrop-credit')?.getBoundingClientRect()
+    const creditBox = document.querySelector('.site-footer')?.getBoundingClientRect()
     const statusBox = document.querySelector('.reading-status')?.getBoundingClientRect()
     if (!creditBox || !statusBox) return false
     const hits = (a: DOMRect, b: DOMRect) =>
       a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1
     const coversControl = [...document.querySelectorAll('.wayfinder a, .article-action, .pagination-link')]
       .some((element) => hits(creditBox, element.getBoundingClientRect()))
-    return !hits(creditBox, statusBox) && !coversControl && getComputedStyle(document.querySelector('.backdrop-credit')!).position !== 'fixed'
+    return !hits(creditBox, statusBox) && !coversControl && getComputedStyle(document.querySelector('.site-footer')!).position !== 'fixed'
   })
   expect(separated).toBe(true)
   await expectNoHorizontalOverflow(page)

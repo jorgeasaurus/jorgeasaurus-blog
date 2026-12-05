@@ -1,3 +1,4 @@
+/** The category written in a post's metadata. */
 export type PostCategory =
   | 'intune'
   | 'powershell'
@@ -6,7 +7,14 @@ export type PostCategory =
   | 'ai'
   | 'career'
 
-export const categories: ReadonlyArray<{ slug: PostCategory; label: string }>
+/** The shelves the listing filters by; small categories fold into these. */
+export type ListingCategory = 'intune' | 'powershell' | 'career'
+
+export const categories: ReadonlyArray<{ slug: ListingCategory; label: string }>
+
+export const foldedCategories: Readonly<Record<string, ListingCategory>>
+
+export function listingCategory(slug: string | null | undefined): string
 
 export function categoryLabel(slug: string | null | undefined): string
 
@@ -25,17 +33,13 @@ export function filterPosts<T extends FilterablePost>(
   filters?: PostListFilters,
 ): T[]
 
-export function keywordOptions(posts: readonly { tags?: string[] }[]): string[]
-
-export function cardKeywords(
-  post: { category?: string | null; tags?: readonly string[] | null } | null | undefined,
-  limit?: number,
-): string[]
+export function groupPostsByYear<T extends { date: string }>(
+  posts: readonly T[],
+): Array<{ year: string; posts: T[] }>
 
 export interface ListingPathInput {
   category?: string | null
   tag?: string | null
-  page?: number | null
 }
 
 export function listingPath(filters?: ListingPathInput): string

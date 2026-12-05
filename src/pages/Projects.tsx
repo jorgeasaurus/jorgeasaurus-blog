@@ -2,7 +2,6 @@ import usePageMetadata from '../hooks/usePageMetadata'
 import Topbar from '../components/Topbar'
 import WallpaperStage from '../components/WallpaperStage'
 import BackdropCredit from '../components/BackdropCredit'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 
 interface Project {
   name: string
@@ -218,40 +217,34 @@ function ProjectCard({ project, featured = false }: { project: Project; featured
 }
 
 export default function Projects() {
-  const heroGlassRef = useLiquidGlassSurface<HTMLElement>({
-    borderRadius: 38,
-    type: 'rounded',
-  })
 
   usePageMetadata('projects')
 
   return (
-    <main className="blog-shell blog-shell--projects">
+    <main className="blog-shell">
       <WallpaperStage />
       <Topbar />
-      <section className="projects-hero glass-panel" ref={heroGlassRef}>
-        <div className="projects-hero-copy">
+      <article className="projects-sheet glass-panel liquid-glass-surface">
+        <header className="projects-header">
           <h1>Projects</h1>
-        </div>
-      </section>
-      <section className="content-area projects-area">
-        <div className="content-heading frosted">
-          <h2>Live projects</h2>
-        </div>
-        <div className="projects-grid projects-grid--featured">
-          {featuredProjects.map((project) => (
-            <ProjectCard project={project} featured key={project.name} />
-          ))}
-        </div>
-        <div className="content-heading frosted">
-          <h2>Repos and experiments</h2>
-        </div>
-        <div className="projects-grid">
-          {repositoryProjects.map((project) => (
-            <ProjectCard project={project} key={project.name} />
-          ))}
-        </div>
-      </section>
+        </header>
+        <section className="projects-section" aria-labelledby="live-projects">
+          <h2 id="live-projects" className="projects-section__title">Live projects</h2>
+          <div className="projects-grid projects-grid--featured">
+            {featuredProjects.map((project) => (
+              <ProjectCard project={project} featured key={project.name} />
+            ))}
+          </div>
+        </section>
+        <section className="projects-section" aria-labelledby="repos-and-experiments">
+          <h2 id="repos-and-experiments" className="projects-section__title">Repos and experiments</h2>
+          <div className="projects-grid">
+            {repositoryProjects.map((project) => (
+              <ProjectCard project={project} key={project.name} />
+            ))}
+          </div>
+        </section>
+      </article>
       <BackdropCredit />
     </main>
   )

@@ -2,94 +2,79 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   categories,
   categoryLabel,
-  keywordOptions,
-  type PostCategory,
+  filterPosts,
+  listingCategory,
 } from '../lib/postSearch.mjs'
 import type { PostMeta } from '../lib/posts'
+import { ControlButton } from './Controls'
 
 interface PostFiltersProps {
   posts: PostMeta[]
   matchCount: number
 }
 
-function countFor(posts: PostMeta[], category: string, tag: string) {
-  return posts.filter((post) => {
-    if (category && post.category !== category) return false
-    if (tag && !(post.tags ?? []).includes(tag)) return false
-    return true
-  }).length
-}
-
+/*
+  One filter system: the category pills. A keyword (`?tag=`) has no control of
+  its own; a link that carries one still filters, and the filter names it
+  beside `Clear filter`.
+*/
 export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
   const [searchParams, setSearchParams] = useSearchParams()
-  const category = searchParams.get('category') ?? ''
+  const category = listingCategory(searchParams.get('category'))
   const tag = searchParams.get('tag') ?? ''
-  const keywords = keywordOptions(posts)
-  const keywordChoices = tag && !keywords.includes(tag)
-    ? [...keywords, tag].sort((a, b) => a.localeCompare(b, 'en'))
-    : keywords
-  const categoryChoices = category && !categories.some((item) => item.slug === category)
-    ? [...categories, { slug: category as PostCategory, label: categoryLabel(category) }]
-    : categories
+  const categoryChoices: ReadonlyArray<{ slug: string; label: string }> =
+    category && !categories.some((item) => item.slug === category)
+      ? [...categories, { slug: category, label: categoryLabel(category) }]
+      : categories
 
-  function update(key: 'category' | 'tag', value: string) {
+  function selectCategory(value: string) {
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       next.delete('q')
-      if (value) next.set(key, value)
-      else next.delete(key)
       next.delete('page')
+      if (value) next.set('category', value)
+      else next.delete('category')
       return next
     })
   }
 
+  const pills = [{ slug: '', label: 'All' }, ...categoryChoices]
+
   return (
-    <form className="post-filters" role="search" aria-label="Filter posts" onSubmit={(event) => event.preventDefault()}>
+    <form
+      className="post-filters"
+      role="search"
+      aria-label="Filter posts"
+      onSubmit={(event) => event.preventDefault()}
+    >
       <div className="category-pills" role="group" aria-label="Category quick filters">
-        <button
-          className={`category-pill${category === '' ? ' category-pill--active' : ''}`}
-          type="button"
-          aria-pressed={category === ''}
-          onClick={() => update('category', '')}
-        >
-          <span>All</span>
-          <span className="category-pill__count">{countFor(posts, '', tag)}</span>
-        </button>
-        {categoryChoices.map((item) => {
+        {pills.map((item) => {
           const active = category === item.slug
           return (
-            <button
-              key={item.slug}
+            <ControlButton
+              key={item.slug || 'all'}
               className={`category-pill${active ? ' category-pill--active' : ''}`}
-              type="button"
+              tint={active ? 'var(--sprout-bright)' : undefined}
               aria-pressed={active}
-              onClick={() => update('category', item.slug)}
+              onClick={() => selectCategory(item.slug)}
             >
               <span>{item.label}</span>
-              <span className="category-pill__count">{countFor(posts, item.slug, tag)}</span>
-            </button>
+              <span className="category-pill__count">{filterPosts(posts, { category: item.slug, tag }).length}</span>
+            </ControlButton>
           )
         })}
       </div>
-      <div className="post-filters__field">
-        <label className="visually-hidden" htmlFor="field-note-tag">Keyword</label>
-        <select
-          id="field-note-tag"
-          name="tag"
-          aria-label="Keyword"
-          value={tag}
-          onChange={(event) => update('tag', event.target.value)}
-        >
-          <option value="">All keywords</option>
-          {keywordChoices.map((keyword) => (
-            <option key={keyword} value={keyword}>{keyword}</option>
-          ))}
-        </select>
-      </div>
       {(category || tag) && (
-        <Link className="tag-filter-clear" to="/">
-          Clear filter ×
-        </Link>
+        <div className="post-filters__active">
+          {tag && (
+            <p className="post-filters__keyword">
+              Keyword <span>{tag}</span>
+            </p>
+          )}
+          <Link className="tag-filter-clear" to="/">
+            Clear filter ×
+          </Link>
+        </div>
       )}
       <p
         className={`post-filter-status${matchCount === 0 ? ' post-filter-status--empty' : ' visually-hidden'}`}

@@ -1,101 +1,36 @@
 import usePageMetadata from '../hooks/usePageMetadata'
-import { Link, useSearchParams } from 'react-router-dom'
-import { useEffect, useRef, type MouseEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useEffect } from 'react'
 import Topbar from '../components/Topbar'
 import PostCard from '../components/PostCard'
+import PostArchive from '../components/PostArchive'
 import PostFilters from '../components/PostFilters'
 import NewsletterSignup from '../components/NewsletterSignup'
 import WallpaperStage from '../components/WallpaperStage'
 import BackdropCredit from '../components/BackdropCredit'
 import { sortPostsByDate } from '../lib/posts'
-import { filterPosts, listingPath } from '../lib/postSearch.mjs'
+import { filterPosts } from '../lib/postSearch.mjs'
 import { readingMinutes } from '../lib/readingTime'
 import posts from '../content/posts'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 
-const POSTS_PER_PAGE = 5
-
-function scrollToTopOnPrimaryClick(event: MouseEvent<HTMLAnchorElement>) {
-  if (
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  ) return
-  window.scrollTo(0, 0)
-}
-
+/*
+  The newest note leads; the filters sit under it; every other note follows on
+  one page, grouped by year. A filter narrows both: the lead is the newest
+  matching note. A legacy `?page=N` shows the same page.
+*/
 export default function Home() {
   const [searchParams] = useSearchParams()
-  const listingGlassRef = useLiquidGlassSurface<HTMLDivElement>({
-    borderRadius: 34,
-    type: 'rounded',
-  })
 
   const category = searchParams.get('category') ?? ''
   const activeTag = searchParams.get('tag') ?? ''
-  const sorted = sortPostsByDate(posts)
-  const filtered = filterPosts(sorted, { category, tag: activeTag })
-  const totalPages = Math.max(1, Math.ceil(filtered.length / POSTS_PER_PAGE))
-  const requestedPage = Number.parseInt(searchParams.get('page') ?? '1', 10)
-  const currentPage = Math.min(
-    Math.max(Number.isFinite(requestedPage) ? requestedPage : 1, 1),
-    totalPages
-  )
+  const filtered = filterPosts(sortPostsByDate(posts), { category, tag: activeTag })
+  const [lead, ...rest] = filtered
   const filtersActive = Boolean(category || activeTag)
-  const isFiltered = filtersActive || currentPage > 1
-  const pageStart = (currentPage - 1) * POSTS_PER_PAGE
-  const visiblePosts = filtered.slice(pageStart, pageStart + POSTS_PER_PAGE)
 
-  usePageMetadata('home', { filtered: isFiltered })
-
-  const filtersKey = `${category}\0${activeTag}`
-  const scrollState = useRef({ page: currentPage, filters: filtersKey })
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      scrollState.current = { page: currentPage, filters: filtersKey }
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [currentPage, filtersKey])
+  usePageMetadata('home', { filtered: filtersActive || searchParams.has('page') })
 
   useEffect(() => {
     window.scrollTo(0, 0)
-    let resetFrame = 0
-    let resetTimer = 0
-    let correctUntil = 0
-    const snapToTop = () => {
-      window.scrollTo(0, 0)
-    }
-    const onScroll = () => {
-      if (performance.now() > correctUntil || window.scrollY === 0) return
-      cancelAnimationFrame(resetFrame)
-      resetFrame = requestAnimationFrame(snapToTop)
-    }
-    const onPopState = () => {
-      const params = new URLSearchParams(window.location.search)
-      const nextFilters = `${params.get('category') ?? ''}\0${params.get('tag') ?? ''}`
-      const requested = Number.parseInt(params.get('page') ?? '1', 10)
-      const nextPage = Number.isFinite(requested) && requested > 0 ? requested : 1
-      const previous = scrollState.current
-      if (previous.page === nextPage || previous.filters !== nextFilters) return
-      correctUntil = performance.now() + 100
-      cancelAnimationFrame(resetFrame)
-      window.clearTimeout(resetTimer)
-      resetFrame = requestAnimationFrame(() => {
-        resetFrame = requestAnimationFrame(snapToTop)
-      })
-      resetTimer = window.setTimeout(snapToTop, 100)
-    }
-    window.addEventListener('popstate', onPopState, true)
-    window.addEventListener('scroll', onScroll, true)
-    return () => {
-      cancelAnimationFrame(resetFrame)
-      window.clearTimeout(resetTimer)
-      window.removeEventListener('popstate', onPopState, true)
-      window.removeEventListener('scroll', onScroll, true)
-    }
   }, [])
 
   return (
@@ -104,57 +39,13 @@ export default function Home() {
       <Topbar />
       <section className="content-area">
         <h2 className="visually-hidden">Posts</h2>
-        <div className="listing-tools glass-panel" ref={listingGlassRef}>
-          <PostFilters posts={posts} matchCount={filtered.length} />
+        <div className="post-sheet">
+          {lead && <PostCard post={lead} minutes={readingMinutes(lead.slug)} />}
+          <div className="listing-tools glass-panel liquid-glass-surface">
+            <PostFilters posts={posts} matchCount={filtered.length} />
+          </div>
+          <PostArchive posts={rest} />
         </div>
-        {visiblePosts.map((post, index) => (
-          <PostCard
-            key={post.slug}
-            post={post}
-            featured={index === 0 && currentPage === 1 && !filtersActive}
-            minutes={readingMinutes(post.slug)}
-          />
-        ))}
-        {totalPages > 1 && (
-          <nav className="pagination" aria-label="Posts pagination">
-            {currentPage > 1 ? (
-              <Link className="pagination-link pagination-link--wide" to={listingPath({ category, tag: activeTag, page: currentPage - 1 })} onClick={scrollToTopOnPrimaryClick}>
-                ← Newer
-              </Link>
-            ) : (
-              <span className="pagination-slot" aria-hidden="true" />
-            )}
-            <div className="pagination-pages">
-              {Array.from({ length: totalPages }, (_, index) => {
-                const page = index + 1
-                const isCurrent = page === currentPage
-
-                return isCurrent ? (
-                  <span
-                    className="pagination-link pagination-link--active"
-                    aria-current="page"
-                    key={page}
-                  >
-                    {page}
-                  </span>
-                ) : (
-                  <Link className="pagination-link" to={listingPath({ category, tag: activeTag, page })} key={page} onClick={scrollToTopOnPrimaryClick}>
-                    {page}
-                  </Link>
-                )
-              })}
-            </div>
-            {currentPage < totalPages ? (
-              <Link className="pagination-link pagination-link--wide" to={listingPath({ category, tag: activeTag, page: currentPage + 1 })} onClick={scrollToTopOnPrimaryClick}>
-                Older →
-              </Link>
-            ) : (
-              <span className="pagination-link pagination-link--wide pagination-link--disabled">
-                Older →
-              </span>
-            )}
-          </nav>
-        )}
         <NewsletterSignup />
       </section>
       <BackdropCredit />

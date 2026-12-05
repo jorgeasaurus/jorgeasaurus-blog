@@ -3,21 +3,15 @@ import Topbar from '../components/Topbar'
 import WallpaperStage from '../components/WallpaperStage'
 import BackdropCredit from '../components/BackdropCredit'
 import SocialIcon from '../components/SocialIcon'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 
 export default function About() {
   usePageMetadata('about')
-
-  const aboutGlassRef = useLiquidGlassSurface<HTMLElement>({
-    borderRadius: 34,
-    type: 'rounded',
-  })
 
   return (
     <main className="blog-shell blog-shell--about">
       <WallpaperStage />
       <Topbar />
-      <article className="about-panel glass-panel" ref={aboutGlassRef}>
+      <article className="about-panel glass-panel liquid-glass-surface">
         <div className="about-header">
           <div className="about-heading">
             <h1>Jorge Suarez</h1>
