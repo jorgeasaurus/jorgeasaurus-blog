@@ -198,7 +198,7 @@ export function maxChannelDelta(before, after, point, radius) {
 
 async function hideGlass(page) {
   await page.evaluate(() => {
-    document.querySelectorAll('.glass-panel, .backdrop-credit').forEach((element) => {
+    document.querySelectorAll('.glass-panel, .site-footer').forEach((element) => {
       if (element.id === 'contrast-probe') return
       element.setAttribute('data-contrast-hidden', 'true')
       element.style.setProperty('visibility', 'hidden', 'important')

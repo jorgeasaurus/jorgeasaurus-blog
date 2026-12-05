@@ -351,8 +351,10 @@ async function expectCreditFollowsPage(page: Page) {
     const main = document.querySelector('main.blog-shell')
     if (!credit || !nav || !main) return null
     const following = Node.DOCUMENT_POSITION_FOLLOWING
+    const footer = credit.closest('.site-footer')
     const content = [...main.children].filter((child) =>
       child !== credit
+      && child !== footer
       && !child.classList.contains('wallpaper-stage')
       && !child.classList.contains('topbar')
       && !child.classList.contains('reading-progress')
@@ -375,7 +377,9 @@ async function expectCreditFollowsPage(page: Page) {
     const label = (element: HTMLElement) => {
       const group = element.closest('.backdrop-credit')
         ? 'credit'
-        : element.closest('nav[aria-label="Primary navigation"]')
+        : element.closest('.site-footer')
+          ? 'footer'
+          : element.closest('nav[aria-label="Primary navigation"]')
           ? 'nav'
           : 'content'
       const name = (element.getAttribute('aria-label') || element.textContent || element.tagName).replace(/\s+/g, ' ').trim()
@@ -398,7 +402,11 @@ async function expectCreditFollowsPage(page: Page) {
     .filter((index) => index >= 0)
   expect(creditAt).toBeGreaterThan(lastNavAt)
   expect(contentStops.length === 0 || Math.max(...contentStops) < creditAt).toBe(true)
-  expect(order!.sequence.slice(creditAt)).toEqual([
+  expect(order!.sequence.slice(creditAt - 4)).toEqual([
+    'footer:GitHub',
+    'footer:LinkedIn',
+    'footer:YouTube',
+    'footer:RSS',
     'credit:Colchuck Lake',
     'credit:Buidhe',
     'credit:CC BY-SA 4.0',
@@ -448,14 +456,14 @@ test('publishes the Colchuck Lake backdrop credit', async ({ page }) => {
   await expect(page.locator('.reading-status')).toBeVisible()
   await credit.scrollIntoViewIfNeeded()
   const separated = await page.evaluate(() => {
-    const creditBox = document.querySelector('.backdrop-credit')?.getBoundingClientRect()
+    const creditBox = document.querySelector('.site-footer')?.getBoundingClientRect()
     const statusBox = document.querySelector('.reading-status')?.getBoundingClientRect()
     if (!creditBox || !statusBox) return false
     const hits = (a: DOMRect, b: DOMRect) =>
       a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1
     const coversControl = [...document.querySelectorAll('.wayfinder a, .article-action, .pagination-link')]
       .some((element) => hits(creditBox, element.getBoundingClientRect()))
-    return !hits(creditBox, statusBox) && !coversControl && getComputedStyle(document.querySelector('.backdrop-credit')!).position !== 'fixed'
+    return !hits(creditBox, statusBox) && !coversControl && getComputedStyle(document.querySelector('.site-footer')!).position !== 'fixed'
   })
   expect(separated).toBe(true)
   await expectNoHorizontalOverflow(page)
