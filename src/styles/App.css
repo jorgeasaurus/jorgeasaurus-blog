@@ -609,6 +609,13 @@ code {
   inset: -2px 0;
 }
 
+/* The field's text sits above its widened target, native or Glisse's, so a
+   press in the text places the caret and a drag selects. */
+.email-field input {
+  position: relative;
+  z-index: 1;
+}
+
 .control[data-icon="only"]::before {
   inset: -2px;
   border-radius: 50%;
@@ -702,8 +709,8 @@ code {
 /* Tapped, a field under 16px makes iOS zoom the page; Glisse's fields are
    16px there, and so are these. */
 @supports (-webkit-touch-callout: none) {
-  .keyword-select:not(.lg-glass) select,
-  .email-field:not(.lg-glass) input {
+  .keyword-select.keyword-select:not(.lg-glass) select,
+  .email-field.email-field:not(.lg-glass) input {
     font-size: 16px;
   }
 }
@@ -728,6 +735,7 @@ code {
    the system's highlight. */
 @media (forced-colors: active) {
   .control,
+  .keyword-select,
   .email-field {
     border: 1px solid ButtonText;
   }

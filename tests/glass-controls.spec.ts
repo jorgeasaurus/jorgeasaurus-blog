@@ -47,6 +47,17 @@ test('controls filter, submit and take focus when Glisse never loads', async ({ 
   expect(await email.evaluate((element: HTMLInputElement) => element.validity.typeMismatch)).toBe(true)
   expect(subscriptions).toBe(0)
 
+  // A press in the text reaches the field itself, so it places the caret.
+  expect(await email.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === element
+  })).toBe(true)
+
+  // Forced colours take the glass away; the select keeps an edge.
+  await page.emulateMedia({ forcedColors: 'active' })
+  expect(await keyword.evaluate((element) => Number.parseFloat(getComputedStyle(element.closest('.keyword-select')!).borderTopWidth))).toBeGreaterThanOrEqual(1)
+  await page.emulateMedia({ forcedColors: 'none' })
+
   await email.fill('reader@example.com')
   await email.press('Enter')
   await expect(page.locator('.newsletter-signup__message')).toHaveText("You're on the list.")
@@ -96,6 +107,8 @@ test('Glisse arrives without moving a control or replacing the focused one', asy
   expect(await email.evaluate((element) => element.closest('.lg-glass') === null)).toBe(true)
   expect(await controlBoxes(page)).toEqual(before)
 
+  // Glisse's field also takes a press in its text itself.
+  await expect(page.locator('.post-filters .keyword-select')).toHaveClass(/lg-glass/)
   // Focus moving inside the group keeps it native; leaving it trades it, in place, with its text.
   await page.keyboard.press('Tab')
   const submit = page.getByRole('button', { name: 'Notify me', exact: true })
@@ -108,4 +121,8 @@ test('Glisse arrives without moving a control or replacing the focused one', asy
   await page.waitForTimeout(300)
   expect(await controlBoxes(page)).toEqual(before)
   expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBe(0)
+  expect(await email.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === element
+  })).toBe(true)
 })
