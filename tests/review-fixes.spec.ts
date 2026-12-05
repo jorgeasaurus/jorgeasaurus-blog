@@ -427,4 +427,14 @@ test('wrapped tag links do not overlap, stay 24px tall, and the lists keep their
   await expect(page.locator('.post__header .post-tags')).toHaveAttribute('role', 'list')
   await page.goto('/')
   await expect(page.locator('.archive-list').first()).toHaveAttribute('role', 'list')
+  // On the lead, no tag target reaches into the category link's target.
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const gap = await page.locator('.post-card--featured').evaluate((card) => {
+      const category = card.querySelector('.post-card__category')!.getBoundingClientRect()
+      const tops = [...card.querySelectorAll('.post-tags__link')].map((link) => link.getBoundingClientRect().top)
+      return Math.min(...tops) - category.bottom
+    })
+    expect(gap, `lead tag gap at ${width}`).toBeGreaterThanOrEqual(-0.5)
+  }
 })

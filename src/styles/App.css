@@ -1452,9 +1452,10 @@ code {
   border-radius: 4px;
 }
 
-/* On the lead the tags sit a step under its meta line. */
+/* On the lead the tags sit a step under its meta line, clear of the category
+   link's 44px target. */
 .post-card__tags {
-  margin-top: calc(var(--s-2) * -1);
+  margin-top: -4px;
 }
 
 /* The article kicker still sets its date and category with these. */
