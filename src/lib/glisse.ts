@@ -80,3 +80,26 @@ export function useRefractionAtRest(): 'on' | 'off' {
   const atTop = useSyncExternalStore(subscribeScroll, () => window.scrollY < 8, () => true)
   return atTop ? 'on' : 'off'
 }
+
+const lightQuery = '(prefers-color-scheme: light)'
+
+function subscribeScheme(listener: () => void) {
+  const media = window.matchMedia(lightQuery)
+  media.addEventListener('change', listener)
+  return () => media.removeEventListener('change', listener)
+}
+
+/**
+ * The scheme Glisse's glass is drawn in, for the chrome's `data-theme`: light
+ * only when the reader's system asks for light, as App.css's tokens are;
+ * no preference stays dark. Read during the first render (the app renders on
+ * the client only), so the glass never paints in the other scheme first, and
+ * it follows a change of the system's setting while the page is open.
+ */
+export function useChromeTheme(): 'light' | 'dark' {
+  return useSyncExternalStore(
+    subscribeScheme,
+    () => (window.matchMedia(lightQuery).matches ? 'light' : 'dark'),
+    () => 'dark',
+  )
+}

@@ -28,7 +28,7 @@ import postImages from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
 import posts from '../content/posts'
 import useModalDialog from '../hooks/useModalDialog'
-import { useGlisseReady } from '../lib/glisse'
+import { useChromeTheme, useGlisseReady } from '../lib/glisse'
 import { ControlButton } from '../components/Controls'
 import GlassPlate from '../components/GlassPlate'
 
@@ -161,6 +161,7 @@ export default function Post() {
   const progressRef = useRef<HTMLDivElement>(null)
   const statusRef = useRef<HTMLSpanElement>(null)
   const glisse = useGlisseReady()
+  const theme = useChromeTheme()
   const PostContent = postLoad.status === 'loaded' ? postLoad.content : null
   const minutes = readingMinutes(slug ?? '')
   useReadingProgress(
@@ -269,7 +270,7 @@ export default function Post() {
       />
       <div
         className="reading-status"
-        data-theme="dark"
+        data-theme={theme}
         data-glass={glisse ? 'glisse' : undefined}
         data-glisse-refraction="off"
       >
