@@ -16,7 +16,7 @@ export const foldedCategories = {
 // The shelf a post category, or a category from a URL, belongs to.
 export function listingCategory(slug) {
   const value = String(slug ?? '').trim().toLowerCase()
-  return foldedCategories[value] ?? value
+  return Object.hasOwn(foldedCategories, value) ? foldedCategories[value] : value
 }
 
 export function categoryLabel(slug) {

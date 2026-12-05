@@ -161,3 +161,11 @@ test('published tag lists have no case-insensitive duplicates', async () => {
     }
   }
 })
+
+test('a category from a url that names an Object.prototype member stays a string', () => {
+  for (const slug of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
+    assert.equal(listingCategory(slug), slug.toLowerCase())
+    assert.equal(typeof categoryLabel(slug), 'string')
+    assert.deepEqual(filterPosts([{ category: 'intune' }], { category: slug }), [])
+  }
+})
