@@ -15,7 +15,7 @@ test('subscribe modal stays closed and the inline form remains', async ({ page }
   const signup = page.locator('.content-area .newsletter-signup')
   await expect(signup.getByRole('heading', { name: 'Get new field notes' })).toBeVisible()
   const belowTheCards = await signup.evaluate((form) => {
-    const card = document.querySelector('.content-area .post-card:last-of-type')
+    const card = document.querySelector('.content-area .post-archive .archive-row:last-child')
     return Boolean(card && (card.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING))
   })
   expect(belowTheCards).toBe(true)
@@ -32,18 +32,27 @@ test('subscribe modal stays closed and the inline form remains', async ({ page }
   await expect(page.locator('dialog, .newsletter-popup')).toHaveCount(0)
 })
 
-test('card tags do not repeat the category', async ({ page }) => {
-  for (const path of ['/', '/?page=2']) {
+test('posts carry at most one quiet category label and no tag chips', async ({ page }) => {
+  for (const path of ['/', '/?page=2', '/?category=intune']) {
     await page.goto(path)
-    const cards = page.locator('.post-card')
-    expect(await cards.count()).toBeGreaterThan(0)
-    for (let index = 0; index < await cards.count(); index += 1) {
-      const labels = (await cards.nth(index).locator('.post-card-tags a').allTextContents())
-        .map((label) => label.trim().toLowerCase())
-      expect(labels.length).toBeGreaterThan(0)
-      expect(new Set(labels).size).toBe(labels.length)
-      expect(labels.filter((label) => label === labels[0])).toEqual([labels[0]])
-    }
+    await expect(page.locator('main .post-card-tags, main .post-card-tags a')).toHaveCount(0)
+    const lead = page.locator('.post-card--featured')
+    await expect(lead).toHaveCount(1)
+    const labels = lead.locator('.post-card__category')
+    await expect(labels).toHaveCount(1)
+    const style = await labels.evaluate((element) => {
+      const computed = getComputedStyle(element)
+      return { transform: computed.textTransform, size: Number.parseFloat(computed.fontSize), background: computed.backgroundColor }
+    })
+    expect(style.transform).toBe('none')
+    expect(style.size).toBeLessThanOrEqual(13)
+    expect(style.background).toBe('rgba(0, 0, 0, 0)')
+    // A lead links to its note and its category, nothing else.
+    expect(await lead.locator('a').count()).toBe(2)
+    // An archive row is one link, its title; no labels.
+    const rowLinks = await page.locator('.archive-row').evaluateAll((rows) => rows.map((row) => row.querySelectorAll('a').length))
+    expect(rowLinks.length).toBeGreaterThan(0)
+    expect(new Set(rowLinks)).toEqual(new Set([1]))
   }
 })
 
@@ -74,12 +83,16 @@ test('rss is in the nav and the feed uses canonical urls', async ({ page }) => {
   }
 })
 
-test('page 1 hides the disabled newer control', async ({ page }) => {
-  await page.goto('/')
-  await expect(page.getByText('← Newer', { exact: true })).toHaveCount(0)
-  await expect(page.locator('.pagination-link--disabled')).toHaveCount(0)
-  await page.getByRole('link', { name: 'Older →', exact: true }).click()
-  await expect(page.getByRole('link', { name: '← Newer', exact: true })).toBeVisible()
+test('one archive replaces the pager', async ({ page }) => {
+  for (const path of ['/', '/?page=2']) {
+    await page.goto(path)
+    await expect(page.getByText('← Newer', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('Older →', { exact: true })).toHaveCount(0)
+    await expect(page.locator('.pagination, .pagination-link, .pagination-link--disabled')).toHaveCount(0)
+    const all = Number((await page.getByRole('button', { name: /^All\b/ }).textContent())?.match(/\d+/)?.[0])
+    await expect(page.locator('.post-card')).toHaveCount(1)
+    await expect(page.locator('.archive-row')).toHaveCount(all - 1)
+  }
 })
 
 test('social links stay inside the nav just above 840px', async ({ page }) => {
@@ -165,10 +178,14 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
     await expect(page).toHaveURL(/\/$/)
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
 
+    // The lead sits under the open menu; a row further down is a link outside it.
+    const leadHref = await page.locator('.post-card-link').first().getAttribute('href')
     await toggle.click()
-    await page.locator('.post-card-link').first().click()
+    await page.locator('.archive-row__link').nth(4).click()
     await expect(page).not.toHaveURL(/\/$/)
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    // The rest runs on the newest note, as it did when the lead was the first link.
+    await page.goto(leadHref!)
 
     await toggle.click()
     await page.evaluate(() => {
@@ -221,8 +238,8 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
   await page.goto('/')
   const compact = page.getByRole('navigation', { name: 'Primary navigation' })
   const compactMenu = compact.getByRole('button', { name: 'Menu' })
-  await page.getByRole('link', { name: 'Older →', exact: true }).click()
-  await expect(page).toHaveURL(/page=2/)
+  await page.getByRole('button', { name: /^Intune\b/ }).click()
+  await expect(page).toHaveURL(/category=intune/)
   await compactMenu.click()
   await compact.getByRole('link', { name: 'Home', exact: true }).focus()
   await page.goBack()
@@ -251,7 +268,7 @@ test('small glass text clears WCAG AA on the brightest backdrop', async ({ page 
     })
   })
 
-  for (const selector of ['.post-card-date', '.post-card-tags a', '.category-pill']) {
+  for (const selector of ['.post-card__meta', '.post-card__category', '.archive-row__date', '.category-pill']) {
     const metrics = await page.locator(selector).first().evaluate((element) => {
       const style = getComputedStyle(element)
       return {
@@ -296,7 +313,7 @@ test('sticky nav hides card text scrolling underneath', async ({ page }) => {
     return rect ? { x: rect.left + Math.min(40, rect.width / 3), y: rect.top + rect.height / 2 } : { x: 0, y: 0 }
   })
   const covered = decodePng(await page.screenshot({ type: 'png' }))
-  await page.locator('.post-card, .listing-tools, .hero-panel, .newsletter-signup').evaluateAll((nodes) => {
+  await page.locator('.post-card, .listing-tools, .post-archive, .hero-panel, .newsletter-signup').evaluateAll((nodes) => {
     nodes.forEach((node) => {
       if (node instanceof HTMLElement) node.style.visibility = 'hidden'
     })

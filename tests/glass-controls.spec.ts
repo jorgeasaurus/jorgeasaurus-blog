@@ -6,7 +6,7 @@ test.beforeEach(async ({ context, baseURL }) => {
 })
 
 const glisseChunk = '**/assets/glisseKit-*.js'
-const groups = '.category-pill, .keyword-select, .email-field, .newsletter-signup button[type="submit"]'
+const groups = '.category-pill, .email-field, .newsletter-signup button[type="submit"]'
 
 async function controlBoxes(page: Page) {
   return page.locator(groups).evaluateAll((nodes) => nodes.map((node) => {
@@ -18,7 +18,7 @@ async function controlBoxes(page: Page) {
 test('controls filter, submit and take focus when Glisse never loads', async ({ page }) => {
   await page.route(glisseChunk, (route: Route) => route.abort())
   await page.goto('/')
-  await expect(page.locator('.category-pill')).toHaveCount(7)
+  await expect(page.locator('.category-pill')).toHaveCount(4)
   await expect(page.locator('.lg-glass')).toHaveCount(0)
 
   const intune = page.getByRole('button', { name: /^Intune\b/ })
@@ -29,10 +29,11 @@ test('controls filter, submit and take focus when Glisse never loads', async ({ 
   await expect(page).toHaveURL(/category=intune/)
   await expect(intune).toHaveAttribute('aria-pressed', 'true')
 
-  const keyword = page.getByRole('combobox', { name: 'Keyword' })
-  await expect(keyword).toHaveJSProperty('tagName', 'SELECT')
-  await keyword.selectOption('bitlocker')
-  await expect(page).toHaveURL(/tag=bitlocker/)
+  const career = page.getByRole('button', { name: /^Career & AI\b/ })
+  await career.click()
+  await expect(page).toHaveURL(/category=career/)
+  await expect(career).toHaveAttribute('aria-pressed', 'true')
+  await expect(intune).toHaveAttribute('aria-pressed', 'false')
 
   const email = page.getByRole('textbox', { name: 'Email address', exact: true })
   let subscriptions = 0
@@ -51,9 +52,9 @@ test('controls filter, submit and take focus when Glisse never loads', async ({ 
     return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === element
   })).toBe(true)
 
-  // Forced colours take the glass away; the select keeps an edge.
+  // Forced colours take the glass away; an idle pill keeps an edge.
   await page.emulateMedia({ forcedColors: 'active' })
-  expect(await keyword.evaluate((element) => Number.parseFloat(getComputedStyle(element.closest('.keyword-select')!).borderTopWidth))).toBeGreaterThanOrEqual(1)
+  expect(await intune.evaluate((element) => Number.parseFloat(getComputedStyle(element).borderTopWidth))).toBeGreaterThanOrEqual(1)
   await page.emulateMedia({ forcedColors: 'none' })
 
   await email.fill('reader@example.com')
@@ -75,7 +76,7 @@ test('Glisse arrives on the chrome without moving or replacing a control', async
   })
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/?category=intune')
-  await expect(page.locator('.category-pill')).toHaveCount(7)
+  await expect(page.locator('.category-pill')).toHaveCount(4)
 
   const email = page.getByRole('textbox', { name: 'Email address', exact: true })
   await email.focus()

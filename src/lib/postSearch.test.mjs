@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { loadPosts } from '../../scripts/lib/site.mjs'
 import {
-  cardKeywords,
   categories,
+  categoryLabel,
   filterPosts,
+  groupPostsByYear,
+  listingCategory,
   listingPath,
 } from './postSearch.mjs'
 
@@ -31,20 +33,60 @@ test('category and keyword filters combine', () => {
     ['endpoint-management'],
   )
   assert.deepEqual(
-    filterPosts(posts, { category: 'intune', tag: 'jamf' }),
+    filterPosts(posts, { category: 'career', tag: 'jamf' }),
     [],
   )
-  assert.equal(filterPosts(posts, { category: 'intune' }).length, 1)
+  assert.equal(filterPosts(posts, { category: 'intune', tag: 'jamf' }).length, 1)
+  assert.equal(filterPosts(posts, { category: 'intune' }).length, 2)
 })
 
-test('listing paths keep category, keyword, and page shareable', () => {
+test('listing paths keep category and keyword shareable and drop the page', () => {
   assert.equal(listingPath({}), '/')
   assert.equal(
     listingPath({ category: 'intune', tag: 'windows', page: 2 }),
-    '/?category=intune&tag=windows&page=2',
+    '/?category=intune&tag=windows',
   )
-  assert.equal(listingPath({ category: '', tag: null, page: 1 }), '/')
-  assert.equal(listingPath({ category: 'ai' }), '/?category=ai')
+  assert.equal(listingPath({ category: '', tag: null }), '/')
+  assert.equal(listingPath({ category: 'ai' }), '/?category=career')
+  assert.equal(listingPath({ category: 'microsoft-graph' }), '/?category=powershell')
+})
+
+test('small categories fold into three shelves', () => {
+  assert.deepEqual(categories.map((category) => category.slug), ['intune', 'powershell', 'career'])
+  assert.equal(listingCategory('endpoint-management'), 'intune')
+  assert.equal(listingCategory('microsoft-graph'), 'powershell')
+  assert.equal(listingCategory('ai'), 'career')
+  assert.equal(listingCategory('intune'), 'intune')
+  assert.equal(listingCategory('unknown'), 'unknown')
+  assert.equal(categoryLabel('ai'), 'Career & AI')
+  assert.equal(categoryLabel('microsoft-graph'), 'PowerShell & Graph')
+  assert.equal(categoryLabel('endpoint-management'), 'Intune')
+
+  const posts = [
+    { category: 'endpoint-management', tags: ['jamf'] },
+    { category: 'intune', tags: ['windows'] },
+    { category: 'microsoft-graph', tags: ['api'] },
+    { category: 'ai', tags: ['llm'] },
+  ]
+  assert.deepEqual(filterPosts(posts, { category: 'intune' }).map((post) => post.category), ['endpoint-management', 'intune'])
+  assert.deepEqual(filterPosts(posts, { category: 'endpoint-management' }).map((post) => post.category), ['endpoint-management', 'intune'])
+  assert.deepEqual(filterPosts(posts, { category: 'ai' }).map((post) => post.category), ['ai'])
+  assert.deepEqual(filterPosts(posts, { category: 'powershell', tag: 'api' }).map((post) => post.category), ['microsoft-graph'])
+})
+
+test('posts group by year, newest year first, keeping their order', () => {
+  const groups = groupPostsByYear([
+    { slug: 'c', date: '2026-11-21' },
+    { slug: 'b', date: '2026-01-02' },
+    { slug: 'a', date: '2025-12-31' },
+    { slug: 'z', date: '2023-05-01' },
+  ])
+  assert.deepEqual(groups.map((group) => [group.year, group.posts.map((post) => post.slug)]), [
+    ['2026', ['c', 'b']],
+    ['2025', ['a']],
+    ['2023', ['z']],
+  ])
+  assert.deepEqual(groupPostsByYear([]), [])
 })
 
 const categoryBySlug = {
@@ -98,7 +140,7 @@ test('every published post keeps its backfilled category and title keywords', as
 
   assert.deepEqual(actual, categoryBySlug)
   for (const post of posts) {
-    assert.equal(categorySlugs.includes(post.category), true, post.slug)
+    assert.equal(categorySlugs.includes(listingCategory(post.category)), true, post.slug)
   }
 
   const bySlug = Object.fromEntries(posts.map((post) => [post.slug, post]))
@@ -106,24 +148,6 @@ test('every published post keeps its backfilled category and title keywords', as
   assert.ok(bySlug['bitlocker-startup-pin-after-autopilot'].tags.includes('autopilot'))
   assert.ok(bySlug['hello-world'].tags.includes('mdx'))
   assert.ok(bySlug['using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune'].tags.includes('filters'))
-})
-
-test('card keywords drop case-insensitive repeats and the category chip', () => {
-  assert.deepEqual(
-    cardKeywords({
-      category: 'intune',
-      tags: ['Intune', 'intune', 'PowerShell', 'powershell', 'Windows'],
-    }),
-    ['PowerShell', 'Windows'],
-  )
-  assert.deepEqual(
-    cardKeywords({
-      category: 'microsoft-graph',
-      tags: ['Microsoft Graph', 'microsoft-graph', 'batch', 'powershell', 'api', 'automation'],
-    }),
-    ['batch', 'powershell', 'api', 'automation'],
-  )
-  assert.deepEqual(cardKeywords({ category: 'career', tags: [] }), [])
 })
 
 test('published tag lists have no case-insensitive duplicates', async () => {
@@ -135,14 +159,5 @@ test('published tag lists have no case-insensitive duplicates', async () => {
       assert.equal(seen.has(key), false, `${post.slug} repeats ${tag}`)
       seen.add(key)
     }
-  }
-
-  const repeated = ['33', '34', '35']
-  const sorted = [...posts].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-  for (const number of repeated) {
-    const post = sorted[sorted.length - Number(number)]
-    const labels = [post.category, ...cardKeywords(post)].map((value) => String(value).toLowerCase())
-    assert.equal(new Set(labels).size, labels.length, `No. ${number} ${post.slug}`)
-    assert.equal(labels.filter((label) => label === 'intune').length, 1)
   }
 })

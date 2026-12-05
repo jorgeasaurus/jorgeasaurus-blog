@@ -35,8 +35,8 @@ test('a legacy admin query renders the reader and keeps the canonical url', asyn
   expect(await page.evaluate(() => localStorage.getItem('blog-theme'))).toBeNull()
   expect(await page.evaluate(() => document.cookie)).not.toContain('blog-theme')
 
-  await page.getByRole('link', { name: 'Older →', exact: true }).click()
-  await expect(page).toHaveURL(/page=2/)
+  await page.locator('.post-card--featured .post-card__category').click()
+  await expect(page).toHaveURL(/category=/)
   await expect(page).not.toHaveURL(/theme=/)
   await expectReader(page)
 })

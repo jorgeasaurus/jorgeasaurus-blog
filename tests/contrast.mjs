@@ -219,9 +219,13 @@ const probeMarkup = {
   card: `
     <p class="post-card-date" data-sample="date"><time>October 22, 2026</time><span>5 min read</span></p>
     <ul class="post-card-tags"><li><a data-sample="tag" href="/">Intune</a></li></ul>
+    <p class="post-card__meta"><time data-sample="lead-date">November 21, 2026</time></p>
+    <p class="post-card__meta"><a class="post-card__category" data-sample="lead-category" href="/">Intune</a></p>
+    <p><time class="archive-row__date" data-sample="row-date">Nov 21</time></p>
   `,
   hero: `
     <button class="category-pill" type="button" data-sample="pill">Intune</button>
+    <p class="post-filters__keyword" data-sample="keyword">Keyword</p>
   `,
 }
 
