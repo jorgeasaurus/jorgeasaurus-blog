@@ -6,7 +6,42 @@
     <atom:link href="https://www.jorgeasaur.us/rss.xml" rel="self" type="application/rss+xml" />
     <description>Field notes on PowerShell, endpoint management, Microsoft Graph, and automation.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 05 Nov 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 21 Nov 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Export BitLocker recovery keys before deleting stale Entra devices</title>
+      <link>https://www.jorgeasaur.us/export-bitlocker-keys-before-deleting-stale-entra-devices</link>
+      <guid isPermaLink="false">https://jorgeasaur.us/export-bitlocker-keys-before-deleting-stale-entra-devices</guid>
+      <pubDate>Sat, 21 Nov 2026 12:00:00 GMT</pubDate>
+      <description>Encrypt and keep BitLocker recovery keys with Microsoft Graph before a stale-device cleanup, refuse to delete devices whose keys aren&apos;t saved, and restore a device with Entra soft delete (preview).</description>
+      <category>intune</category>
+      <category>microsoft-graph</category>
+      <category>powershell</category>
+      <category>windows</category>
+      <category>endpoint-management</category>
+    </item>
+    <item>
+      <title>Microsoft Graph permissions: delegated vs application</title>
+      <link>https://www.jorgeasaur.us/microsoft-graph-delegated-vs-application-permissions</link>
+      <guid isPermaLink="false">https://jorgeasaur.us/microsoft-graph-delegated-vs-application-permissions</guid>
+      <pubDate>Sun, 15 Nov 2026 12:00:00 GMT</pubDate>
+      <description>Know who your Graph call runs as, why an app-only script can do more than you expect, and how to pick the smallest Intune permission for each job.</description>
+      <category>microsoft-graph</category>
+      <category>intune</category>
+      <category>entra-id</category>
+      <category>security</category>
+      <category>powershell</category>
+    </item>
+    <item>
+      <title>How to turn a PowerShell script into a module</title>
+      <link>https://www.jorgeasaur.us/powershell-command-to-module</link>
+      <guid isPermaLink="false">https://jorgeasaur.us/powershell-command-to-module</guid>
+      <pubDate>Sat, 14 Nov 2026 12:00:00 GMT</pubDate>
+      <description>Turn a one-off PowerShell command into a script, an advanced function, and a module that your Intune remediation scripts can call.</description>
+      <category>powershell</category>
+      <category>scripting</category>
+      <category>intune</category>
+      <category>automation</category>
+    </item>
     <item>
       <title>Intune compliance to Conditional Access, end to end</title>
       <link>https://www.jorgeasaur.us/intune-compliance-to-conditional-access</link>

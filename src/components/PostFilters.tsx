@@ -54,6 +54,22 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
     if (row && pill) revealInRow(row, pill)
   }, [category])
 
+  // A narrower window can turn the wrapped pills into the scrolling row, so
+  // the pressed pill is brought back into view when the row's width changes.
+  useEffect(() => {
+    const row = pillsRef.current
+    if (!row || typeof ResizeObserver === 'undefined') return
+    let width = row.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (row.clientWidth === width) return
+      width = row.clientWidth
+      const pill = row.querySelector<HTMLElement>('[aria-pressed="true"]')
+      if (pill) revealInRow(row, pill)
+    })
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [])
+
   // A pill reached from the keyboard is shown whole; one under the pointer
   // is not moved.
   function revealFocused(event: FocusEvent<HTMLDivElement>) {

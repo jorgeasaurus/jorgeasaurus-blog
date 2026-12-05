@@ -28,7 +28,8 @@ export default function PostArchive({ posts }: PostArchiveProps) {
       {groups.map((group) => (
         <section className="archive-year" key={group.year}>
           <h3 className="archive-year__heading">{group.year}</h3>
-          <ol className="archive-list">
+          {/* Safari drops list semantics from an unstyled list; the role keeps the count. */}
+          <ol className="archive-list" role="list">
             {group.posts.map((post) => (
               <li className="archive-row" key={post.slug}>
                 <Link className="archive-row__link" to={`/${post.slug}`}>

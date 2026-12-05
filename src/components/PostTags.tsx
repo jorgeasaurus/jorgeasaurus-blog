@@ -10,7 +10,7 @@ interface PostTagsProps {
 export default function PostTags({ tags, className }: PostTagsProps) {
   if (!tags?.length) return null
   return (
-    <ul className={`post-tags${className ? ` ${className}` : ''}`} aria-label="Tags">
+    <ul className={`post-tags${className ? ` ${className}` : ''}`} role="list" aria-label="Tags">
       {tags.map((tag) => (
         <li key={tag}>
           <Link className="post-tags__link" to={listingPath({ tag })}>

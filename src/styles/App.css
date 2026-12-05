@@ -1404,7 +1404,7 @@ code {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 14px;
+  gap: 0 14px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -1427,8 +1427,7 @@ code {
   position: relative;
   z-index: 2;
   display: inline-block;
-  margin-block: -12px;
-  padding-block: 12px;
+  padding-block: 4px;
   color: var(--ink-3);
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -1449,7 +1448,7 @@ code {
 
 .post-tags__link:focus-visible {
   outline: 2px solid var(--sprout-bright);
-  outline-offset: -8px;
+  outline-offset: 0;
   border-radius: 4px;
 }
 

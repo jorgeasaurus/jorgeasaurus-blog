@@ -393,3 +393,38 @@ test('scrollable code takes keyboard focus with a name; the active top-bar link 
     await expect(nav.locator('[aria-current]')).toHaveCount(1)
   }
 })
+
+test('narrowing the window to the scrolling row keeps the pressed pill in view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?category=career')
+  await settle(page)
+  const pill = page.getByRole('button', { name: /^Career & AI\b/ })
+  await expect(pill).toHaveAttribute('aria-pressed', 'true')
+  await page.setViewportSize({ width: 320, height: 740 })
+  await expect.poll(() => pill.evaluate((element) => {
+    const scroller = element.parentElement!.getBoundingClientRect()
+    const box = element.getBoundingClientRect()
+    return box.left >= scroller.left - 1 && box.right <= scroller.right + 1
+  })).toBe(true)
+})
+
+test('wrapped tag links do not overlap, stay 24px tall, and the lists keep their role', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.goto('/export-bitlocker-keys-before-deleting-stale-entra-devices')
+  await expect(page.locator('.post-content')).toBeVisible()
+  const boxes = await page.locator('.post__header .post-tags__link').evaluateAll((nodes) => nodes.map((node) => {
+    const rect = node.getBoundingClientRect()
+    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }
+  }))
+  expect(new Set(boxes.map((box) => Math.round(box.top))).size).toBeGreaterThan(1)
+  for (const [index, a] of boxes.entries()) {
+    expect(a.bottom - a.top).toBeGreaterThanOrEqual(24)
+    for (const b of boxes.slice(index + 1)) {
+      const overlaps = a.left < b.right && b.left < a.right && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
+      expect(overlaps).toBe(false)
+    }
+  }
+  await expect(page.locator('.post__header .post-tags')).toHaveAttribute('role', 'list')
+  await page.goto('/')
+  await expect(page.locator('.archive-list').first()).toHaveAttribute('role', 'list')
+})

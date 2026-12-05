@@ -55,10 +55,15 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
     if (!pre) return
     const measure = () => setScrollable(pre.scrollWidth > pre.clientWidth + 1)
     measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(pre)
-    return () => observer.disconnect()
+    // A late font swap changes the glyph widths without resizing the well.
+    const fonts = document.fonts
+    fonts?.addEventListener?.('loadingdone', measure)
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+    observer?.observe(pre)
+    return () => {
+      fonts?.removeEventListener?.('loadingdone', measure)
+      observer?.disconnect()
+    }
   }, [])
 
   async function copyCode() {
