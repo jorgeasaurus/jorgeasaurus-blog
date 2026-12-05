@@ -47,11 +47,15 @@ test('card tags do not repeat the category', async ({ page }) => {
   }
 })
 
-test('rss is in the nav and the feed uses canonical urls', async ({ page }) => {
+test('rss is in the footer and the feed uses canonical urls', async ({ page }) => {
   await page.goto('/')
-  const rss = page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'RSS', exact: true })
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'RSS', exact: true })).toHaveCount(0)
+  const rss = page.locator('footer.site-footer').getByRole('link', { name: 'RSS', exact: true })
+  await rss.scrollIntoViewIfNeeded()
   await expect(rss).toBeVisible()
+  await expect(rss).toHaveText('RSS')
   await expect(rss).toHaveAttribute('href', '/rss.xml')
+  await expect(rss).toHaveAttribute('type', 'application/rss+xml')
   await expect(page.locator('head link[rel="alternate"]')).toHaveAttribute('type', 'application/rss+xml')
   await expect(page.locator('head link[rel="alternate"]')).toHaveAttribute('href', '/rss.xml')
 
@@ -82,13 +86,17 @@ test('page 1 hides the disabled newer control', async ({ page }) => {
   await expect(page.getByRole('link', { name: '← Newer', exact: true })).toBeVisible()
 })
 
-test('social links stay inside the nav just above 840px', async ({ page }) => {
+test('the top bar holds the wordmark and three destinations just above 840px', async ({ page }) => {
   await page.setViewportSize({ width: 841, height: 800 })
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: 'Primary navigation' })
   const navBox = await nav.boundingBox()
   expect(navBox).not.toBeNull()
+  expect(await nav.getByRole('link').allTextContents()).toEqual(['>Jorgeasaurus', 'Home', 'Projects', 'About'])
   for (const name of ['GitHub', 'LinkedIn', 'YouTube', 'RSS']) {
+    await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0)
+  }
+  for (const name of ['Home', 'Projects', 'About']) {
     const link = nav.getByRole('link', { name, exact: true })
     await expect(link).toBeVisible()
     const box = await link.boundingBox()
@@ -126,7 +134,11 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await page.keyboard.press('Tab')
     await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeFocused()
-    for (const name of ['Home', 'Projects', 'About', 'GitHub', 'LinkedIn', 'YouTube', 'RSS']) {
+    expect(await menu.getByRole('link').allTextContents()).toEqual(['Home', 'Projects', 'About'])
+    for (const name of ['GitHub', 'LinkedIn', 'YouTube', 'RSS']) {
+      await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0)
+    }
+    for (const name of ['Home', 'Projects', 'About']) {
       const link = nav.getByRole('link', { name, exact: true })
       await expect(link).toBeVisible()
       const box = await link.boundingBox()
@@ -191,13 +203,19 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
   const bounds = await landscapeMenu.evaluate((element) => ({
     client: element.clientHeight,
     scroll: element.scrollHeight,
+    overflowY: getComputedStyle(element).overflowY,
+    maxHeight: Number.parseFloat(getComputedStyle(element).maxHeight),
     bottom: element.getBoundingClientRect().bottom,
     view: window.innerHeight,
   }))
-  expect(bounds.scroll).toBeGreaterThan(bounds.client)
+  // Three destinations fit a landscape phone whole; were the list ever taller
+  // than the space under the bar, it would scroll inside the menu.
+  expect(bounds.scroll).toBeLessThanOrEqual(bounds.client + 1)
+  expect(bounds.overflowY).toBe('auto')
+  expect(bounds.maxHeight).toBeLessThanOrEqual(bounds.view)
   expect(bounds.bottom).toBeLessThanOrEqual(bounds.view + 1)
-  await landscapeMenu.getByRole('link', { name: 'RSS', exact: true }).focus()
-  expect(await landscapeMenu.getByRole('link', { name: 'RSS', exact: true }).evaluate((element) => {
+  await landscapeMenu.getByRole('link', { name: 'About', exact: true }).focus()
+  expect(await landscapeMenu.getByRole('link', { name: 'About', exact: true }).evaluate((element) => {
     const link = element.getBoundingClientRect()
     const menu = element.closest('#primary-menu')!.getBoundingClientRect()
     return link.bottom <= menu.bottom + 1 && link.top >= menu.top - 1

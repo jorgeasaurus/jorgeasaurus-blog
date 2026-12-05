@@ -223,7 +223,7 @@ export default function Post() {
       <main className="blog-shell">
         <WallpaperStage />
         <Topbar />
-        <div key="loading" className="content-panel glass-panel liquid-glass-surface">
+        <div key="loading" className="content-panel reading-sheet glass-panel">
           <div className="loading-inline">
             <div className="spinner" />
             Loading&hellip;
@@ -239,7 +239,7 @@ export default function Post() {
       <main className="blog-shell">
         <WallpaperStage />
         <Topbar />
-        <div key="missing" className="content-panel glass-panel liquid-glass-surface">
+        <div key="missing" className="content-panel reading-sheet glass-panel">
           <h1>Post Not Found</h1>
           <p className="hero-copy">
             The post you're looking for doesn't exist.
@@ -279,7 +279,7 @@ export default function Post() {
         </span>
       </div>
       <div
-        className={`post-frame glass-panel liquid-glass-surface${outline.length >= 2 ? ' post-frame--with-wayfinder' : ''}`}
+        className={`post-frame reading-sheet glass-panel${outline.length >= 2 ? ' post-frame--with-wayfinder' : ''}`}
       >
       <ArticleWayfinder key={slug} outline={outline} />
       <article key="article" className="content-panel">
