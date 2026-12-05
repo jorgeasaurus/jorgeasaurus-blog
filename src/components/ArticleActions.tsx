@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { IconCheck, IconLink, IconUp } from './Icons'
 import { copyText } from '../lib/copyText'
+import { useGlisseControls } from '../lib/glisse'
+import { ControlButton } from './Controls'
 
 interface ArticleActionsProps {
   showCopy?: boolean
@@ -10,6 +12,8 @@ interface ArticleActionsProps {
 export default function ArticleActions({ showCopy = true, showBackToTop = false }: ArticleActionsProps) {
   const [copied, setCopied] = useState(false)
   const timer = useRef(0)
+  const groupRef = useRef<HTMLDivElement>(null)
+  const glisse = useGlisseControls(groupRef)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
@@ -29,18 +33,22 @@ export default function ArticleActions({ showCopy = true, showBackToTop = false 
   }
 
   return (
-    <div className="article-actions" role="group" aria-label="Article actions">
+    <div ref={groupRef} className="article-actions" role="group" aria-label="Article actions" data-theme="dark" data-glisse-refraction="off">
       {showCopy && (
-        <button className="article-action" type="button" aria-label="Copy link" onClick={() => { void copyLink() }}>
-          {copied ? <IconCheck /> : <IconLink />}
+        <ControlButton
+          glisse={glisse}
+          className="article-action"
+          aria-label="Copy link"
+          icon={copied ? <IconCheck /> : <IconLink />}
+          onClick={() => { void copyLink() }}
+        >
           <span>{copied ? 'Copied' : 'Copy link'}</span>
-        </button>
+        </ControlButton>
       )}
       {showBackToTop && (
-        <button className="article-action" type="button" onClick={backToTop}>
-          <IconUp />
+        <ControlButton glisse={glisse} className="article-action" icon={<IconUp />} onClick={backToTop}>
           <span>Back to top</span>
-        </button>
+        </ControlButton>
       )}
       <span className="visually-hidden" aria-live="polite">{copied ? 'Copied' : ''}</span>
     </div>

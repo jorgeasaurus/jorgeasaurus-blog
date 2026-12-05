@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { decodePng } from './contrast.mjs'
 
 async function blockExternalRequests(context: BrowserContext, baseURL: string) {
@@ -10,6 +10,35 @@ async function blockExternalRequests(context: BrowserContext, baseURL: string) {
 test.beforeEach(async ({ context, baseURL }) => {
   await blockExternalRequests(context, baseURL!)
 })
+
+/* A control's visible top edge: its border colour where the border is drawn
+   and not transparent, `none` where nothing is drawn. Glisse's controls draw
+   no border, and a borderless element's border colour is only its text
+   colour, so comparing colours alone would compare text. */
+function visibleEdge(surface: { borderTopColor: string; borderTopWidth: string }) {
+  const width = Number.parseFloat(surface.borderTopWidth)
+  const transparent = /^rgba\(.*,\s*0\)$/.test(surface.borderTopColor) || surface.borderTopColor === 'transparent'
+  return width > 0 && !transparent ? surface.borderTopColor : 'none'
+}
+
+/* The focus ring of the keyword select: on the select, or on the pill that
+   draws it (Glisse's Select draws its ring on that pill, around the select).
+   It must be drawn, at least 2px wide, and enclose the select. */
+async function expectFocusRing(select: Locator) {
+  const ring = await select.evaluate((element) => {
+    const inner = element.getBoundingClientRect()
+    return [element, element.closest('.keyword-select') ?? element].map((host) => {
+      const style = getComputedStyle(host)
+      const outer = host.getBoundingClientRect()
+      return {
+        style: style.outlineStyle,
+        width: Number.parseFloat(style.outlineWidth),
+        around: outer.left <= inner.left && outer.right >= inner.right && outer.top <= inner.top && outer.bottom >= inner.bottom,
+      }
+    })
+  })
+  expect(ring.some((host) => host.style !== 'none' && host.width >= 2 && host.around), JSON.stringify(ring)).toBe(true)
+}
 
 function resultStatus(page: Page) {
   return page.getByRole('search', { name: 'Filter posts' }).getByRole('status')
@@ -215,6 +244,7 @@ test('filter panel shares the post card glass surface', async ({ page }) => {
           boxShadow: style.boxShadow,
           borderRadius: style.borderRadius,
           borderTopColor: style.borderTopColor,
+          borderTopWidth: style.borderTopWidth,
           color: style.color,
           rimImage: rim.backgroundImage,
           rimPadding: rim.padding,
@@ -227,7 +257,7 @@ test('filter panel shares the post card glass surface', async ({ page }) => {
         tag: read('.post-card-tags a'),
         pill: read('.category-pill:not(.category-pill--active)'),
         active: read('.category-pill--active'),
-        select: read('.post-filters__field select'),
+        select: read('.post-filters__field .keyword-select'),
         label: read('.post-filters__field label'),
       }
     })
@@ -257,9 +287,9 @@ test('filter panel shares the post card glass surface', async ({ page }) => {
   expect(desktop.panel.borderRadius).toBe(desktop.featured.borderRadius)
   expect(desktop.panel.backdropFilter).toContain('blur')
   expect(desktop.pill.backgroundColor).toBe(desktop.tag.backgroundColor)
-  expect(desktop.pill.borderTopColor).toBe(desktop.tag.borderTopColor)
+  expect(visibleEdge(desktop.pill)).toBe(visibleEdge(desktop.tag))
   expect(desktop.select.backgroundColor).toBe(desktop.tag.backgroundColor)
-  expect(desktop.select.borderTopColor).toBe(desktop.tag.borderTopColor)
+  expect(visibleEdge(desktop.select)).toBe(visibleEdge(desktop.tag))
   expect(desktop.select.borderRadius).toBe(desktop.tag.borderRadius)
   expect(desktop.select.color).toBe('rgb(255, 255, 255)')
   expect(desktop.label.color).toBe('rgb(243, 255, 246)')
@@ -271,7 +301,7 @@ test('filter panel shares the post card glass surface', async ({ page }) => {
   expect(await all.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none')
   const keyword = page.getByLabel('Keyword', { exact: true })
   await keyword.focus()
-  expect(await keyword.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none')
+  await expectFocusRing(keyword)
 
   await page.setViewportSize({ width: 390, height: 844 })
   const mobile = await readSurfaces()
@@ -372,22 +402,36 @@ test('the keyword chevron sits inset from the pill edge', async ({ page }) => {
     const select = page.getByRole('combobox', { name: 'Keyword' })
     await expect(select).toHaveJSProperty('tagName', 'SELECT')
     await select.focus()
-    expect(await select.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none')
+    await expectFocusRing(select)
     await select.blur()
     const metrics = await select.evaluate((element: HTMLSelectElement) => {
       const style = getComputedStyle(element)
+      const surface = element.closest('.keyword-select')!
+      const chevron = surface.querySelector(':scope > svg')
+      const box = surface.getBoundingClientRect()
+      const mark = chevron?.getBoundingClientRect()
       return {
         padLeft: Number.parseFloat(style.paddingLeft),
         padRight: Number.parseFloat(style.paddingRight),
         borderRight: Number.parseFloat(style.borderRightWidth),
         appearance: style.appearance,
-        backgroundPosition: style.backgroundPosition,
-        backgroundImage: style.backgroundImage,
+        chevron: chevron
+          ? {
+              hidden: chevron.getAttribute('aria-hidden'),
+              pointerEvents: getComputedStyle(chevron).pointerEvents,
+              rightInset: box.right - mark!.right,
+              centerOffset: Math.abs((mark!.top + mark!.bottom) / 2 - (box.top + box.bottom) / 2),
+            }
+          : null,
       }
     })
     expect(metrics.appearance).toBe('none')
-    expect(metrics.backgroundImage).toContain('data:image/svg+xml')
-    expect(metrics.backgroundPosition).toBe(`calc(100% - ${metrics.padLeft}px) 50%`)
+    expect(metrics.chevron, 'the chevron is drawn in the select pill').not.toBeNull()
+    expect(metrics.chevron!.hidden).toBe('true')
+    expect(metrics.chevron!.pointerEvents).toBe('none')
+    expect(metrics.chevron!.centerOffset).toBeLessThanOrEqual(1)
+    expect(metrics.chevron!.rightInset).toBeGreaterThan(8)
+    expect(metrics.chevron!.rightInset).toBeLessThanOrEqual(metrics.padLeft)
     expect(metrics.padRight).toBeGreaterThan(metrics.padLeft + 12)
     await select.evaluate((element) => {
       element.style.color = 'transparent'

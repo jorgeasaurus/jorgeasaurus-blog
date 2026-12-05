@@ -9,6 +9,9 @@
   --sprout: #9df0b6;
   --sprout-bright: #d7ffe3;
   --deep-forest: #06100b;
+  /* One dark interface: system colours (Canvas, form controls, scrollbars)
+     are drawn dark too. */
+  color-scheme: dark;
   font-family: 'Instrument Sans', sans-serif;
   line-height: 1.5;
   font-weight: 500;

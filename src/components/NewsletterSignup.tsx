@@ -1,4 +1,6 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
+import { useGlisseControls } from '../lib/glisse'
+import { ControlButton, ControlInput } from './Controls'
 
 type NewsletterSurface = 'panel' | 'inline'
 type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error'
@@ -22,9 +24,12 @@ export default function NewsletterSignup({
   const [message, setMessage] = useState('')
   const isSubmitting = status === 'submitting'
   const isPanel = surface === 'panel'
+  const formRef = useRef<HTMLFormElement>(null)
+  const glisse = useGlisseControls(formRef)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (isSubmitting) return
 
     const formData = new FormData(event.currentTarget)
     const website = String(formData.get('website') ?? '').trim()
@@ -82,25 +87,32 @@ export default function NewsletterSignup({
       <div className="newsletter-signup__content">
         <h2 id={`${emailId}-heading`}>Get new field notes</h2>
       </div>
-      <form className="newsletter-signup__form" onSubmit={handleSubmit}>
+      <form ref={formRef} className="newsletter-signup__form" data-theme="dark" data-glisse-refraction="off" onSubmit={handleSubmit}>
         <div className="newsletter-signup__field">
           <label htmlFor={emailId}>Email address</label>
           <div className="newsletter-signup__controls">
-            <input
+            <ControlInput
+              glisse={glisse}
               id={emailId}
               name="email"
               type="email"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onValueChange={setEmail}
               placeholder="you@example.com"
               autoComplete="email"
               aria-describedby={messageId}
-              disabled={isSubmitting}
+              readOnly={isSubmitting}
               required
             />
-            <button className="action action--primary" type="submit" disabled={isSubmitting}>
+            <ControlButton
+              glisse={glisse}
+              className="newsletter-signup__submit"
+              type="submit"
+              variant="filled"
+              loading={isSubmitting}
+            >
               {isSubmitting ? 'Joining...' : 'Notify me'}
-            </button>
+            </ControlButton>
           </div>
         </div>
         <label className="newsletter-signup__trap" htmlFor={honeypotId}>

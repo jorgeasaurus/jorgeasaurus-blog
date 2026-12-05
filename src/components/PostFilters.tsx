@@ -1,3 +1,4 @@
+import { useRef, type MouseEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   categories,
@@ -6,6 +7,8 @@ import {
   type PostCategory,
 } from '../lib/postSearch.mjs'
 import type { PostMeta } from '../lib/posts'
+import { useGlisseControls } from '../lib/glisse'
+import { ControlButton, ControlSelect } from './Controls'
 
 interface PostFiltersProps {
   posts: PostMeta[]
@@ -43,48 +46,66 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
     })
   }
 
+  const formRef = useRef<HTMLFormElement>(null)
+  const glisse = useGlisseControls(formRef)
+  const pills = [{ slug: '', label: 'All' }, ...categoryChoices]
+
+  // The pressable area around the select is 44px tall; a press there opens
+  // the list, as a press on the select does.
+  function openKeywords(event: MouseEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget) return
+    const select = event.currentTarget.querySelector('select')
+    if (!select) return
+    select.focus()
+    try {
+      select.showPicker()
+    } catch {
+      // Not every browser opens a select from script; it has focus.
+    }
+  }
+
   return (
-    <form className="post-filters" role="search" aria-label="Filter posts" onSubmit={(event) => event.preventDefault()}>
+    <form
+      ref={formRef}
+      className="post-filters"
+      role="search"
+      aria-label="Filter posts"
+      data-theme="dark"
+      data-glisse-refraction="off"
+      onSubmit={(event) => event.preventDefault()}
+    >
       <div className="category-pills" role="group" aria-label="Category quick filters">
-        <button
-          className={`category-pill${category === '' ? ' category-pill--active' : ''}`}
-          type="button"
-          aria-pressed={category === ''}
-          onClick={() => update('category', '')}
-        >
-          <span>All</span>
-          <span className="category-pill__count">{countFor(posts, '', tag)}</span>
-        </button>
-        {categoryChoices.map((item) => {
+        {pills.map((item) => {
           const active = category === item.slug
           return (
-            <button
-              key={item.slug}
+            <ControlButton
+              key={item.slug || 'all'}
+              glisse={glisse}
               className={`category-pill${active ? ' category-pill--active' : ''}`}
-              type="button"
+              tint={active ? 'var(--sprout-bright)' : undefined}
               aria-pressed={active}
               onClick={() => update('category', item.slug)}
             >
               <span>{item.label}</span>
               <span className="category-pill__count">{countFor(posts, item.slug, tag)}</span>
-            </button>
+            </ControlButton>
           )
         })}
       </div>
-      <div className="post-filters__field">
+      <div className="post-filters__field" onClick={openKeywords}>
         <label className="visually-hidden" htmlFor="field-note-tag">Keyword</label>
-        <select
+        <ControlSelect
+          glisse={glisse}
           id="field-note-tag"
           name="tag"
           aria-label="Keyword"
           value={tag}
-          onChange={(event) => update('tag', event.target.value)}
-        >
-          <option value="">All keywords</option>
-          {keywordChoices.map((keyword) => (
-            <option key={keyword} value={keyword}>{keyword}</option>
-          ))}
-        </select>
+          onValueChange={(value) => update('tag', value)}
+          items={[
+            { value: '', label: 'All keywords' },
+            ...keywordChoices.map((keyword) => ({ value: keyword, label: keyword })),
+          ]}
+        />
       </div>
       {(category || tag) && (
         <Link className="tag-filter-clear" to="/">

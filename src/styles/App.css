@@ -576,43 +576,179 @@ code {
   max-width: 100%;
 }
 
-/* ── Controls: idle controls hold a faint pool of light; state adds light ── */
-.action {
-  appearance: none;
-  border-radius: 999px;
-  min-height: 48px;
-  padding: 0 20px;
-  cursor: pointer;
-  font: inherit;
-  transition: background-color var(--t-light) var(--ease-light), color var(--t-light) var(--ease-light), box-shadow var(--t-light) var(--ease-light);
+/* ── Controls ──
+  The reader's controls are Glisse's Button, Select and Input (see
+  src/components/Controls.tsx), every one at Glisse's 40px `lg` size, set in
+  the page's light: each idle control holds the same faint pool of light as a
+  card tag, and state adds light. Glisse is themed here only through its
+  documented properties: --lg-glass (the glass's tint), --lg-foreground (its
+  text), --lg-rim-shine, --lg-fill (the filled button), --lg-press-stretch,
+  the `tint` prop and data-theme="dark" on each group. Each group sets
+  data-glisse-refraction="off": its controls sit on a sheet that is itself a
+  backdrop root, so there is only the sheet's flat tint for them to bend, and
+  bending is most of what Glisse costs in Chromium. They keep their frost,
+  tint and lit rim.
+
+  Until Glisse loads (or if it never does) each control is the native
+  element, drawn below to Glisse's own geometry under the same classes
+  (`:not(.lg-glass)`), so nothing moves when the library arrives.
+*/
+.control,
+.category-pill,
+.keyword-select,
+.email-field {
+  --lg-glass: var(--glass-control-bg);
+  --lg-press-stretch: none;
 }
 
-.action:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
+/* Pointer targets are 44px tall where the visible control is 40px. */
+.control::before,
+.email-field::before {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
 }
 
-.action--primary {
+.control[data-icon="only"]::before {
+  inset: -2px;
+  border-radius: 50%;
+}
+
+/* One focus ring on every control, the page's own. */
+.control:focus-visible,
+.keyword-select:has(select:focus-visible),
+.email-field[data-focus-ring] {
+  outline-color: var(--sprout-bright);
+}
+
+/* The native controls, before Glisse. */
+:where(.control, .category-pill):not(.lg-glass) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
   border: 0;
-  background: var(--wash-lit);
-  color: var(--ink-1);
-  font-weight: 700;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-raised));
+  border-radius: 20px;
+  background-color: var(--lg-glass);
+  box-shadow: var(--control-rim);
+  -webkit-backdrop-filter: var(--control-frost);
+  backdrop-filter: var(--control-frost);
+  color: var(--lg-foreground, #fff);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color var(--t-light) var(--ease-light);
 }
 
-.action--primary:hover:not(:disabled) {
-  background: rgba(157, 240, 182, 0.3);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-lit));
+:where(.control, .category-pill):not(.lg-glass)[data-icon] {
+  padding-left: 12px;
 }
 
-.action--primary:active:not(:disabled) {
-  background: rgba(157, 240, 182, 0.14);
-  box-shadow: none;
+:where(.control, .category-pill):not(.lg-glass)[data-icon="only"] {
+  width: 40px;
+  padding: 0;
 }
 
-.action:focus-visible {
+:where(.control, .category-pill):not(.lg-glass) > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+:where(.control, .category-pill):not(.lg-glass)[data-tint] {
+  color: var(--lg-tint);
+}
+
+:where(.control, .category-pill):not(.lg-glass)[data-variant="filled"] {
+  background-color: var(--lg-fill);
+  color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :where(.control, .category-pill):not(.lg-glass):not([data-variant]):hover {
+    background-color: var(--wash-hover);
+  }
+
+  :where(.control, .category-pill):not(.lg-glass)[data-variant="filled"]:hover {
+    background-color: color-mix(in srgb, var(--lg-fill) 88%, #fff);
+  }
+}
+
+:where(.control, .category-pill):not(.lg-glass)[data-loading] {
+  cursor: default;
+}
+
+:where(.control, .category-pill):not(.lg-glass):focus-visible {
   outline: 2px solid var(--sprout-bright);
-  outline-offset: 3px;
+  outline-offset: 2px;
+}
+
+/* A rim lit along its top and bottom, and the frost of Glisse's field
+   glass, as Glisse's controls have. */
+:root {
+  --control-frost: blur(3px) brightness(1.1) saturate(1.7);
+  --control-rim:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Tapped, a field under 16px makes iOS zoom the page; Glisse's fields are
+   16px there, and so are these. */
+@supports (-webkit-touch-callout: none) {
+  .keyword-select:not(.lg-glass) select,
+  .email-field:not(.lg-glass) input {
+    font-size: 16px;
+  }
+}
+
+/* Asked for less transparency or more contrast, Glisse's glass turns
+   solid: its tint over the canvas colour, frosting nothing. So do these. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --control-frost: none;
+  }
+
+  :where(.control, .category-pill):not(.lg-glass):not([data-tint], [data-variant]),
+  .keyword-select:not(.lg-glass),
+  .email-field:not(.lg-glass) {
+    background-color: Canvas;
+    background-image: linear-gradient(var(--lg-glass), var(--lg-glass));
+  }
+}
+
+/* Forced colours take the glass away: every control keeps an edge, the
+   pressed filter is drawn in the system's selection colours, and focus is
+   the system's highlight. */
+@media (forced-colors: active) {
+  .control,
+  .email-field {
+    border: 1px solid ButtonText;
+  }
+
+  .control[aria-pressed="true"] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .control[aria-pressed="true"] .category-pill__count {
+    color: HighlightText;
+  }
+
+  .control:focus-visible,
+  .keyword-select:has(select:focus-visible),
+  .email-field:has(input:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 /* ── Home: one sheet holds the filters, the posts and the page controls ── */
@@ -674,64 +810,48 @@ code {
 }
 
 .category-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  --lg-foreground: var(--ink-2);
   max-width: 100%;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--glass-control-border);
-  border-radius: 999px;
-  background: var(--glass-control-bg);
-  color: var(--ink-2);
   font-family: var(--font-mono);
   font-size: var(--fs-meta);
   font-weight: 600;
   letter-spacing: 0.02em;
-  cursor: pointer;
-  transition: background-color var(--t-light) var(--ease-light), color var(--t-light) var(--ease-light), box-shadow var(--t-light) var(--ease-light);
+  white-space: nowrap;
 }
 
 .category-pill__count {
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
-  transition: color var(--t-light) var(--ease-light);
 }
 
-.category-pill:hover {
-  background: var(--wash-hover);
-  color: var(--ink-1);
-}
-
-.category-pill--active,
-.category-pill--active:hover {
-  background: var(--wash-lit);
-  color: var(--ink-1);
-  border-color: rgba(215, 255, 227, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-lit));
+/* The pressed filter is lit: a sprout label (Glisse's `tint`) on glass that
+   holds the lit wash and catches more light on its rim. */
+.category-pill--active {
+  --lg-glass: var(--wash-lit);
+  --lg-rim-shine: var(--catch-lit);
 }
 
 .category-pill--active .category-pill__count {
-  color: var(--sprout-bright);
+  color: inherit;
+  opacity: 0.8;
 }
 
-.category-pill:active {
-  background: var(--wash-idle);
-  box-shadow: none;
-}
-
-.category-pill:focus-visible {
-  outline: 2px solid var(--sprout-bright);
-  outline-offset: 2px;
+.category-pill--active:not(.lg-glass) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-lit)), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .post-filters__field {
-  display: grid;
-  flex: 1 1 15rem;
+  position: relative;
+  display: flex;
   min-width: 0;
-  max-width: 20rem;
+  max-width: 100%;
+}
+
+/* The select's pointer target, 44px tall; a press here opens the list. */
+.post-filters__field::before {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
 }
 
 .post-filters__field label {
@@ -740,43 +860,84 @@ code {
   font-size: var(--fs-meta);
 }
 
-.post-filters__field select {
-  width: 100%;
-  min-width: 0;
-  height: 44px;
-  min-height: 44px;
-  border: 1px solid var(--glass-control-border);
+.keyword-select {
+  max-width: 100%;
+}
+
+/* Glisse sets a pop-up button's tint and radius at (0,2,0); the filters'
+   one material and the tags' pill radius are set at the same weight, after
+   it. Glass takes its shape from its border radius. */
+.post-filters__field .keyword-select {
+  --lg-glass: var(--glass-control-bg);
   border-radius: 999px;
-  appearance: none;
-  -webkit-appearance: none;
-  background-color: var(--glass-control-bg);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 4.4 6 8.1 9.8 4.4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: calc(100% - 16px) 50%;
-  background-size: 12px 12px;
+}
+
+.keyword-select:not(.lg-glass) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  background-color: var(--lg-glass);
+  box-shadow: var(--control-rim);
+  -webkit-backdrop-filter: var(--control-frost);
+  backdrop-filter: var(--control-frost);
   color: #fff;
-  color-scheme: dark;
-  padding: 0 44px 0 16px;
-  font-size: var(--fs-small);
-  cursor: pointer;
   transition: background-color var(--t-light) var(--ease-light);
 }
 
-.post-filters__field select:hover {
-  background-color: var(--wash-hover);
+.keyword-select:not(.lg-glass) select {
+  max-width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 36px 0 16px;
+  border: 0;
+  border-radius: inherit;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
-.post-filters__field select:focus-visible {
+.keyword-select:not(.lg-glass) svg {
+  position: absolute;
+  right: 12px;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: rgba(235, 235, 245, 0.6);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .keyword-select:not(.lg-glass):hover {
+    background-color: var(--wash-hover);
+  }
+}
+
+.keyword-select:not(.lg-glass):has(select:focus-visible) {
   outline: 2px solid var(--sprout-bright);
   outline-offset: 2px;
 }
 
+/* Forced colours: the browser's own pop-up button and arrow, which the
+   system draws in its own colours. */
 @media (forced-colors: active) {
-  .post-filters__field select {
+  .post-filters__field .keyword-select select {
     appearance: auto;
     -webkit-appearance: menulist;
     background-image: none;
-    forced-color-adjust: auto;
+  }
+
+  .post-filters__field .keyword-select > svg {
+    display: none;
   }
 }
 
@@ -1151,7 +1312,7 @@ code {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--s-2);
-  align-items: stretch;
+  align-items: center;
 }
 
 .newsletter-signup__field label {
@@ -1163,44 +1324,60 @@ code {
   text-transform: uppercase;
 }
 
-/* A recessed well: the lower lip catches the light, the upper wall is shaded. */
-.newsletter-signup__field input {
+/* The email field and its button: Glisse's Input and filled Button, the
+   same 40px tall. The one primary action on the page is filled with a deep
+   sprout green that holds the white label at 6:1, and 4.7:1 under the
+   pointer. */
+.newsletter-signup__form {
+  --lg-fill: #2b6e47;
+}
+
+.email-field {
+  max-width: none;
+}
+
+.email-field:not(.lg-glass) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  height: 48px;
-  min-height: 48px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background-color: var(--lg-glass);
+  box-shadow: var(--control-rim);
+  -webkit-backdrop-filter: var(--control-frost);
+  backdrop-filter: var(--control-frost);
+  color: #fff;
+  cursor: text;
+}
+
+.email-field:not(.lg-glass) input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: var(--well);
-  color: var(--ink-1);
-  padding: 0 18px;
-  box-shadow:
-    inset 0 1px 0 rgba(0, 0, 0, 0.35),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.12);
-  outline: none;
-  transition: box-shadow var(--t-light) var(--ease-light), background-color var(--t-light) var(--ease-light);
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
 }
 
-.newsletter-signup__field input::placeholder {
-  color: var(--ink-4);
+.email-field:not(.lg-glass) input::placeholder {
+  color: rgba(255, 255, 255, 0.66);
 }
 
-.newsletter-signup__field input:focus-visible {
-  box-shadow:
-    inset 0 1px 0 rgba(0, 0, 0, 0.35),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
-    0 0 0 2px var(--sprout-bright);
+.email-field:not(.lg-glass):has(input:focus-visible) {
+  outline: 2px solid var(--sprout-bright);
+  outline-offset: 2px;
 }
 
-/* Forced colors drops box shadows, which draw this field's edge and focus ring. */
-@media (forced-colors: active) {
-  .newsletter-signup__field input {
-    border: 1px solid FieldText;
-  }
-
-  .newsletter-signup__field input:focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
-  }
+.newsletter-signup__submit {
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .newsletter-signup__trap {
@@ -1227,15 +1404,6 @@ code {
 
 .newsletter-signup__message--error {
   color: #ffd2d2;
-}
-
-.newsletter-signup__form .action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 48px;
-  min-height: 48px;
-  white-space: nowrap;
 }
 
 @media (min-width: 860px) {
@@ -1271,29 +1439,6 @@ code {
 
 .glass-dialog::backdrop {
   background: transparent;
-}
-
-.glass-dialog__close {
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 999px;
-  background: rgba(var(--glass-tint), 0.8);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-raised));
-  color: var(--ink-1);
-  cursor: pointer;
-  font-weight: 700;
-  line-height: 1;
-  transition: background-color var(--t-light) var(--ease-light);
-}
-
-.glass-dialog__close:hover {
-  background: rgba(40, 56, 47, 0.9);
-}
-
-.glass-dialog__close:focus-visible {
-  outline: 2px solid var(--sprout-bright);
-  outline-offset: 3px;
 }
 
 .image-lightbox {
@@ -1336,9 +1481,7 @@ code {
   z-index: 2;
   top: clamp(14px, 3vw, 28px);
   right: clamp(14px, 3vw, 28px);
-  width: 44px;
-  height: 44px;
-  font-size: 1.35rem;
+  --lg-foreground: var(--ink-1);
 }
 
 /* ── Article: one sheet holds the outline and the text ── */
@@ -1602,7 +1745,16 @@ code {
   gap: var(--s-2);
 }
 
-.article-action,
+.article-action {
+  --lg-foreground: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .code-block__copy {
   display: inline-flex;
   align-items: center;
@@ -1624,20 +1776,17 @@ code {
   transition: background-color var(--t-light) var(--ease-light), color var(--t-light) var(--ease-light), box-shadow var(--t-light) var(--ease-light);
 }
 
-.article-action:hover,
 .code-block__copy:hover {
   background: var(--wash-hover);
   color: var(--ink-1);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-raised));
 }
 
-.article-action:active,
 .code-block__copy:active {
   background: var(--wash-idle);
   box-shadow: none;
 }
 
-.article-action:focus-visible,
 .code-block__copy:focus-visible {
   outline: 2px solid var(--sprout-bright);
   outline-offset: 2px;
@@ -2711,7 +2860,8 @@ code {
   }
 
   .category-pill,
-  .post-filters__field select,
+  .keyword-select,
+  .email-field,
   .post-card-tags a,
   .article-action,
   .code-block__copy,
@@ -2719,6 +2869,11 @@ code {
   .backdrop-credit,
   .related-notes a {
     border: 1px solid rgba(215, 255, 227, 0.9);
+  }
+
+  .category-pill,
+  .article-action {
+    --lg-foreground: #fff;
   }
 
   .post-content,
@@ -2729,7 +2884,6 @@ code {
   .related-notes a strong,
   .backdrop-credit,
   .backdrop-credit a,
-  .category-pill,
   .post-card-tags a {
     color: #fff;
   }
@@ -2931,15 +3085,6 @@ code {
     font-size: var(--fs-4);
   }
 
-  .post-filters__field {
-    flex-basis: 100%;
-    max-width: none;
-  }
-
-  .category-pill {
-    padding-inline: 12px;
-  }
-
   .pagination {
     grid-template-columns: auto minmax(0, 1fr) auto;
     padding-inline: 6px;
@@ -2949,7 +3094,7 @@ code {
     grid-template-columns: 1fr;
   }
 
-  .newsletter-signup__form .action {
+  .newsletter-signup__submit {
     width: 100%;
   }
 
