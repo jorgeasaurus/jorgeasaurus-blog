@@ -16,7 +16,7 @@ export default function BackdropCredit() {
   if (pathname === '/social-card') return null
 
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" role="contentinfo">
       <ul className="site-footer__links" aria-label="Elsewhere">
         {elsewhere.map((link) => (
           <li key={link.name}>

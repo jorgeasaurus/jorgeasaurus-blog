@@ -148,6 +148,7 @@ test('the footer carries the social links and the feed on every page', async ({ 
       await expect(page.locator('main h1').first()).toBeVisible()
       const footer = page.locator('footer.site-footer')
       await expect(footer, `${path} at ${width}`).toHaveCount(1)
+      await expect(page.getByRole('contentinfo'), `${path} at ${width}`).toHaveCount(1)
       await footer.scrollIntoViewIfNeeded()
       for (const [name, href] of social) {
         const link = footer.getByRole('link', { name, exact: true })
