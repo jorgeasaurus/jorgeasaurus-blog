@@ -1,5 +1,4 @@
-import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
-import { decodePng } from './contrast.mjs'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 
 async function blockExternalRequests(context: BrowserContext, baseURL: string) {
   const localOrigin = new URL(baseURL).origin
@@ -21,176 +20,251 @@ function visibleEdge(surface: { borderTopColor: string; borderTopWidth: string }
   return width > 0 && !transparent ? surface.borderTopColor : 'none'
 }
 
-/* The focus ring of the keyword select: on the select, or on the pill that
-   draws it (Glisse's Select draws its ring on that pill, around the select).
-   It must be drawn, at least 2px wide, and enclose the select. */
-async function expectFocusRing(select: Locator) {
-  const ring = await select.evaluate((element) => {
-    const inner = element.getBoundingClientRect()
-    return [element, element.closest('.keyword-select') ?? element].map((host) => {
-      const style = getComputedStyle(host)
-      const outer = host.getBoundingClientRect()
-      return {
-        style: style.outlineStyle,
-        width: Number.parseFloat(style.outlineWidth),
-        around: outer.left <= inner.left && outer.right >= inner.right && outer.top <= inner.top && outer.bottom >= inner.bottom,
-      }
-    })
-  })
-  expect(ring.some((host) => host.style !== 'none' && host.width >= 2 && host.around), JSON.stringify(ring)).toBe(true)
-}
-
 function resultStatus(page: Page) {
   return page.getByRole('search', { name: 'Filter posts' }).getByRole('status')
 }
 
-test('category and keyword filters combine, share, and restore with history', async ({ page }) => {
+test('category pills and a keyword link combine, share, and restore with history', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('searchbox')).toHaveCount(0)
   await expect(page.locator('#field-note-category')).toHaveCount(0)
-  const category = page.getByRole('button', { name: /^Endpoint management\b/ })
-  await category.focus()
-  await expect(category).toBeFocused()
-  const outline = await category.evaluate((element) => getComputedStyle(element).outlineStyle)
+  await expect(page.locator('main select')).toHaveCount(0)
+  await expect(page.getByRole('combobox')).toHaveCount(0)
+  const intune = page.getByRole('button', { name: /^Intune\b/ })
+  await intune.focus()
+  await expect(intune).toBeFocused()
+  const outline = await intune.evaluate((element) => getComputedStyle(element).outlineStyle)
   expect(outline).not.toBe('none')
 
-  await category.click()
-  await expect(page).toHaveURL(/category=endpoint-management/)
-  await expect(page.getByRole('heading', { name: 'Category: Endpoint management' })).toHaveCount(0)
+  await intune.click()
+  await expect(page).toHaveURL(/category=intune/)
+  await expect(page.getByRole('heading', { name: 'Category: Intune' })).toHaveCount(0)
+  // Endpoint management folds into Intune.
   await expect(page.getByRole('link', { name: 'Back Up or Restore Jamf Pro Objects with PowerShell' })).toBeVisible()
 
-  await page.getByLabel('Keyword', { exact: true }).selectOption('jamf')
-  await expect(page).toHaveURL(/tag=jamf/)
-  await expect(page).toHaveURL(/category=endpoint-management/)
+  const powershell = page.getByRole('button', { name: /^PowerShell & Graph\b/ })
+  await powershell.click()
+  await expect(page).toHaveURL(/category=powershell/)
+  await expect(powershell).toHaveAttribute('aria-pressed', 'true')
+  await page.goBack()
+  await expect(page).toHaveURL(/category=intune/)
+  await expect(intune).toHaveAttribute('aria-pressed', 'true')
+  await page.goForward()
+  await expect(powershell).toHaveAttribute('aria-pressed', 'true')
+  await expect(intune).toHaveAttribute('aria-pressed', 'false')
+
+  await page.goto('/?category=intune&tag=jamf')
+  await expect(intune).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.post-filters__keyword')).toHaveText('Keyword jamf')
   await expect(page.getByRole('heading', { name: 'Tagged: jamf' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Back Up or Restore Jamf Pro Objects with PowerShell' })).toBeVisible()
   await expect(resultStatus(page)).toHaveText('')
   await expect(resultStatus(page)).toHaveClass(/visually-hidden/)
-
-  await page.goBack()
-  await expect(page.getByLabel('Keyword', { exact: true })).toHaveValue('')
-  await expect(category).toHaveAttribute('aria-pressed', 'true')
-
-  await page.goForward()
-  await expect(page.getByLabel('Keyword', { exact: true })).toHaveValue('jamf')
-  await expect(page.getByRole('heading', { name: 'Tagged: jamf' })).toHaveCount(0)
+  // The keyword stays while the category changes.
+  await page.getByRole('button', { name: /^All\b/ }).click()
+  await expect(page).toHaveURL(/tag=jamf/)
+  await expect(page).not.toHaveURL(/category=/)
 
   await page.goto('/?category=intune&tag=reboot')
   await expect(page.getByRole('button', { name: /^Intune\b/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByLabel('Keyword', { exact: true })).toHaveValue('reboot')
+  await expect(page.locator('.post-filters__keyword')).toHaveText('Keyword reboot')
   await expect(page.getByRole('link', { name: 'Proactive Remediation to Remind Windows Users to Reboot' })).toBeVisible()
   await expect(resultStatus(page)).toHaveText('')
   await expect(resultStatus(page)).toHaveClass(/visually-hidden/)
 
-  await page.goto('/?category=intune')
-  await page.getByRole('link', { name: 'Older →', exact: true }).click()
-  await expect(page).toHaveURL(/category=intune/)
-  await expect(page).toHaveURL(/page=2/)
-  await expect(page.locator('.pagination [aria-current="page"]')).toHaveText('2')
+  // A legacy page number lists every matching note on one page.
+  await page.goto('/?category=intune&page=2')
+  await expect(page.getByRole('navigation', { name: 'Posts pagination' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Older →', exact: true })).toHaveCount(0)
+  await expect(page.locator('.post-card')).toHaveCount(1)
+  await expect(page.locator('.archive-row')).toHaveCount(24)
+  await expect(page.getByRole('button', { name: /^Intune 25$/ })).toHaveAttribute('aria-pressed', 'true')
 
   await page.goto('/?category=career&tag=jamf')
   await expect(resultStatus(page)).toHaveText('No posts match these filters.')
   await expect(resultStatus(page)).not.toHaveClass(/visually-hidden/)
   await expect(page.locator('.post-card')).toHaveCount(0)
+  await expect(page.locator('.archive-row')).toHaveCount(0)
+  await expect(page.locator('.archive-year__heading')).toHaveCount(0)
   await page.getByRole('link', { name: 'Clear filter ×' }).click()
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { name: 'Posts', exact: true })).toHaveCount(1)
   await expect(page.getByRole('button', { name: /^All\b/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByLabel('Keyword', { exact: true })).toHaveValue('')
+  await expect(page.locator('.post-filters__keyword')).toHaveCount(0)
 })
 
-test('a category badge filters the listing and selects that category', async ({ page }) => {
+test('the lead category label and legacy category links select the folded category', async ({ page }) => {
   await page.goto('/')
-  const cardCategory = page.locator('.post-card').first().locator('.post-card-tags a').first()
-  const href = await cardCategory.getAttribute('href')
+  const leadCategory = page.locator('.post-card--featured .post-card__category')
+  await expect(leadCategory).toHaveCount(1)
+  const href = await leadCategory.getAttribute('href')
   const slug = new URL(href ?? '/', 'http://127.0.0.1').searchParams.get('category')
-  const label = (await cardCategory.textContent())?.trim() ?? ''
-  await cardCategory.click()
+  const label = (await leadCategory.textContent())?.trim() ?? ''
+  await leadCategory.click()
   await expect(page).toHaveURL(new RegExp(`category=${slug}`))
   await expect(page.getByRole('button', { name: new RegExp(`^${label}\\b`) })).toHaveAttribute('aria-pressed', 'true')
   await expect(page).not.toHaveURL(/[?&]tag=/)
 
   await page.goto('/use-cpm-with-openrouter-models')
   await expect(page.getByRole('heading', { name: 'Use GitHub Copilot with Third-Party LLM Models' })).toBeVisible()
-  await page.locator('article header').getByRole('link', { name: 'AI', exact: true }).click()
-  await expect(page).toHaveURL(/\/\?category=ai$/)
-  await expect(page.getByRole('button', { name: /^AI\b/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('article header').getByRole('link', { name: 'Career & AI', exact: true }).click()
+  await expect(page).toHaveURL(/\/\?category=career$/)
+  await expect(page.getByRole('button', { name: /^Career & AI\b/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('heading', { name: 'Category: AI' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Use GitHub Copilot with Third-Party LLM Models' })).toBeVisible()
   await expect(page.getByRole('link', { name: "Intune assignments: Do's and don'ts" })).toHaveCount(0)
   await expect(resultStatus(page)).toHaveText('')
   await expect(resultStatus(page)).toHaveClass(/visually-hidden/)
+
+  // Old category slugs land on the category they were folded into.
+  const legacy = [
+    ['ai', /^Career & AI 6$/, 'Use GitHub Copilot with Third-Party LLM Models', 'Hello, World'],
+    ['microsoft-graph', /^PowerShell & Graph 11$/, 'Top 20 Graph API Cmdlets', 'Find Registry Uninstall Keys with PowerShell'],
+    ['endpoint-management', /^Intune 25$/, 'Back Up or Restore Jamf Pro Objects with PowerShell', 'Intune Gotchas Every Admin Learns Eventually'],
+  ] as const
+  for (const [old, pill, folded, kept] of legacy) {
+    await page.goto(`/?category=${old}`)
+    await expect(page.getByRole('button', { name: pill })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.category-pill')).toHaveCount(4)
+    await expect(page.getByRole('link', { name: folded, exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: kept, exact: true })).toBeVisible()
+    await expect(resultStatus(page)).toHaveClass(/visually-hidden/)
+  }
 })
 
-test('filter edits keep the scroll position and pagination returns to the top', async ({ page }) => {
-  await page.goto('/?category=intune&page=2')
+test('filter edits keep the filters where they are on screen', async ({ page }) => {
+  await page.goto('/?category=intune')
   await page.evaluate(() => document.fonts.ready)
-  const clear = page.getByRole('link', { name: 'Clear filter ×' })
-  await clear.evaluate((element) => {
+  const pills = page.getByRole('group', { name: 'Category quick filters' })
+  await pills.evaluate((element) => {
     const navBottom = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0
     const rect = element.getBoundingClientRect()
     const center = rect.top + rect.height / 2 + window.scrollY
     window.scrollTo(0, Math.max(0, center - navBottom - 96))
   })
-  const filterScroll = await page.evaluate(() => window.scrollY)
-  expect(filterScroll).toBeGreaterThan(40)
-  const keptScroll = () => page.evaluate(() => window.scrollY)
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40)
+  // The lead above the filters changes with them; the page keeps the
+  // filters under the reader's pointer rather than a scroll offset.
+  const pillsTop = () => pills.evaluate((element) => element.getBoundingClientRect().top)
+  const before = await pillsTop()
+  expect(before).toBeGreaterThan(0)
   // Playwright retries a covered or shifting control by scrolling it into view.
   // Drive the controls in the page so this assertion measures the listing, not that retry.
-  await page.getByLabel('Keyword', { exact: true }).evaluate((element) => {
-    const select = element as HTMLSelectElement
-    select.value = 'windows'
-    select.dispatchEvent(new Event('change', { bubbles: true }))
-  })
-  await expect(page).not.toHaveURL(/[?&]page=/)
-  await expect(page).toHaveURL(/category=intune/)
-  await expect.poll(keptScroll).toBeGreaterThan(filterScroll - 40)
-  await expect.poll(keptScroll).toBeLessThan(filterScroll + 40)
-  await page.getByRole('button', { name: /^PowerShell\b/ }).evaluate((element) => {
+  await page.getByRole('button', { name: /^PowerShell & Graph\b/ }).evaluate((element) => {
     element.click()
   })
-  await expect.poll(keptScroll).toBeGreaterThan(filterScroll - 40)
-  await expect.poll(keptScroll).toBeLessThan(filterScroll + 40)
-  await clear.evaluate((element) => {
+  await expect(page).toHaveURL(/category=powershell/)
+  await expect.poll(pillsTop).toBeGreaterThan(before - 40)
+  await expect.poll(pillsTop).toBeLessThan(before + 40)
+  await page.getByRole('button', { name: /^All\b/ }).evaluate((element) => {
     element.click()
   })
   await expect(page).toHaveURL(/\/$/)
-  await expect.poll(keptScroll).toBeGreaterThan(filterScroll - 40)
-  await expect.poll(keptScroll).toBeLessThan(filterScroll + 40)
-  await page.goto('/?category=intune')
-  await page.evaluate(() => window.scrollTo(0, 700))
-  await page.getByRole('link', { name: 'Older →', exact: true }).click()
-  await expect(page).toHaveURL(/page=2/)
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(20)
+  await expect.poll(pillsTop).toBeGreaterThan(before - 40)
+  await expect.poll(pillsTop).toBeLessThan(before + 40)
+
+  await page.goto('/?category=intune&page=2')
+  await pills.evaluate((element) => {
+    window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 200)
+  })
+  const clearBefore = await pillsTop()
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40)
+  await page.getByRole('link', { name: 'Clear filter ×' }).evaluate((element) => {
+    (element as HTMLElement).click()
+  })
+  await expect(page).toHaveURL(/\/$/)
+  await expect.poll(pillsTop).toBeGreaterThan(clearBefore - 40)
+  await expect.poll(pillsTop).toBeLessThan(clearBefore + 40)
 })
 
-test('a modified pagination click keeps the current tab in place', async ({ page }) => {
+test('a modified click on an archive row keeps the listing in place', async ({ page }) => {
   await page.goto('/?category=intune')
   await page.evaluate(() => window.scrollTo(0, 700))
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40)
   const popup = page.context().waitForEvent('page', { timeout: 3000 }).catch(() => null)
-  await page.getByRole('link', { name: 'Older →', exact: true }).click({ modifiers: ['Control'] })
+  await page.locator('.archive-row__link').nth(5).click({ modifiers: ['Control'] })
   const opened = await popup
   if (opened) await opened.close()
   await expect(page).toHaveURL(/\/\?category=intune$/)
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40)
 })
 
-test('back and forward between pages starts the restored page at the top', async ({ page }) => {
-  await page.addInitScript(() => {
-    history.scrollRestoration = 'auto'
+test('legacy page urls render the whole archive under the home canonical url', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/')
+  const rows = await page.locator('.archive-row__link').allTextContents()
+  const lead = (await page.locator('.post-card--featured .post-card-title').textContent())?.trim()
+  expect(rows.length).toBeGreaterThan(39)
+
+  for (const path of ['/?page=2', '/?page=9', '/?page=0', '/?page=abc']) {
+    await page.goto(path)
+    await expect(page.getByRole('navigation', { name: 'Posts pagination' })).toHaveCount(0)
+    await expect(page.locator('.pagination, .pagination-link')).toHaveCount(0)
+    await expect(page.locator('.post-card--featured .post-card-title')).toHaveText(lead!)
+    expect(await page.locator('.archive-row__link').allTextContents()).toEqual(rows)
+    await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/')
+    await expect(page.locator('head meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow')
+  }
+
+  // A filter chosen from a legacy page drops the page number.
+  await page.getByRole('button', { name: /^Intune\b/ }).click()
+  await expect(page).toHaveURL(/\/\?category=intune$/)
+  expect(errors).toEqual([])
+})
+
+test('the archive groups every other note by year under real headings', async ({ page }) => {
+  await page.goto('/')
+  const outline = await page.evaluate(() => [...document.querySelectorAll('main h1, main h2, main h3, main h4')]
+    .filter((heading) => !heading.closest('.newsletter-signup'))
+    .map((heading) => `${heading.tagName} ${heading.textContent?.trim()}`))
+  expect(outline[0]).toBe('H1 Jorgeasaurus')
+  expect(outline[1]).toBe('H2 Posts')
+  expect(outline[2]).toMatch(/^H3 Export BitLocker recovery keys/)
+  const years = outline.slice(3)
+  expect(years).toEqual(['H3 2026', 'H3 2025', 'H3 2024', 'H3 2023'])
+
+  const groups = await page.locator('.archive-year').evaluateAll((sections) => sections.map((section) => ({
+    year: section.querySelector('h3')?.textContent?.trim(),
+    dates: [...section.querySelectorAll('.archive-row time')].map((time) => time.getAttribute('datetime') ?? ''),
+    labels: [...section.querySelectorAll('.archive-row time')].map((time) => time.textContent?.trim() ?? ''),
+  })))
+  let previous = '9999-12-31'
+  let total = 0
+  for (const group of groups) {
+    for (const [index, date] of group.dates.entries()) {
+      expect(date.slice(0, 4)).toBe(group.year)
+      expect(date <= previous).toBe(true)
+      expect(group.labels[index]).toMatch(/^[A-Z][a-z]{2} \d{1,2}$/)
+      previous = date
+    }
+    total += group.dates.length
+  }
+  const all = Number((await page.getByRole('button', { name: /^All\b/ }).textContent())?.match(/\d+/)?.[0])
+  expect(total + 1).toBe(all)
+
+  // The lead is not repeated in the archive.
+  const lead = (await page.locator('.post-card--featured .post-card-title').textContent())?.trim()
+  await expect(page.locator('.archive-row__link', { hasText: lead! })).toHaveCount(0)
+
+  // Rows are a title and a short date: no tag chips, no excerpt.
+  const row = page.locator('.archive-row').first()
+  await expect(row.locator('.post-card-tags, p')).toHaveCount(0)
+  await expect(page.locator('main .post-card-tags')).toHaveCount(0)
+  const box = await row.evaluate((element) => {
+    const title = element.querySelector('a')!.getBoundingClientRect()
+    const time = element.querySelector('time')!.getBoundingClientRect()
+    const rowBox = element.getBoundingClientRect()
+    return { titleLeft: title.left, timeLeft: time.left, rowLeft: rowBox.left, height: rowBox.height }
   })
-  await page.goto('/?category=intune')
-  await page.getByRole('link', { name: 'Older →', exact: true }).click()
-  await expect(page).toHaveURL(/page=2/)
-  await page.evaluate(() => window.scrollTo(0, 700))
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40)
-  await page.goBack()
-  await expect(page).not.toHaveURL(/page=2/)
-  await page.goForward()
-  await expect(page).toHaveURL(/page=2/)
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(20)
-  await page.waitForTimeout(200)
-  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(20)
+  expect(box.titleLeft - box.rowLeft).toBeLessThanOrEqual(1)
+  expect(box.timeLeft).toBeGreaterThan(box.titleLeft)
+  expect(box.height).toBeGreaterThanOrEqual(44)
+
+  // Under a filter the lead is the newest match.
+  await page.goto('/?category=career')
+  await expect(page.locator('.post-card--featured .post-card-title')).toHaveText('AI Does Not Need To Replace You To Take Your Job')
+  await expect(page.locator('.archive-row')).toHaveCount(5)
 })
 
 test('home and brand links return a scrolled listing to the top', async ({ page }) => {
@@ -228,7 +302,7 @@ test('filtered listing keeps the homepage canonical and noindex', async ({ page 
   await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/')
 })
 
-test('filter panel shares the post card glass surface', async ({ page }) => {
+test('filter panel shares the lead and archive glass surface and sits quietly under the lead', async ({ page }) => {
   async function readSurfaces() {
     return page.evaluate(() => {
       const read = (selector: string) => {
@@ -253,12 +327,9 @@ test('filter panel shares the post card glass surface', async ({ page }) => {
       return {
         panel: read('.listing-tools'),
         featured: read('.post-card--featured'),
-        card: read('.post-card:not(.post-card--featured)'),
-        tag: read('.post-card-tags a'),
+        archive: read('.post-archive'),
         pill: read('.category-pill:not(.category-pill--active)'),
         active: read('.category-pill--active'),
-        select: read('.post-filters__field .keyword-select'),
-        label: read('.post-filters__field label'),
       }
     })
   }
@@ -281,36 +352,46 @@ test('filter panel shares the post card glass surface', async ({ page }) => {
   await expect(panel).not.toHaveClass(/frosted/)
   await expect(panel).toHaveClass(/liquid-glass-surface/)
 
+  // The lead comes first; the filters follow it, then the archive.
+  const order = await page.locator('.post-sheet > *').evaluateAll((nodes) => nodes.map((node) => node.className.split(' ')[0]))
+  expect(order).toEqual(['post-card', 'listing-tools', 'post-archive'])
+  const heights = await page.evaluate(() => ({
+    lead: document.querySelector('.post-card--featured')!.getBoundingClientRect().height,
+    filters: document.querySelector('.listing-tools')!.getBoundingClientRect().height,
+  }))
+  expect(heights.filters).toBeLessThan(heights.lead / 3)
+
   const desktop = await readSurfaces()
   expectSharedSurface(desktop.panel, desktop.featured)
-  expectSharedSurface(desktop.panel, desktop.card)
+  expectSharedSurface(desktop.panel, desktop.archive)
   expect(desktop.panel.borderRadius).toBe(desktop.featured.borderRadius)
   expect(desktop.panel.backdropFilter).toContain('blur')
-  expect(desktop.pill.backgroundColor).toBe(desktop.tag.backgroundColor)
-  expect(visibleEdge(desktop.pill)).toBe(visibleEdge(desktop.tag))
-  expect(desktop.select.backgroundColor).toBe(desktop.tag.backgroundColor)
-  expect(visibleEdge(desktop.select)).toBe(visibleEdge(desktop.tag))
-  expect(desktop.select.borderRadius).toBe(desktop.tag.borderRadius)
-  expect(desktop.select.color).toBe('rgb(255, 255, 255)')
-  expect(desktop.label.color).toBe('rgb(243, 255, 246)')
+  // Idle pills are bare labels; the pressed one is lit.
+  expect(desktop.pill.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  expect(desktop.pill.backdropFilter).toBe('none')
+  expect(visibleEdge(desktop.pill)).toBe('none')
   expect(desktop.active.backgroundColor).not.toBe(desktop.pill.backgroundColor)
-  expect(desktop.active.borderTopColor).not.toBe(desktop.pill.borderTopColor)
+  expect(desktop.active.boxShadow).not.toBe(desktop.pill.boxShadow)
 
   const all = page.getByRole('button', { name: /^All\b/ })
   await all.focus()
   expect(await all.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none')
-  const keyword = page.getByLabel('Keyword', { exact: true })
-  await keyword.focus()
-  await expectFocusRing(keyword)
+  const row = page.locator('.archive-row__link').first()
+  await row.focus()
+  await expect.poll(() => row.evaluate((element) => {
+    const ring = getComputedStyle(element.parentElement!, '::before')
+    return { style: ring.outlineStyle, width: Number.parseFloat(ring.outlineWidth), opacity: ring.opacity }
+  })).toEqual({ style: 'solid', width: 2, opacity: '1' })
 
   await page.setViewportSize({ width: 390, height: 844 })
   const mobile = await readSurfaces()
   expectSharedSurface(mobile.panel, mobile.featured)
   expect(mobile.panel.borderRadius).toBe(mobile.featured.borderRadius)
+  await page.goto('/?category=intune&tag=windows')
   const bounds = await panel.evaluate((element) => {
     const rect = element.getBoundingClientRect()
     const viewport = window.innerWidth
-    const outside = [...element.querySelectorAll('.category-pill, select, label')].flatMap((control) => {
+    const outside = [...element.querySelectorAll('.category-pill, .post-filters__keyword, .tag-filter-clear')].flatMap((control) => {
       const box = control.getBoundingClientRect()
       return box.width > 0 && (box.left < -1 || box.right > viewport + 1)
         ? [control.textContent?.trim() || control.tagName]
@@ -328,6 +409,7 @@ test('filter panel shares the post card glass surface', async ({ page }) => {
   expect(bounds.right).toBeLessThanOrEqual(bounds.viewport + 1)
   expect(bounds.overflow).toBe(false)
   expect(bounds.outside).toEqual([])
+  await page.goto('/')
 
   await page.emulateMedia({ reducedMotion: 'reduce', contrast: 'no-preference' })
   await page.reload()
@@ -335,6 +417,7 @@ test('filter panel shares the post card glass surface', async ({ page }) => {
   const reduced = await readSurfaces()
   expect(reduced.panel.backdropFilter).toBe('none')
   expectSharedSurface(reduced.panel, reduced.featured)
+  expectSharedSurface(reduced.panel, reduced.archive)
   expect(reduced.active.backgroundColor).not.toBe(reduced.pill.backgroundColor)
 
   await page.emulateMedia({ reducedMotion: 'no-preference', contrast: 'more' })
@@ -344,7 +427,7 @@ test('filter panel shares the post card glass surface', async ({ page }) => {
   expect(contrast.panel.backdropFilter).toContain('blur')
   expectSharedSurface(contrast.panel, contrast.featured)
   expect(contrast.pill.borderTopColor).toBe('rgba(215, 255, 227, 0.9)')
-  expect(contrast.select.borderTopColor).toBe('rgba(215, 255, 227, 0.9)')
+  expect(contrast.active.borderTopColor).toBe('rgba(215, 255, 227, 0.9)')
   expect(contrast.active.backgroundColor).not.toBe(contrast.pill.backgroundColor)
 })
 
@@ -368,97 +451,57 @@ test('filters stay inside a narrow viewport', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Add a BitLocker startup PIN after Autopilot' })).toBeVisible()
 })
 
-function chevronRightGap(image: { width: number; height: number; pixels: Uint8Array | Buffer }) {
-  const { width, height, pixels } = image
-  const y0 = Math.floor(height * 0.3)
-  const y1 = Math.floor(height * 0.7)
-  let total = 0
-  let count = 0
-  for (let y = y0; y < y1; y += 2) {
-    for (let x = Math.floor(width * 0.4); x < Math.floor(width * 0.62); x += 2) {
-      const index = (y * width + x) * 4
-      total += pixels[index] + pixels[index + 1] + pixels[index + 2]
-      count += 1
-    }
-  }
-  const base = total / Math.max(count, 1)
-  let right = -1
-  const innerRight = width - 4
-  for (let y = y0; y < y1; y += 1) {
-    for (let x = Math.floor(width * 0.62); x < innerRight; x += 1) {
-      const index = (y * width + x) * 4
-      const sum = pixels[index] + pixels[index + 1] + pixels[index + 2]
-      if (sum > base + 90) right = Math.max(right, x)
-    }
-  }
-  if (right < 0) return null
-  return width - 1 - right
-}
-
-test('the keyword chevron sits inset from the pill edge', async ({ page }) => {
+test('one filter system: no keyword control, and a keyword link is named beside Clear filter', async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
-    const select = page.getByRole('combobox', { name: 'Keyword' })
-    await expect(select).toHaveJSProperty('tagName', 'SELECT')
-    await select.focus()
-    await expectFocusRing(select)
-    await select.blur()
-    const metrics = await select.evaluate((element: HTMLSelectElement) => {
+    await expect(page.locator('main select, #field-note-tag, .keyword-select')).toHaveCount(0)
+    await expect(page.getByRole('combobox')).toHaveCount(0)
+    await expect(page.getByLabel('Keyword', { exact: true })).toHaveCount(0)
+    await expect(page.locator('.post-filters__keyword')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Clear filter ×' })).toHaveCount(0)
+    await expect(page.locator('a[href*="?tag="], a[href*="&tag="]')).toHaveCount(0)
+
+    await page.goto('/?tag=windows')
+    await expect(page.locator('.post-filters__keyword')).toHaveText('Keyword windows')
+    await expect(page.getByRole('button', { name: /^All\b/ })).toHaveAttribute('aria-pressed', 'true')
+    const all = Number((await page.getByRole('button', { name: /^All\b/ }).textContent())?.match(/\d+/)?.[0])
+    expect(all).toBeGreaterThan(1)
+    expect(await page.locator('.post-card').count() + await page.locator('.archive-row').count()).toBe(all)
+    await expect(page.getByRole('link', { name: 'Add a BitLocker startup PIN after Autopilot', exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Top 20 Graph API Cmdlets', exact: true })).toHaveCount(0)
+
+    const clear = page.getByRole('link', { name: 'Clear filter ×' })
+    await clear.focus()
+    const ring = await clear.evaluate((element) => {
       const style = getComputedStyle(element)
-      const surface = element.closest('.keyword-select')!
-      const chevron = surface.querySelector(':scope > svg')
-      const box = surface.getBoundingClientRect()
-      const mark = chevron?.getBoundingClientRect()
-      return {
-        padLeft: Number.parseFloat(style.paddingLeft),
-        padRight: Number.parseFloat(style.paddingRight),
-        borderRight: Number.parseFloat(style.borderRightWidth),
-        appearance: style.appearance,
-        chevron: chevron
-          ? {
-              hidden: chevron.getAttribute('aria-hidden'),
-              pointerEvents: getComputedStyle(chevron).pointerEvents,
-              rightInset: box.right - mark!.right,
-              centerOffset: Math.abs((mark!.top + mark!.bottom) / 2 - (box.top + box.bottom) / 2),
-            }
-          : null,
-      }
+      return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth), height: element.getBoundingClientRect().height }
     })
-    expect(metrics.appearance).toBe('none')
-    expect(metrics.chevron, 'the chevron is drawn in the select pill').not.toBeNull()
-    expect(metrics.chevron!.hidden).toBe('true')
-    expect(metrics.chevron!.pointerEvents).toBe('none')
-    expect(metrics.chevron!.centerOffset).toBeLessThanOrEqual(1)
-    expect(metrics.chevron!.rightInset).toBeGreaterThan(8)
-    expect(metrics.chevron!.rightInset).toBeLessThanOrEqual(metrics.padLeft)
-    expect(metrics.padRight).toBeGreaterThan(metrics.padLeft + 12)
-    await select.evaluate((element) => {
-      element.style.color = 'transparent'
-      element.style.textShadow = 'none'
-      element.style.backgroundColor = '#06100b'
-    })
-    const ratio = await page.evaluate(() => window.devicePixelRatio || 1)
-    const rawGap = chevronRightGap(decodePng(await select.screenshot()))
-    expect(rawGap, `${width}px chevron was not painted`).not.toBeNull()
-    const gap = rawGap! / ratio
-    expect(gap, `${width}px gap ${gap}`).toBeGreaterThan(8)
-    expect(gap).toBeLessThan(metrics.padLeft + 20)
-    await select.selectOption({ index: 1 })
-    await expect(select).not.toHaveValue('')
+    expect(ring.style).not.toBe('none')
+    expect(ring.width).toBeGreaterThanOrEqual(2)
+    expect(ring.height).toBeGreaterThanOrEqual(44)
+    await clear.click()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.locator('.post-filters__keyword')).toHaveCount(0)
   }
 })
 
-test('forced colors restores the native keyword arrow', async ({ page }) => {
+test('forced colors keeps an edge on every pill and marks the pressed one', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' })
-  await page.goto('/')
-  const select = page.getByRole('combobox', { name: 'Keyword' })
-  const style = await select.evaluate((element: HTMLSelectElement) => {
-    const computed = getComputedStyle(element)
-    return { appearance: computed.appearance, backgroundImage: computed.backgroundImage }
-  })
-  expect(style.appearance).not.toBe('none')
-  expect(style.backgroundImage).toBe('none')
-  await select.selectOption({ index: 1 })
-  await expect(select).not.toHaveValue('')
+  await page.goto('/?category=intune')
+  const pills = await page.locator('.category-pill').evaluateAll((nodes) => nodes.map((node) => {
+    const style = getComputedStyle(node)
+    return {
+      pressed: node.getAttribute('aria-pressed'),
+      border: Number.parseFloat(style.borderTopWidth),
+      background: style.backgroundColor,
+    }
+  }))
+  expect(pills).toHaveLength(4)
+  for (const pill of pills) expect(pill.border).toBeGreaterThanOrEqual(1)
+  const pressed = pills.filter((pill) => pill.pressed === 'true')
+  expect(pressed).toHaveLength(1)
+  expect(pills.filter((pill) => pill.pressed === 'false').every((pill) => pill.background !== pressed[0].background)).toBe(true)
+  await page.getByRole('button', { name: /^Career & AI\b/ }).click()
+  await expect(page).toHaveURL(/category=career/)
 })

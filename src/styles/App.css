@@ -815,7 +815,7 @@ code {
   }
 }
 
-/* ── Home: one sheet holds the filters, the posts and the page controls ── */
+/* ── Home: one sheet holds the lead, the filters and the archive ── */
 .post-sheet {
   position: relative;
   z-index: 1;
@@ -837,9 +837,9 @@ code {
   pointer-events: none;
 }
 
-/* Segments of the sheet: same material, no edges of their own. */
-.post-sheet > .glass-panel,
-.post-sheet > .pagination {
+/* Segments of the sheet: same material, no edges of their own; a hairline
+   between them. */
+.post-sheet > .glass-panel {
   border-radius: 0;
   background: rgba(var(--glass-tint), var(--post-card-glass-scrim));
   -webkit-backdrop-filter: var(--glass-filter);
@@ -850,9 +850,152 @@ code {
   content: none;
 }
 
+.post-sheet > * + * {
+  border-top: 1px solid var(--hairline);
+}
+
+/* The lead: the newest note, set large. The title takes the left edge; the
+   date, reading time and category follow it in small, quiet type. */
+.post-card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  padding: var(--s-7) var(--sheet-pad) var(--s-6);
+  color: inherit;
+  text-align: left;
+}
+
+/* Hover: the lead catches a little more light. */
+.post-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--wash-row-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-light) var(--ease-light);
+}
+
+.post-card:hover::after {
+  opacity: 1;
+}
+
+.post-card:active::after {
+  opacity: 0.4;
+}
+
+.post-card-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+  min-width: 0;
+  max-width: 46rem;
+}
+
+.post-card-title {
+  margin: 0;
+  max-width: 24ch;
+  color: var(--ink-1);
+  font-size: var(--fs-5);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.post-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Stretched link: the title anchor covers the whole lead. */
+.post-card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.post-card-link:focus-visible {
+  outline: 2px solid var(--sprout-bright);
+  outline-offset: 4px;
+}
+
+@supports selector(:has(*)) {
+  .post-card-link:focus-visible {
+    outline: none;
+  }
+
+  .post-card:has(.post-card-link:focus-visible) {
+    outline: 2px solid var(--sprout-bright);
+    outline-offset: -4px;
+  }
+
+  .post-card:has(.post-card-link:focus-visible)::after {
+    opacity: 1;
+  }
+}
+
+.post-card-desc {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--ink-2);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.post-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 0;
+  margin: 0;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.post-card__meta > :not(:last-child)::after {
+  content: '·' / '';
+  padding-inline: 10px;
+  color: var(--ink-3);
+}
+
+/* One quiet category label, a link to its shelf; its pointer target is 44px
+   tall without making the line taller. */
+.post-card__category {
+  position: relative;
+  z-index: 2;
+  margin-block: -12px;
+  padding-block: 12px;
+  color: var(--ink-3);
+  text-decoration: none;
+  transition: color var(--t-light) var(--ease-light);
+}
+
+.post-card__category:hover {
+  color: var(--ink-1);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.post-card__category:focus-visible {
+  outline: 2px solid var(--sprout-bright);
+  outline-offset: -8px;
+  border-radius: 4px;
+}
+
+/* Filters: under the lead, quieter than it. Idle pills are bare labels; the
+   pressed one holds the lit wash. */
 .listing-tools.glass-panel {
-  gap: var(--s-3);
-  padding: var(--sheet-pad) var(--sheet-pad) var(--s-5);
+  gap: var(--s-2);
+  padding: var(--s-3) calc(var(--sheet-pad) - 12px);
   overflow: visible;
 }
 
@@ -860,7 +1003,7 @@ code {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-4);
+  gap: var(--s-1) var(--s-4);
   margin: 0;
   padding: 0;
 }
@@ -868,14 +1011,19 @@ code {
 .category-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
   max-width: 100%;
 }
 
 .category-pill {
   --lg-foreground: var(--ink-2);
+  --lg-glass: transparent;
   max-width: 100%;
+  padding-inline: 12px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   font-family: var(--font-mono);
   font-size: var(--fs-meta);
   font-weight: 600;
@@ -885,6 +1033,7 @@ code {
 
 .category-pill__count {
   color: var(--ink-3);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -893,6 +1042,9 @@ code {
 .category-pill--active {
   --lg-glass: var(--wash-lit);
   --lg-rim-shine: var(--catch-lit);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-lit)), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: var(--control-frost);
+  backdrop-filter: var(--control-frost);
 }
 
 .category-pill--active .category-pill__count {
@@ -900,109 +1052,28 @@ code {
   opacity: 0.8;
 }
 
-.category-pill--active {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-lit)), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.post-filters__field {
-  position: relative;
+/* A keyword from a link (`?tag=`) and the way out of every filter. */
+.post-filters__active {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-4);
   min-width: 0;
-  max-width: 100%;
+  padding-inline: 12px;
 }
 
-/* The select's pointer target, 44px tall; a press here opens the list. */
-.post-filters__field::before {
-  content: '';
-  position: absolute;
-  inset: -2px 0;
-}
-
-.post-filters__field label {
-  color: #f3fff6;
+.post-filters__keyword {
+  margin: 0;
+  min-width: 0;
+  color: var(--ink-3);
   font-family: var(--font-mono);
   font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
 }
 
-.keyword-select {
-  max-width: 100%;
-}
-
-/* Glisse sets a pop-up button's tint and radius at (0,2,0); the filters'
-   one material and the tags' pill radius are set at the same weight, after
-   it. Glass takes its shape from its border radius. */
-.post-filters__field .keyword-select {
-  --lg-glass: var(--glass-control-bg);
-  border-radius: 999px;
-}
-
-.keyword-select {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  background-color: var(--lg-glass);
-  box-shadow: var(--control-rim);
-  -webkit-backdrop-filter: var(--control-frost);
-  backdrop-filter: var(--control-frost);
-  color: #fff;
-  transition: background-color var(--t-light) var(--ease-light);
-}
-
-.keyword-select select {
-  max-width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0 36px 0 16px;
-  border: 0;
-  border-radius: inherit;
-  outline: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-}
-
-.keyword-select svg {
-  position: absolute;
-  right: 12px;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  color: rgba(235, 235, 245, 0.6);
-  pointer-events: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .keyword-select:hover {
-    background-color: var(--wash-hover);
-  }
-}
-
-.keyword-select:has(select:focus-visible) {
-  outline: 2px solid var(--sprout-bright);
-  outline-offset: 2px;
-}
-
-/* Forced colours: the browser's own pop-up button and arrow, which the
-   system draws in its own colours. */
-@media (forced-colors: active) {
-  .post-filters__field .keyword-select select {
-    appearance: auto;
-    -webkit-appearance: menulist;
-    background-image: none;
-  }
-
-  .post-filters__field .keyword-select > svg {
-    display: none;
-  }
+.post-filters__keyword span {
+  color: var(--ink-1);
+  font-weight: 600;
 }
 
 .tag-filter-clear {
@@ -1036,57 +1107,114 @@ code {
   font-size: var(--fs-small);
 }
 
-/* Post rows: a meta rail on the left, the reading column on the right. */
-.post-card {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  padding: var(--s-5) var(--sheet-pad);
-  color: inherit;
-  text-align: left;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 200px;
+.post-filter-status--empty {
+  padding: var(--s-2) 12px var(--s-3);
 }
 
-.post-sheet > .post-card,
-.post-sheet > .pagination {
+/* The archive: every other note on one page, grouped by year. A row is its
+   title, then its date in small quiet type. */
+.post-archive.glass-panel {
+  gap: var(--s-6);
+  padding: var(--s-6) var(--sheet-pad) var(--s-7);
+}
+
+.archive-year {
+  display: grid;
+  gap: var(--s-2);
+  max-width: 52rem;
+  min-width: 0;
+}
+
+.archive-year__heading {
+  margin: 0;
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-2);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.archive-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px var(--s-5);
+  min-height: 44px;
+  padding: 11px 0;
   border-top: 1px solid var(--hairline);
 }
 
 /* Hover: the row catches a little more light. */
-.post-card::after {
+.archive-row::before {
   content: '';
   position: absolute;
-  inset: 0;
-  z-index: 0;
+  inset: 0 -12px;
+  border-radius: var(--radius-inline);
   background: var(--wash-row-hover);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--t-light) var(--ease-light);
 }
 
-.post-card:hover::after {
+.archive-row:hover::before {
   opacity: 1;
 }
 
-.post-card:active::after {
-  opacity: 0.4;
+.archive-row__link {
+  color: var(--ink-1);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  text-wrap: pretty;
 }
 
-.post-card-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--s-2);
-  min-width: 0;
-  max-width: 46rem;
+/* Stretched link: the title anchor covers its row. */
+.archive-row__link::after {
+  content: '';
+  position: absolute;
+  inset: 0 -12px;
+  z-index: 1;
 }
 
-.post-card-meta {
-  display: flex;
-  align-items: center;
-  min-width: 0;
+.archive-row__link:focus-visible {
+  outline: none;
 }
 
+.archive-row:has(.archive-row__link:focus-visible)::before {
+  opacity: 1;
+  outline: 2px solid var(--sprout-bright);
+  outline-offset: 0;
+}
+
+.archive-row__date {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .archive-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The article kicker still sets its date and category with these. */
 .post-card-date {
   display: flex;
   flex-wrap: wrap;
@@ -1100,57 +1228,6 @@ code {
   letter-spacing: 0.04em;
   line-height: 1.4;
   text-transform: uppercase;
-}
-
-.post-card-title {
-  margin: 0;
-  color: var(--ink-1);
-  font-size: var(--fs-2);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-.post-card-link {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* Stretched link: the title anchor covers the whole row. */
-.post-card-link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-
-.post-card-link:focus-visible {
-  outline: 2px solid var(--sprout-bright);
-  outline-offset: 4px;
-}
-
-@supports selector(:has(*)) {
-  .post-card-link:focus-visible {
-    outline: none;
-  }
-
-  .post-card:has(.post-card-link:focus-visible) {
-    outline: 2px solid var(--sprout-bright);
-    outline-offset: -4px;
-  }
-
-  .post-card:has(.post-card-link:focus-visible)::after {
-    opacity: 1;
-  }
-}
-
-.post-card-desc {
-  margin: 0;
-  color: var(--ink-2);
-  font-size: var(--fs-small);
-  font-weight: 500;
-  line-height: 1.55;
 }
 
 .post-card-tags {
@@ -1196,138 +1273,6 @@ code {
 .post-card-tags a:focus-visible {
   outline: 2px solid var(--sprout-bright);
   outline-offset: 2px;
-}
-
-/* The first row is the newest note: it is set larger, not lit differently. */
-.post-card--featured {
-  padding-block: var(--s-6) var(--s-6);
-}
-
-.post-card--featured .post-card-body {
-  gap: var(--s-3);
-}
-
-.post-card--featured .post-card-title {
-  max-width: 24ch;
-  font-size: var(--fs-5);
-  line-height: 1.04;
-  letter-spacing: -0.035em;
-}
-
-.post-card--featured .post-card-desc {
-  max-width: 60ch;
-  font-size: var(--fs-body);
-}
-
-@media (min-width: 860px) {
-  .post-card {
-    grid-template-columns: 11.5rem minmax(0, 1fr);
-  }
-
-  .post-card-body {
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    max-width: none;
-    row-gap: var(--s-2);
-  }
-
-  .post-card-body > * {
-    grid-column: 2;
-    max-width: 46rem;
-  }
-
-  .post-card-body > .post-card-meta {
-    grid-column: 1;
-    grid-row: 1 / span 3;
-    align-self: start;
-    padding-top: 0.3em;
-  }
-
-  .post-card-date {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-  }
-
-  .post-card--featured .post-card-body > .post-card-meta {
-    padding-top: 0.9em;
-  }
-}
-
-/* Page controls close the sheet. */
-.pagination {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-3) calc(var(--sheet-pad) - 14px);
-}
-
-.pagination-pages {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px;
-}
-
-.pagination-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-  text-transform: uppercase;
-  transition: background-color var(--t-light) var(--ease-light), color var(--t-light) var(--ease-light);
-}
-
-.pagination-link:hover {
-  background: var(--wash-hover);
-  color: var(--ink-1);
-}
-
-.pagination-link:focus-visible {
-  outline: 2px solid var(--sprout-bright);
-  outline-offset: 2px;
-}
-
-.pagination-link--wide {
-  justify-self: start;
-  padding: 0 14px;
-}
-
-.pagination-link--wide:last-child {
-  justify-self: end;
-}
-
-.pagination-link--active {
-  background: var(--wash-hover);
-  color: var(--ink-1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-lit));
-}
-
-.pagination-link--disabled {
-  color: var(--ink-4);
-  cursor: not-allowed;
-}
-
-.pagination-link--disabled:hover {
-  background: transparent;
-  color: var(--ink-4);
-}
-
-.pagination-slot {
-  inline-size: 44px;
-  block-size: 44px;
 }
 
 /* ── Newsletter ── */
@@ -2877,7 +2822,6 @@ code {
 @media (prefers-reduced-transparency: reduce), (prefers-reduced-motion: reduce) {
   .glass-panel,
   .post-sheet > .glass-panel,
-  .post-sheet > .pagination,
   .content-panel.glass-panel:not(.reading-sheet),
   .about-panel.glass-panel,
   .projects-sheet.glass-panel {
@@ -2943,6 +2887,11 @@ code {
   .post-content,
   .post-card-date,
   .post-card-desc,
+  .post-card__meta,
+  .post-card__category,
+  .post-filters__keyword,
+  .archive-year__heading,
+  .archive-row__date,
   .wayfinder__list a,
   .related-notes a,
   .related-notes a strong,
@@ -3136,21 +3085,17 @@ code {
   }
 
   .post-card {
-    padding-block: var(--s-5);
-  }
-
-  .post-card--featured {
     padding-block: var(--s-6) var(--s-5);
   }
 
-  .post-card--featured .post-card-title {
+  .post-card-title {
     max-width: none;
     font-size: var(--fs-4);
   }
 
-  .pagination {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    padding-inline: 6px;
+  .post-archive.glass-panel {
+    gap: var(--s-5);
+    padding-block: var(--s-5) var(--s-6);
   }
 
   .newsletter-signup__controls {
