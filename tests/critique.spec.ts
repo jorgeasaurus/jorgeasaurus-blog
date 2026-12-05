@@ -32,7 +32,7 @@ test('subscribe modal stays closed and the inline form remains', async ({ page }
   await expect(page.locator('dialog, .newsletter-popup')).toHaveCount(0)
 })
 
-test('posts carry at most one quiet category label and no tag chips', async ({ page }) => {
+test('posts carry at most one quiet category label, quiet tag links on the lead, and no tag chips', async ({ page }) => {
   for (const path of ['/', '/?page=2', '/?category=intune']) {
     await page.goto(path)
     await expect(page.locator('main .post-card-tags, main .post-card-tags a')).toHaveCount(0)
@@ -47,8 +47,21 @@ test('posts carry at most one quiet category label and no tag chips', async ({ p
     expect(style.transform).toBe('none')
     expect(style.size).toBeLessThanOrEqual(13)
     expect(style.background).toBe('rgba(0, 0, 0, 0)')
-    // A lead links to its note and its category, nothing else.
-    expect(await lead.locator('a').count()).toBe(2)
+    // A lead links to its note, its category and its tags, nothing else.
+    // Tags are quiet lowercase links, not chips.
+    const tags = lead.locator('.post-tags__link')
+    const tagCount = await tags.count()
+    expect(tagCount).toBeGreaterThan(0)
+    expect(await lead.locator('a').count()).toBe(2 + tagCount)
+    for (const tag of await tags.all()) {
+      const href = await tag.getAttribute('href')
+      expect(href).toBe(`/?tag=${encodeURIComponent((await tag.textContent())!.trim())}`)
+      const chip = await tag.evaluate((element) => {
+        const computed = getComputedStyle(element)
+        return { transform: computed.textTransform, size: Number.parseFloat(computed.fontSize), background: computed.backgroundColor, border: computed.borderTopWidth }
+      })
+      expect(chip).toEqual({ transform: 'none', size: style.size, background: 'rgba(0, 0, 0, 0)', border: '0px' })
+    }
     // An archive row is one link, its title; no labels.
     const rowLinks = await page.locator('.archive-row').evaluateAll((rows) => rows.map((row) => row.querySelectorAll('a').length))
     expect(rowLinks.length).toBeGreaterThan(0)
@@ -56,9 +69,13 @@ test('posts carry at most one quiet category label and no tag chips', async ({ p
   }
 })
 
-test('rss is in the footer and the feed uses canonical urls', async ({ page }) => {
+test('rss is in the top bar and the footer and the feed uses canonical urls', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'RSS', exact: true })).toHaveCount(0)
+  const navRss = page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'RSS', exact: true })
+  await expect(navRss).toHaveCount(1)
+  await expect(navRss).toBeVisible()
+  await expect(navRss).toHaveAttribute('href', '/rss.xml')
+  await expect(navRss).toHaveAttribute('type', 'application/rss+xml')
   const rss = page.locator('footer.site-footer').getByRole('link', { name: 'RSS', exact: true })
   await rss.scrollIntoViewIfNeeded()
   await expect(rss).toBeVisible()
@@ -99,17 +116,19 @@ test('one archive replaces the pager', async ({ page }) => {
   }
 })
 
-test('the top bar holds the wordmark and three destinations just above 840px', async ({ page }) => {
+test('the top bar holds the wordmark, three destinations and RSS just above 840px', async ({ page }) => {
   await page.setViewportSize({ width: 841, height: 800 })
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: 'Primary navigation' })
   const navBox = await nav.boundingBox()
   expect(navBox).not.toBeNull()
-  expect(await nav.getByRole('link').allTextContents()).toEqual(['>Jorgeasaurus', 'Home', 'Projects', 'About'])
-  for (const name of ['GitHub', 'LinkedIn', 'YouTube', 'RSS']) {
+  expect(await nav.getByRole('link').allTextContents()).toEqual(['>Jorgeasaurus', 'Home', 'Projects', 'About', 'RSS'])
+  await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1)
+  for (const name of ['GitHub', 'LinkedIn', 'YouTube']) {
     await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0)
   }
-  for (const name of ['Home', 'Projects', 'About']) {
+  for (const name of ['Home', 'Projects', 'About', 'RSS']) {
     const link = nav.getByRole('link', { name, exact: true })
     await expect(link).toBeVisible()
     const box = await link.boundingBox()
@@ -147,11 +166,13 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await page.keyboard.press('Tab')
     await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeFocused()
-    expect(await menu.getByRole('link').allTextContents()).toEqual(['Home', 'Projects', 'About'])
-    for (const name of ['GitHub', 'LinkedIn', 'YouTube', 'RSS']) {
+    expect(await menu.getByRole('link').allTextContents()).toEqual(['Home', 'Projects', 'About', 'RSS'])
+    await expect(menu.getByRole('link', { name: 'RSS', exact: true })).toHaveAttribute('href', '/rss.xml')
+    await expect(menu.getByRole('link', { name: 'RSS', exact: true })).toHaveAttribute('type', 'application/rss+xml')
+    for (const name of ['GitHub', 'LinkedIn', 'YouTube']) {
       await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0)
     }
-    for (const name of ['Home', 'Projects', 'About']) {
+    for (const name of ['Home', 'Projects', 'About', 'RSS']) {
       const link = nav.getByRole('link', { name, exact: true })
       await expect(link).toBeVisible()
       const box = await link.boundingBox()

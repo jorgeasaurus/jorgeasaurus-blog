@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { formatDate, type PostMeta } from '../lib/posts'
 import { categoryLabel, listingPath } from '../lib/postSearch.mjs'
+import PostTags from './PostTags'
 
 interface PostCardProps {
   post: PostMeta
@@ -25,6 +26,7 @@ export default function PostCard({ post, minutes = 0 }: PostCardProps) {
             {categoryLabel(post.category)}
           </Link>
         </p>
+        <PostTags tags={post.tags} className="post-card__tags" />
       </div>
     </article>
   )

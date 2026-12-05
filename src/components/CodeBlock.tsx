@@ -1,4 +1,4 @@
-import { Children, isValidElement, useEffect, useRef, useState } from 'react'
+import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { IconCheck, IconCopy } from './Icons'
 import { copyText } from '../lib/copyText'
 
@@ -44,7 +44,22 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
   const timer = useRef(0)
   const language = languageFromChildren(children)
 
+  const [scrollable, setScrollable] = useState(false)
+
   useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  // A block wider than its well scrolls sideways; it takes focus then, so a
+  // keyboard can scroll it too.
+  useLayoutEffect(() => {
+    const pre = preRef.current
+    if (!pre) return
+    const measure = () => setScrollable(pre.scrollWidth > pre.clientWidth + 1)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(pre)
+    return () => observer.disconnect()
+  }, [])
 
   async function copyCode() {
     const value = preRef.current?.innerText ?? ''
@@ -68,7 +83,14 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
-      <pre ref={preRef}>{children}</pre>
+      <pre
+        ref={preRef}
+        tabIndex={scrollable ? 0 : undefined}
+        role={scrollable ? 'group' : undefined}
+        aria-label={scrollable ? `${language} code, scrollable` : undefined}
+      >
+        {children}
+      </pre>
       <span className="visually-hidden" aria-live="polite">{copied ? 'Copied' : ''}</span>
     </div>
   )

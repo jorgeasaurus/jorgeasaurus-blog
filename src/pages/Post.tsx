@@ -17,6 +17,7 @@ import BackdropCredit from '../components/BackdropCredit'
 import ArticleActions from '../components/ArticleActions'
 import ArticleWayfinder from '../components/ArticleWayfinder'
 import CodeBlock from '../components/CodeBlock'
+import PostTags from '../components/PostTags'
 import { IconClose } from '../components/Icons'
 import useReadingProgress from '../components/ReadingProgress'
 import { formatDate, sortPostsByDate } from '../lib/posts'
@@ -284,6 +285,7 @@ export default function Post() {
                 </Link>
               </li>
             </ul>
+            <PostTags tags={postMeta.tags} className="post__tags" />
           </div>
           <h1 tabIndex={-1}>{postMeta.title}</h1>
           {postMeta.description && (

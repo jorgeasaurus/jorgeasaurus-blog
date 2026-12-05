@@ -133,48 +133,41 @@ test('the lead category label and legacy category links select the folded catego
 })
 
 test('filter edits keep the filters where they are on screen', async ({ page }) => {
-  await page.goto('/?category=intune')
-  await page.evaluate(() => document.fonts.ready)
+  // The filters open the sheet, above the lead; what a filter changes is all
+  // below them, so they stay exactly where they were, at rest at the top and
+  // with the page scrolled a little.
   const pills = page.getByRole('group', { name: 'Category quick filters' })
-  await pills.evaluate((element) => {
-    const navBottom = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0
-    const rect = element.getBoundingClientRect()
-    const center = rect.top + rect.height / 2 + window.scrollY
-    window.scrollTo(0, Math.max(0, center - navBottom - 96))
-  })
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40)
-  // The lead above the filters changes with them; the page keeps the
-  // filters under the reader's pointer rather than a scroll offset.
   const pillsTop = () => pills.evaluate((element) => element.getBoundingClientRect().top)
-  const before = await pillsTop()
-  expect(before).toBeGreaterThan(0)
-  // Playwright retries a covered or shifting control by scrolling it into view.
-  // Drive the controls in the page so this assertion measures the listing, not that retry.
-  await page.getByRole('button', { name: /^PowerShell & Graph\b/ }).evaluate((element) => {
-    element.click()
-  })
-  await expect(page).toHaveURL(/category=powershell/)
-  await expect.poll(pillsTop).toBeGreaterThan(before - 40)
-  await expect.poll(pillsTop).toBeLessThan(before + 40)
-  await page.getByRole('button', { name: /^All\b/ }).evaluate((element) => {
-    element.click()
-  })
-  await expect(page).toHaveURL(/\/$/)
-  await expect.poll(pillsTop).toBeGreaterThan(before - 40)
-  await expect.poll(pillsTop).toBeLessThan(before + 40)
+  for (const scroll of [0, 30]) {
+    await page.goto('/?category=intune')
+    await page.evaluate(() => document.fonts.ready)
+    await page.evaluate((y) => window.scrollTo(0, y), scroll)
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll)
+    const before = await pillsTop()
+    const navBottom = await page.evaluate(() => document.querySelector('.topbar')!.getBoundingClientRect().bottom)
+    expect(before).toBeGreaterThan(navBottom)
+    // Playwright retries a covered or shifting control by scrolling it into view.
+    // Drive the controls in the page so this assertion measures the listing, not that retry.
+    await page.getByRole('button', { name: /^PowerShell & Graph\b/ }).evaluate((element) => {
+      element.click()
+    })
+    await expect(page).toHaveURL(/category=powershell/)
+    await expect.poll(async () => Math.abs(await pillsTop() - before)).toBeLessThanOrEqual(1)
+    await page.getByRole('button', { name: /^All\b/ }).evaluate((element) => {
+      element.click()
+    })
+    await expect(page).toHaveURL(/\/$/)
+    await expect.poll(async () => Math.abs(await pillsTop() - before)).toBeLessThanOrEqual(1)
+  }
 
   await page.goto('/?category=intune&page=2')
-  await pills.evaluate((element) => {
-    window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 200)
-  })
+  await page.evaluate(() => window.scrollTo(0, 30))
   const clearBefore = await pillsTop()
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40)
   await page.getByRole('link', { name: 'Clear filter ×' }).evaluate((element) => {
     (element as HTMLElement).click()
   })
   await expect(page).toHaveURL(/\/$/)
-  await expect.poll(pillsTop).toBeGreaterThan(clearBefore - 40)
-  await expect.poll(pillsTop).toBeLessThan(clearBefore + 40)
+  await expect.poll(async () => Math.abs(await pillsTop() - clearBefore)).toBeLessThanOrEqual(1)
 })
 
 test('a modified click on an archive row keeps the listing in place', async ({ page }) => {
@@ -247,9 +240,12 @@ test('the archive groups every other note by year under real headings', async ({
   const lead = (await page.locator('.post-card--featured .post-card-title').textContent())?.trim()
   await expect(page.locator('.archive-row__link', { hasText: lead! })).toHaveCount(0)
 
-  // Rows are a title and a short date: no tag chips, no excerpt.
+  // Rows are a title, a short date and (at this width) one excerpt line: no
+  // tag chips, no other text.
   const row = page.locator('.archive-row').first()
-  await expect(row.locator('.post-card-tags, p')).toHaveCount(0)
+  await expect(row.locator('.post-card-tags, .post-tags, a[href*="tag="]')).toHaveCount(0)
+  await expect(row.locator('p')).toHaveCount(1)
+  await expect(row.locator('p')).toHaveClass('archive-row__excerpt')
   await expect(page.locator('main .post-card-tags')).toHaveCount(0)
   const box = await row.evaluate((element) => {
     const title = element.querySelector('a')!.getBoundingClientRect()
@@ -302,7 +298,7 @@ test('filtered listing keeps the homepage canonical and noindex', async ({ page 
   await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/')
 })
 
-test('filter panel shares the lead and archive glass surface and sits quietly under the lead', async ({ page }) => {
+test('filter panel shares the lead and archive glass surface and sits quietly above the lead', async ({ page }) => {
   async function readSurfaces() {
     return page.evaluate(() => {
       const read = (selector: string) => {
@@ -352,9 +348,9 @@ test('filter panel shares the lead and archive glass surface and sits quietly un
   await expect(panel).not.toHaveClass(/frosted/)
   await expect(panel).toHaveClass(/liquid-glass-surface/)
 
-  // The lead comes first; the filters follow it, then the archive.
+  // The filters come first; the lead follows them, then the archive.
   const order = await page.locator('.post-sheet > *').evaluateAll((nodes) => nodes.map((node) => node.className.split(' ')[0]))
-  expect(order).toEqual(['post-card', 'listing-tools', 'post-archive'])
+  expect(order).toEqual(['listing-tools', 'post-card', 'post-archive'])
   const heights = await page.evaluate(() => ({
     lead: document.querySelector('.post-card--featured')!.getBoundingClientRect().height,
     filters: document.querySelector('.listing-tools')!.getBoundingClientRect().height,
@@ -366,12 +362,15 @@ test('filter panel shares the lead and archive glass surface and sits quietly un
   expectSharedSurface(desktop.panel, desktop.archive)
   expect(desktop.panel.borderRadius).toBe(desktop.featured.borderRadius)
   expect(desktop.panel.backdropFilter).toContain('blur')
-  // Idle pills are bare labels; the pressed one is lit.
-  expect(desktop.pill.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  // Idle pills hold the faint idle wash inside a hairline, so they read as
+  // buttons, with no frost and no border; the pressed one is lit inside a
+  // sprout edge (its 3:1 is measured in tests/review-fixes.spec.ts).
+  expect(desktop.pill.backgroundColor).toBe('rgba(255, 255, 255, 0.055)')
+  expect(desktop.pill.boxShadow).toBe('rgba(225, 255, 235, 0.1) 0px 0px 0px 1px inset')
   expect(desktop.pill.backdropFilter).toBe('none')
   expect(visibleEdge(desktop.pill)).toBe('none')
   expect(desktop.active.backgroundColor).not.toBe(desktop.pill.backgroundColor)
-  expect(desktop.active.boxShadow).not.toBe(desktop.pill.boxShadow)
+  expect(desktop.active.boxShadow).toBe('rgba(157, 240, 182, 0.72) 0px 0px 0px 1px inset')
 
   const all = page.getByRole('button', { name: /^All\b/ })
   await all.focus()
@@ -460,7 +459,11 @@ test('one filter system: no keyword control, and a keyword link is named beside 
     await expect(page.getByLabel('Keyword', { exact: true })).toHaveCount(0)
     await expect(page.locator('.post-filters__keyword')).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Clear filter ×' })).toHaveCount(0)
-    await expect(page.locator('a[href*="?tag="], a[href*="&tag="]')).toHaveCount(0)
+    // Keyword links are the lead's tags, and nothing else on the listing.
+    const leadTags = await page.locator('.post-card--featured .post-tags__link').allTextContents()
+    expect(leadTags.length).toBeGreaterThan(0)
+    expect(await page.locator('a[href*="?tag="], a[href*="&tag="]').evaluateAll((links) => links.every((link) => link.matches('.post-card--featured .post-tags__link')))).toBe(true)
+    await expect(page.locator('a[href*="?tag="], a[href*="&tag="]')).toHaveCount(leadTags.length)
 
     await page.goto('/?tag=windows')
     await expect(page.locator('.post-filters__keyword')).toHaveText('Keyword windows')

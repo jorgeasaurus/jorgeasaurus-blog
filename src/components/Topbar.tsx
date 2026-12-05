@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import SocialIcon from './SocialIcon'
 
 const menuId = 'primary-menu'
+const primaryLinks = [
+  { to: '/', label: 'Home' },
+  { to: '/projects', label: 'Projects' },
+  { to: '/about', label: 'About' },
+] as const
 const compactQuery = '(max-width: 840px)'
 let focusMenuAfterNavigation = false
 
@@ -165,25 +171,24 @@ export default function Topbar() {
           hidden={compact && !open}
           onClickCapture={closeFromLink}
         >
-          <Link
-            to="/"
-            className={`nav-link nav-link--home ${pathname === '/' ? 'nav-link--active' : ''}`}
-            onClick={scrollListingToTop}
-          >
-            Home
-          </Link>
-          <Link
-            to="/projects"
-            className={`nav-link ${pathname === '/projects' ? 'nav-link--active' : ''}`}
-          >
-            Projects
-          </Link>
-          <Link
-            to="/about"
-            className={`nav-link ${pathname === '/about' ? 'nav-link--active' : ''}`}
-          >
-            About
-          </Link>
+          {primaryLinks.map((link) => {
+            const current = pathname === link.to
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                className={`nav-link${link.to === '/' ? ' nav-link--home' : ''}${current ? ' nav-link--active' : ''}`}
+                aria-current={current ? 'page' : undefined}
+                onClick={link.to === '/' ? scrollListingToTop : undefined}
+              >
+                {link.label}
+              </Link>
+            )
+          })}
+          <a href="/rss.xml" className="nav-link nav-link--feed" type="application/rss+xml">
+            <SocialIcon name="rss" />
+            <span>RSS</span>
+          </a>
         </div>
       </div>
     </nav>

@@ -101,8 +101,8 @@ test('primary navigation stays inside the pill from 901 to 1080px', async ({ pag
     const nav = page.getByRole('navigation', { name: 'Primary navigation' })
     const navBox = await nav.boundingBox()
     expect(navBox, `nav at ${width}`).not.toBeNull()
-    expect(await nav.getByRole('link').allTextContents(), `links at ${width}`).toEqual(['>Jorgeasaurus', 'Home', 'Projects', 'About'])
-    for (const name of ['Home', 'Projects', 'About']) {
+    expect(await nav.getByRole('link').allTextContents(), `links at ${width}`).toEqual(['>Jorgeasaurus', 'Home', 'Projects', 'About', 'RSS'])
+    for (const name of ['Home', 'Projects', 'About', 'RSS']) {
       const link = nav.getByRole('link', { name, exact: true })
       await expect(link).toBeVisible()
       const box = await link.boundingBox()
@@ -118,7 +118,7 @@ test('primary navigation stays inside the pill from 901 to 1080px', async ({ pag
     expect(brandBox!.x).toBeGreaterThanOrEqual(navBox!.x - 1)
     expect(brandBox!.x + brandBox!.width).toBeLessThanOrEqual(navBox!.x + navBox!.width + 1)
     expect(await nav.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
-    for (const name of ['GitHub', 'LinkedIn', 'YouTube', 'RSS']) {
+    for (const name of ['GitHub', 'LinkedIn', 'YouTube']) {
       await expect(nav.getByRole('link', { name, exact: true }), `${name} at ${width}`).toHaveCount(0)
     }
   }

@@ -15,9 +15,9 @@ function shortDate(dateStr: string) {
 }
 
 /*
-  Every post after the lead, on one page, grouped by year. A row is the title
-  and its date; excerpts stay on the lead and the article, so forty rows
-  still scan as a list.
+  Every post after the lead, on one page, grouped by year. A row is the title,
+  its date and, from 700px wide, one quiet clamped line of its excerpt, so
+  forty rows still scan as a list.
 */
 export default function PostArchive({ posts }: PostArchiveProps) {
   const groups = groupPostsByYear(posts)
@@ -37,6 +37,7 @@ export default function PostArchive({ posts }: PostArchiveProps) {
                 <time className="archive-row__date" dateTime={post.date}>
                   {shortDate(post.date)}
                 </time>
+                {post.description && <p className="archive-row__excerpt">{post.description}</p>}
               </li>
             ))}
           </ol>

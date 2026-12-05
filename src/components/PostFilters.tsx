@@ -1,3 +1,4 @@
+import { useEffect, useRef, type FocusEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   categories,
@@ -7,6 +8,16 @@ import {
 } from '../lib/postSearch.mjs'
 import type { PostMeta } from '../lib/posts'
 import { ControlButton } from './Controls'
+
+/* Scrolls a row that scrolls sideways so the pill is wholly inside it. */
+function revealInRow(row: HTMLElement, pill: HTMLElement) {
+  if (row.scrollWidth <= row.clientWidth) return
+  const inset = Number.parseFloat(getComputedStyle(row).paddingLeft) || 0
+  const start = pill.offsetLeft - inset
+  const end = pill.offsetLeft + pill.offsetWidth + inset
+  if (start < row.scrollLeft) row.scrollLeft = start
+  else if (end > row.scrollLeft + row.clientWidth) row.scrollLeft = end - row.clientWidth
+}
 
 interface PostFiltersProps {
   posts: PostMeta[]
@@ -27,7 +38,31 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
       ? [...categories, { slug: category, label: categoryLabel(category) }]
       : categories
 
+  const pillsRef = useRef<HTMLDivElement>(null)
+  const pressedRef = useRef(false)
+
+  // On a narrow screen the pills are one row that scrolls sideways. The
+  // pressed pill is brought into that row's view when the filter arrives from
+  // a link or history; a pill pressed here is already in view and stays put.
+  useEffect(() => {
+    if (pressedRef.current) {
+      pressedRef.current = false
+      return
+    }
+    const row = pillsRef.current
+    const pill = row?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (row && pill) revealInRow(row, pill)
+  }, [category])
+
+  // A pill reached from the keyboard is shown whole; one under the pointer
+  // is not moved.
+  function revealFocused(event: FocusEvent<HTMLDivElement>) {
+    const pill = event.target
+    if (pill instanceof HTMLElement && pill.matches(':focus-visible')) revealInRow(event.currentTarget, pill)
+  }
+
   function selectCategory(value: string) {
+    pressedRef.current = value !== category
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       next.delete('q')
@@ -47,7 +82,13 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
       aria-label="Filter posts"
       onSubmit={(event) => event.preventDefault()}
     >
-      <div className="category-pills" role="group" aria-label="Category quick filters">
+      <div
+        className="category-pills"
+        role="group"
+        aria-label="Category quick filters"
+        ref={pillsRef}
+        onFocus={revealFocused}
+      >
         {pills.map((item) => {
           const active = category === item.slug
           return (

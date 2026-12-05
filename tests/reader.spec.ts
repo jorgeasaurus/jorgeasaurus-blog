@@ -62,9 +62,10 @@ test('homepage leads with the name and the latest note', async ({ page }) => {
   await expect(card.locator('.post-card-desc')).not.toBeEmpty()
   await expect(card.locator('.post-card-cta')).toHaveCount(0)
   await expect(card.locator('.post-card__category')).toBeVisible()
-  // The lead comes before the filters, and its title before its date.
-  const first = await page.locator('.post-sheet > *').first().evaluate((element) => element.classList.contains('post-card--featured'))
-  expect(first).toBe(true)
+  // The filters open the sheet and the lead follows them; its title comes
+  // before its date.
+  const order = await page.locator('.post-sheet > *').evaluateAll((nodes) => nodes.map((node) => node.className.split(' ')[0]))
+  expect(order.slice(0, 2)).toEqual(['listing-tools', 'post-card'])
   const leadOrder = await card.evaluate((element) => {
     const title = element.querySelector('.post-card-title')!
     const date = element.querySelector('time')!
