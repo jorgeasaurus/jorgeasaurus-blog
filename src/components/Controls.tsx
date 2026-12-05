@@ -1,5 +1,6 @@
 import {
   type ButtonHTMLAttributes,
+  type CSSProperties,
   type InputHTMLAttributes,
   type MouseEvent,
   type ReactNode,
@@ -69,6 +70,7 @@ export function ControlButton({
       data-icon={icon == null ? undefined : children == null ? 'only' : ''}
       data-variant={variant === 'glass' ? undefined : variant}
       data-tint={tint ? '' : undefined}
+      style={tint ? ({ ...props.style, '--lg-tint': tint } as CSSProperties) : props.style}
       data-loading={loading ? '' : undefined}
       aria-busy={loading || undefined}
       aria-disabled={loading || undefined}

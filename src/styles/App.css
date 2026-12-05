@@ -672,7 +672,7 @@ code {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :where(.control, .category-pill):not(.lg-glass):not([data-variant]):hover {
+  :where(.control, .category-pill):not(.lg-glass):not([data-variant]):not(.category-pill--active):hover {
     background-color: var(--wash-hover);
   }
 
