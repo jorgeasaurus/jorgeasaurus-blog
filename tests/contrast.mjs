@@ -117,6 +117,14 @@ function composite(foreground, background) {
 }
 
 export function brightestWindow(image, windowWidth, windowHeight) {
+  return luminanceWindow(image, windowWidth, windowHeight, 1)
+}
+
+export function darkestWindow(image, windowWidth, windowHeight) {
+  return luminanceWindow(image, windowWidth, windowHeight, -1)
+}
+
+function luminanceWindow(image, windowWidth, windowHeight, sign) {
   const { width, height, pixels } = image
   const integral = new Float64Array((width + 1) * (height + 1))
   for (let y = 0; y < height; y += 1) {
@@ -145,7 +153,7 @@ export function brightestWindow(image, windowWidth, windowHeight) {
   for (let y = 0; y + windowHeight <= height; y += step) {
     for (let x = 0; x + windowWidth <= width; x += step) {
       const luminance = sum(x, y, windowWidth, windowHeight) / (windowWidth * windowHeight)
-      if (luminance > best.luminance) best = { x, y, luminance }
+      if (best.luminance < 0 || sign * luminance > sign * best.luminance) best = { x, y, luminance }
     }
   }
   return best
@@ -285,13 +293,13 @@ export async function measureSurface(page, kind, bright) {
   })
 }
 
-export async function measureBrightestGlass(page) {
+export async function measureBrightestGlass(page, pick = brightestWindow) {
   await page.addStyleTag({
     content: '*,*::before,*::after{animation:none !important;transition:none !important}',
   })
   await hideGlass(page)
   const backdrop = decodePng(await page.screenshot({ type: 'png' }))
-  const bright = brightestWindow(backdrop, 520, 210)
+  const bright = pick(backdrop, 520, 210)
   await showGlass(page)
   const card = await measureSurface(page, 'card', bright)
   const hero = await measureSurface(page, 'hero', bright)
