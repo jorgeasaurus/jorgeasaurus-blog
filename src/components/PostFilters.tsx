@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent } from 'react'
+import { type MouseEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   categories,
@@ -7,7 +7,6 @@ import {
   type PostCategory,
 } from '../lib/postSearch.mjs'
 import type { PostMeta } from '../lib/posts'
-import { useGlisseControls } from '../lib/glisse'
 import { ControlButton, ControlSelect } from './Controls'
 
 interface PostFiltersProps {
@@ -46,8 +45,6 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
     })
   }
 
-  const formRef = useRef<HTMLFormElement>(null)
-  const glisse = useGlisseControls(formRef)
   const pills = [{ slug: '', label: 'All' }, ...categoryChoices]
 
   // The pressable area around the select is 44px tall; a press there opens
@@ -66,12 +63,9 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
 
   return (
     <form
-      ref={formRef}
       className="post-filters"
       role="search"
       aria-label="Filter posts"
-      data-theme="dark"
-      data-glisse-refraction="off"
       onSubmit={(event) => event.preventDefault()}
     >
       <div className="category-pills" role="group" aria-label="Category quick filters">
@@ -80,7 +74,6 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
           return (
             <ControlButton
               key={item.slug || 'all'}
-              glisse={glisse}
               className={`category-pill${active ? ' category-pill--active' : ''}`}
               tint={active ? 'var(--sprout-bright)' : undefined}
               aria-pressed={active}
@@ -95,7 +88,6 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
       <div className="post-filters__field" onClick={openKeywords}>
         <label className="visually-hidden" htmlFor="field-note-tag">Keyword</label>
         <ControlSelect
-          glisse={glisse}
           id="field-note-tag"
           name="tag"
           aria-label="Keyword"

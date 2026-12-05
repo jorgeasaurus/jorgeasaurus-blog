@@ -577,21 +577,11 @@ code {
 }
 
 /* ── Controls ──
-  The reader's controls are Glisse's Button, Select and Input (see
-  src/components/Controls.tsx), every one at Glisse's 40px `lg` size, set in
-  the page's light: each idle control holds the same faint pool of light as a
-  card tag, and state adds light. Glisse is themed here only through its
-  documented properties: --lg-glass (the glass's tint), --lg-foreground (its
-  text), --lg-rim-shine, --lg-fill (the filled button), --lg-press-stretch,
-  the `tint` prop and data-theme="dark" on each group. Each group sets
-  data-glisse-refraction="off": its controls sit on a sheet that is itself a
-  backdrop root, so there is only the sheet's flat tint for them to bend, and
-  bending is most of what Glisse costs in Chromium. They keep their frost,
-  tint and lit rim.
-
-  Until Glisse loads (or if it never does) each control is the native
-  element, drawn below to Glisse's own geometry under the same classes
-  (`:not(.lg-glass)`), so nothing moves when the library arrives.
+  The reader's controls are native elements (see src/components/Controls.tsx),
+  every one 40px tall, set in the page's light: each idle control holds the
+  same faint pool of light as a card tag, and state adds light. Their glass
+  is set with --lg-glass, --lg-fill and --lg-tint, the names the Glisse chrome
+  uses for the same things.
 */
 .control,
 .category-pill,
@@ -629,7 +619,7 @@ code {
 }
 
 /* The native controls, before Glisse. */
-:where(.control, .category-pill):not(.lg-glass) {
+:where(.control, .category-pill) {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -654,45 +644,45 @@ code {
   transition: background-color var(--t-light) var(--ease-light);
 }
 
-:where(.control, .category-pill):not(.lg-glass)[data-icon] {
+:where(.control, .category-pill)[data-icon] {
   padding-left: 12px;
 }
 
-:where(.control, .category-pill):not(.lg-glass)[data-icon="only"] {
+:where(.control, .category-pill)[data-icon="only"] {
   width: 40px;
   padding: 0;
 }
 
-:where(.control, .category-pill):not(.lg-glass) > svg {
+:where(.control, .category-pill) > svg {
   flex: none;
   width: 20px;
   height: 20px;
 }
 
-:where(.control, .category-pill):not(.lg-glass)[data-tint] {
+:where(.control, .category-pill)[data-tint] {
   color: var(--lg-tint);
 }
 
-:where(.control, .category-pill):not(.lg-glass)[data-variant="filled"] {
+:where(.control, .category-pill)[data-variant="filled"] {
   background-color: var(--lg-fill);
   color: #fff;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :where(.control, .category-pill):not(.lg-glass):not([data-variant]):not(.category-pill--active):hover {
+  :where(.control, .category-pill):not([data-variant]):not(.category-pill--active):hover {
     background-color: var(--wash-hover);
   }
 
-  :where(.control, .category-pill):not(.lg-glass)[data-variant="filled"]:hover {
+  :where(.control, .category-pill)[data-variant="filled"]:hover {
     background-color: color-mix(in srgb, var(--lg-fill) 88%, #fff);
   }
 }
 
-:where(.control, .category-pill):not(.lg-glass)[data-loading] {
+:where(.control, .category-pill)[data-loading] {
   cursor: default;
 }
 
-:where(.control, .category-pill):not(.lg-glass):focus-visible {
+:where(.control, .category-pill):focus-visible {
   outline: 2px solid var(--sprout-bright);
   outline-offset: 2px;
 }
@@ -709,8 +699,8 @@ code {
 /* Tapped, a field under 16px makes iOS zoom the page; Glisse's fields are
    16px there, and so are these. */
 @supports (-webkit-touch-callout: none) {
-  .keyword-select.keyword-select:not(.lg-glass) select,
-  .email-field.email-field:not(.lg-glass) input {
+  .keyword-select.keyword-select select,
+  .email-field.email-field input {
     font-size: 16px;
   }
 }
@@ -722,9 +712,9 @@ code {
     --control-frost: none;
   }
 
-  :where(.control, .category-pill):not(.lg-glass):not([data-tint], [data-variant]),
-  .keyword-select:not(.lg-glass),
-  .email-field:not(.lg-glass) {
+  :where(.control, .category-pill):not([data-tint], [data-variant]),
+  .keyword-select,
+  .email-field {
     background-color: Canvas;
     background-image: linear-gradient(var(--lg-glass), var(--lg-glass));
   }
@@ -844,7 +834,7 @@ code {
   opacity: 0.8;
 }
 
-.category-pill--active:not(.lg-glass) {
+.category-pill--active {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-lit)), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -880,7 +870,7 @@ code {
   border-radius: 999px;
 }
 
-.keyword-select:not(.lg-glass) {
+.keyword-select {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -893,7 +883,7 @@ code {
   transition: background-color var(--t-light) var(--ease-light);
 }
 
-.keyword-select:not(.lg-glass) select {
+.keyword-select select {
   max-width: 100%;
   height: 100%;
   margin: 0;
@@ -910,7 +900,7 @@ code {
   -webkit-appearance: none;
 }
 
-.keyword-select:not(.lg-glass) svg {
+.keyword-select svg {
   position: absolute;
   right: 12px;
   width: 16px;
@@ -925,12 +915,12 @@ code {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .keyword-select:not(.lg-glass):hover {
+  .keyword-select:hover {
     background-color: var(--wash-hover);
   }
 }
 
-.keyword-select:not(.lg-glass):has(select:focus-visible) {
+.keyword-select:has(select:focus-visible) {
   outline: 2px solid var(--sprout-bright);
   outline-offset: 2px;
 }
@@ -1344,7 +1334,7 @@ code {
   max-width: none;
 }
 
-.email-field:not(.lg-glass) {
+.email-field {
   position: relative;
   display: flex;
   align-items: center;
@@ -1361,7 +1351,7 @@ code {
   cursor: text;
 }
 
-.email-field:not(.lg-glass) input {
+.email-field input {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -1374,11 +1364,11 @@ code {
   font-size: 14px;
 }
 
-.email-field:not(.lg-glass) input::placeholder {
+.email-field input::placeholder {
   color: rgba(255, 255, 255, 0.66);
 }
 
-.email-field:not(.lg-glass):has(input:focus-visible) {
+.email-field:has(input:focus-visible) {
   outline: 2px solid var(--sprout-bright);
   outline-offset: 2px;
 }

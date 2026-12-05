@@ -1,5 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react'
-import { useGlisseControls } from '../lib/glisse'
+import { useId, useState, type FormEvent } from 'react'
 import { ControlButton, ControlInput } from './Controls'
 
 type NewsletterSurface = 'panel' | 'inline'
@@ -24,8 +23,6 @@ export default function NewsletterSignup({
   const [message, setMessage] = useState('')
   const isSubmitting = status === 'submitting'
   const isPanel = surface === 'panel'
-  const formRef = useRef<HTMLFormElement>(null)
-  const glisse = useGlisseControls(formRef)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -87,12 +84,11 @@ export default function NewsletterSignup({
       <div className="newsletter-signup__content">
         <h2 id={`${emailId}-heading`}>Get new field notes</h2>
       </div>
-      <form ref={formRef} className="newsletter-signup__form" data-theme="dark" data-glisse-refraction="off" onSubmit={handleSubmit}>
+      <form className="newsletter-signup__form" onSubmit={handleSubmit}>
         <div className="newsletter-signup__field">
           <label htmlFor={emailId}>Email address</label>
           <div className="newsletter-signup__controls">
             <ControlInput
-              glisse={glisse}
               id={emailId}
               name="email"
               type="email"
@@ -105,7 +101,6 @@ export default function NewsletterSignup({
               required
             />
             <ControlButton
-              glisse={glisse}
               className="newsletter-signup__submit"
               type="submit"
               variant="filled"

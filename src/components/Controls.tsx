@@ -6,23 +6,16 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
 } from 'react'
-import type { GlisseModule } from '../lib/glisse'
 
 /*
-  The reader's controls: Glisse's Button, Select and Input once the library
-  has loaded (see useGlisseControls in src/lib/glisse.ts), and until then, or
-  if it never loads, the same native element drawn to Glisse's geometry in
-  App.css (`.control`, `.keyword-select`, `.email-field`). Both carry the same
-  classes, names, state and handlers, so the page reads, filters and submits
-  the same either way, and nothing moves when one is traded for the other.
-  Every control is Glisse's 40px `lg` size; App.css widens its pointer target
-  to 44px without touching its height.
+  The reader's controls: native elements drawn as glass in App.css
+  (`.control`, `.keyword-select`, `.email-field`). Each is 40px tall; App.css
+  widens its pointer target to 44px without touching its height.
 */
 
 type Size = 'lg'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  glisse: GlisseModule | null
   icon?: ReactNode
   variant?: 'glass' | 'filled'
   tint?: string
@@ -30,7 +23,6 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function ControlButton({
-  glisse,
   icon,
   variant = 'glass',
   tint,
@@ -43,24 +35,6 @@ export function ControlButton({
 }: ButtonProps) {
   const classes = `control${className ? ` ${className}` : ''}`
   const size: Size = 'lg'
-  if (glisse) {
-    const { Button } = glisse
-    return (
-      <Button
-        {...props}
-        type={type}
-        className={classes}
-        size={size}
-        icon={icon}
-        variant={variant}
-        tint={tint}
-        loading={loading}
-        onClick={onClick}
-      >
-        {children}
-      </Button>
-    )
-  }
   return (
     <button
       {...props}
@@ -89,7 +63,6 @@ interface SelectItem {
 }
 
 interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'defaultValue' | 'onChange' | 'multiple' | 'size'> {
-  glisse: GlisseModule | null
   items: SelectItem[]
   value: string
   onValueChange: (value: string) => void
@@ -104,12 +77,8 @@ function Chevron() {
   )
 }
 
-export function ControlSelect({ glisse, items, value, onValueChange, className, ...props }: SelectProps) {
+export function ControlSelect({ items, value, onValueChange, className, ...props }: SelectProps) {
   const classes = `keyword-select${className ? ` ${className}` : ''}`
-  if (glisse) {
-    const { Select } = glisse
-    return <Select {...props} className={classes} size="lg" items={items} value={value} onValueChange={onValueChange} />
-  }
   return (
     <span className={classes} data-size="lg">
       <select {...props} value={value} onChange={(event) => onValueChange(event.target.value)}>
@@ -123,17 +92,12 @@ export function ControlSelect({ glisse, items, value, onValueChange, className, 
 }
 
 interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange' | 'size'> {
-  glisse: GlisseModule | null
   value: string
   onValueChange: (value: string) => void
 }
 
-export function ControlInput({ glisse, value, onValueChange, className, ...props }: InputProps) {
+export function ControlInput({ value, onValueChange, className, ...props }: InputProps) {
   const classes = `email-field${className ? ` ${className}` : ''}`
-  if (glisse) {
-    const { Input } = glisse
-    return <Input {...props} className={classes} size="lg" value={value} onValueChange={onValueChange} />
-  }
   // A press on the field's edge, or its widened pointer target, is a press
   // on the field, as on Glisse's.
   function focusField(event: MouseEvent<HTMLDivElement>) {

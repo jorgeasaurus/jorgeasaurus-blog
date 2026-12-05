@@ -9,8 +9,7 @@ const glisseChunk = '**/assets/glisseKit-*.js'
 const groups = '.category-pill, .keyword-select, .email-field, .newsletter-signup button[type="submit"]'
 
 async function controlBoxes(page: Page) {
-  // Glisse rehearses a first press on an inert copy inside each button, for a few frames.
-  return page.locator(groups).evaluateAll((nodes) => nodes.filter((node) => !node.closest('[inert]')).map((node) => {
+  return page.locator(groups).evaluateAll((nodes) => nodes.map((node) => {
     const rect = node.getBoundingClientRect()
     return { x: rect.x + window.scrollX, y: rect.y + window.scrollY, width: rect.width, height: rect.height }
   }))
@@ -20,7 +19,6 @@ test('controls filter, submit and take focus when Glisse never loads', async ({ 
   await page.route(glisseChunk, (route: Route) => route.abort())
   await page.goto('/')
   await expect(page.locator('.category-pill')).toHaveCount(7)
-  await page.mouse.move(5, 5)
   await expect(page.locator('.lg-glass')).toHaveCount(0)
 
   const intune = page.getByRole('button', { name: /^Intune\b/ })
@@ -68,7 +66,7 @@ test('controls filter, submit and take focus when Glisse never loads', async ({ 
   await expect(page.getByRole('button', { name: 'Back to top' })).toBeVisible()
 })
 
-test('Glisse arrives without moving a control or replacing the focused one', async ({ page }) => {
+test('Glisse arrives on the chrome without moving or replacing a control', async ({ page }) => {
   let release = () => {}
   const held = new Promise<void>((resolve) => { release = resolve })
   await page.route(glisseChunk, async (route: Route) => {
@@ -93,36 +91,14 @@ test('Glisse arrives without moving a control or replacing the focused one', asy
   })
 
   release()
-  // The chrome takes its glass as soon as the library is here; no control changes until the reader acts.
   await expect(page.locator('nav.topbar')).toHaveAttribute('data-glass', 'glisse')
-  await expect(page.locator('.category-pill.lg-glass')).toHaveCount(0)
-
-  // Typing trades the groups the reader is not in. The field being typed in is
-  // the same element, still focused, text intact, and still native.
   await page.keyboard.type('ple.com')
-  await expect(page.locator('button.category-pill.lg-glass:not([inert])')).toHaveCount(7)
-  expect(await page.evaluate(() => (window as unknown as { focused: Element | null }).focused === document.activeElement)).toBe(true)
-  await expect(email).toBeFocused()
-  await expect(email).toHaveValue('reader@example.com')
-  expect(await email.evaluate((element) => element.closest('.lg-glass') === null)).toBe(true)
-  expect(await controlBoxes(page)).toEqual(before)
-
-  // Glisse's field also takes a press in its text itself.
-  await expect(page.locator('.post-filters .keyword-select')).toHaveClass(/lg-glass/)
-  // Focus moving inside the group keeps it native; leaving it trades it, in place, with its text.
-  await page.keyboard.press('Tab')
-  const submit = page.getByRole('button', { name: 'Notify me', exact: true })
-  await expect(submit).toBeFocused()
-  await expect(submit).not.toHaveClass(/lg-glass/)
-  await page.keyboard.press('Tab')
-  await expect(submit).toHaveClass(/lg-glass/)
-  await expect(email).toHaveValue('reader@example.com')
-  expect(await email.evaluate((element) => element.closest('.lg-glass') !== null)).toBe(true)
   await page.waitForTimeout(300)
+
+  // The controls are native and stay as they were: same element, focus, text and place.
+  await expect(page.locator(`:is(${groups}).lg-glass`)).toHaveCount(0)
+  expect(await page.evaluate(() => (window as unknown as { focused: Element | null }).focused === document.activeElement)).toBe(true)
+  await expect(email).toHaveValue('reader@example.com')
   expect(await controlBoxes(page)).toEqual(before)
   expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBe(0)
-  expect(await email.evaluate((element) => {
-    const box = element.getBoundingClientRect()
-    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === element
-  })).toBe(true)
 })

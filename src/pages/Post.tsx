@@ -28,7 +28,7 @@ import postImages from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
 import posts from '../content/posts'
 import useModalDialog from '../hooks/useModalDialog'
-import { useGlisseControls, useGlisseReady } from '../lib/glisse'
+import { useGlisseReady } from '../lib/glisse'
 import { ControlButton } from '../components/Controls'
 import GlassPlate from '../components/GlassPlate'
 
@@ -107,7 +107,6 @@ const mdxComponents: MdxComponents = {
 
 function LightboxDialog({ image, onClose }: LightboxDialogProps) {
   const dialogRef = useModalDialog(onClose)
-  const glisse = useGlisseControls(dialogRef)
 
   return (
     <dialog
@@ -116,11 +115,8 @@ function LightboxDialog({ image, onClose }: LightboxDialogProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Expanded image preview"
-      data-theme="dark"
-      data-glisse-refraction="off"
     >
       <ControlButton
-        glisse={glisse}
         className="image-lightbox__close"
         onClick={onClose}
         aria-label="Close expanded image"
