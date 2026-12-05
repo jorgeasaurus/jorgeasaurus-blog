@@ -178,75 +178,64 @@ test('light reading text, links, code, syntax, tables and quotes clear contrast 
   }
 })
 
-test('the Glisse chrome is drawn light from its first render and follows the system', async ({ page }) => {
+/* The chrome's hand-written CSS glass: its tint, frost and edge in each scheme. */
+const chromeTint = {
+  light: { bar: 'rgba(243, 247, 244, 0.84)', status: 'rgba(243, 247, 244, 0.9)', menu: 'rgba(243, 247, 244, 0.95)' },
+  dark: { bar: 'rgba(5, 13, 9, 0.86)', status: 'rgba(5, 13, 9, 0.9)', menu: 'rgba(5, 13, 9, 0.97)' },
+} as const
+
+test('the chrome glass is drawn light from its first render and follows the system', async ({ page }) => {
   await page.addInitScript(() => {
     const seen: string[] = []
-    ;(window as unknown as { themes: string[] }).themes = seen
+    ;(window as unknown as { tints: string[] }).tints = seen
     new MutationObserver(() => {
       const nav = document.querySelector('nav.topbar')
-      const theme = nav?.getAttribute('data-theme')
-      if (theme && seen.at(-1) !== theme) seen.push(theme)
-    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-theme'] })
+      if (!nav || seen.length) return
+      seen.push(getComputedStyle(nav).backgroundColor)
+    }).observe(document, { subtree: true, childList: true })
   })
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  page.on('console', (message) => { if (message.type() === 'error' && /hydrat|theme/i.test(message.text())) errors.push(message.text()) })
   await page.goto(post)
+  await expect(page.locator('.post-content')).toBeVisible()
   const nav = page.locator('nav.topbar')
-  await expect(nav).toHaveAttribute('data-glass', 'glisse')
-  await expect(nav).toHaveAttribute('data-theme', 'light')
-  await expect(page.locator('.reading-status')).toHaveAttribute('data-theme', 'light')
-  expect(await page.evaluate(() => (window as unknown as { themes: string[] }).themes)).toEqual(['light'])
-  expect(await page.locator('html').getAttribute('data-theme')).toBeNull()
+  const status = page.locator('.reading-status')
+  const tint = (locator: typeof nav) => locator.evaluate((element) => getComputedStyle(element).backgroundColor)
+  expect(await page.evaluate(() => (window as unknown as { tints: string[] }).tints)).toEqual([chromeTint.light.bar])
+  expect(await tint(nav)).toBe(chromeTint.light.bar)
+  expect(await tint(status)).toBe(chromeTint.light.status)
+  expect(await page.locator('[data-theme], [data-glass]').count()).toBe(0)
 
   await page.emulateMedia({ colorScheme: 'dark' })
-  await expect(nav).toHaveAttribute('data-theme', 'dark')
-  await expect(page.locator('.reading-status')).toHaveAttribute('data-theme', 'dark')
+  expect(await tint(nav)).toBe(chromeTint.dark.bar)
+  expect(await tint(status)).toBe(chromeTint.dark.status)
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark')
   await page.emulateMedia({ colorScheme: 'light' })
-  await expect(nav).toHaveAttribute('data-theme', 'light')
+  expect(await tint(nav)).toBe(chromeTint.light.bar)
   expect(errors).toEqual([])
 })
 
-async function chromeGlass(page: Page, blockGlisse: boolean) {
-  if (blockGlisse) await page.route('**/assets/glisseKit-*.js', (route) => route.abort())
-  await page.goto(post)
-  await expect(page.locator('.post-content')).toBeVisible()
-  if (!blockGlisse) await expect(page.locator('nav.topbar')).toHaveAttribute('data-glass', 'glisse')
-  else await page.waitForTimeout(500)
-  return page.evaluate(() => {
-    const read = (host: string) => {
-      const element = document.querySelector(host)!
-      const plate = element.querySelector(':scope > .glass-plate')
-      const style = getComputedStyle(element)
-      return {
-        tint: plate ? getComputedStyle(plate).backgroundColor : style.backgroundColor,
-        blur: plate ? style.getPropertyValue('--lg-blur').trim() : style.backdropFilter.match(/blur\(([^)]+)\)/)?.[1],
-        drop: plate ? getComputedStyle(plate).boxShadow : 'none',
-      }
-    }
-    return { bar: read('nav.topbar'), status: read('.reading-status') }
-  })
-}
-
 for (const scheme of ['light', 'dark'] as const) {
-  test(`the CSS glass before Glisse matches Glisse's glass in ${scheme}`, async ({ browser, baseURL }) => {
-    const open = async (blockGlisse: boolean) => {
-      const context = await browser.newContext({ baseURL, colorScheme: scheme })
-      await context.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
-      const page = await context.newPage()
-      const result = await chromeGlass(page, blockGlisse)
-      await context.close()
-      return result
-    }
-    const fallback = await open(true)
-    const glisse = await open(false)
-    expect(glisse.bar.tint).toBe(fallback.bar.tint)
-    expect(glisse.status.tint).toBe(fallback.status.tint)
-    expect(glisse.bar.blur).toBe(fallback.bar.blur)
-    expect(glisse.bar.drop).not.toMatch(/rgba\(0, 0, 0, 0\.0[1-9]/)
-    if (scheme === 'light') expect(fallback.bar.tint).toBe('rgba(243, 247, 244, 0.84)')
-    else expect(fallback.bar.tint).toBe('rgba(5, 13, 9, 0.86)')
+  test(`the top bar, compact menu and reading status are the CSS glass in ${scheme}`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, colorScheme: scheme, viewport: { width: 390, height: 844 } })
+    await context.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
+    const page = await context.newPage()
+    await page.goto(post)
+    await expect(page.locator('.post-content')).toBeVisible()
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await expect(page.locator('#primary-menu')).toBeVisible()
+    const read = (selector: string) => page.locator(selector).evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { tint: style.backgroundColor, blur: style.backdropFilter.match(/blur\(([^)]+)\)/)?.[1], children: element.querySelectorAll(':scope > .glass-plate, :scope > .lg-glass').length }
+    })
+    const [bar, menu, status] = [await read('nav.topbar'), await read('.topbar-menu'), await read('.reading-status')]
+    expect(bar).toEqual({ tint: chromeTint[scheme].bar, blur: '24px', children: 0 })
+    expect(menu).toEqual({ tint: chromeTint[scheme].menu, blur: '24px', children: 0 })
+    expect(status).toEqual({ tint: chromeTint[scheme].status, blur: '24px', children: 0 })
+    // No drop shadow: the bar's only light is its 1px specular top edge.
+    expect(await page.locator('nav.topbar').evaluate((element) => getComputedStyle(element).boxShadow)).toBe('none')
+    expect(await page.locator('nav.topbar').evaluate((element) => getComputedStyle(element, '::before').height)).toBe('1px')
+    await context.close()
   })
 }
 
@@ -307,8 +296,8 @@ async function readScheme(browser: Browser, baseURL: string, colorScheme: 'dark'
       body: getComputedStyle(document.querySelector('.post-content > p')!).color,
       link: getComputedStyle(document.querySelector('.post-content a')!).color,
       code: getComputedStyle(document.querySelector('.post-content pre code')!).color,
-      bar: document.querySelector('nav.topbar')!.getAttribute('data-theme'),
-      status: document.querySelector('.reading-status')!.getAttribute('data-theme'),
+      bar: getComputedStyle(document.querySelector('nav.topbar')!).backgroundColor,
+      status: getComputedStyle(document.querySelector('.reading-status')!).backgroundColor,
     }
     probe.remove()
     return values
@@ -329,8 +318,8 @@ test('dark keeps every dark value', async ({ browser, baseURL }) => {
     body: 'rgb(247, 253, 249)',
     link: 'rgb(215, 255, 227)',
     code: 'rgb(232, 255, 240)',
-    bar: 'dark',
-    status: 'dark',
+    bar: chromeTint.dark.bar,
+    status: chromeTint.dark.status,
   }
   expect(await readScheme(browser, baseURL!, 'dark')).toEqual(expected)
 })
@@ -338,10 +327,12 @@ test('dark keeps every dark value', async ({ browser, baseURL }) => {
 test('without a stated preference the chrome and the sheets agree on one scheme', async ({ browser, baseURL }) => {
   // prefers-color-scheme has only light and dark; a browser with no stated
   // preference reports one of them (Chromium reports light). Whatever it
-  // reports, the Glisse chrome and the CSS tokens must agree.
+  // reports, the chrome's glass and the CSS tokens must agree.
   const values = await readScheme(browser, baseURL!, 'no-preference')
-  expect(values.bar).toBe(values.scheme)
-  expect(values.status).toBe(values.scheme)
+  const scheme = values.scheme as keyof typeof chromeTint
+  expect(Object.keys(chromeTint)).toContain(scheme)
+  expect(values.bar).toBe(chromeTint[scheme].bar)
+  expect(values.status).toBe(chromeTint[scheme].status)
 })
 
 test('the social card is the same picture in light and dark', async ({ browser, baseURL }) => {

@@ -11,7 +11,7 @@ test.beforeEach(async ({ context, baseURL }) => {
 })
 
 /* A control's visible top edge: its border colour where the border is drawn
-   and not transparent, `none` where nothing is drawn. Glisse's controls draw
+   and not transparent, `none` where nothing is drawn. The controls draw
    no border, and a borderless element's border colour is only its text
    colour, so comparing colours alone would compare text. */
 function visibleEdge(surface: { borderTopColor: string; borderTopWidth: string }) {

@@ -28,9 +28,7 @@ import postImages from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
 import posts from '../content/posts'
 import useModalDialog from '../hooks/useModalDialog'
-import { useChromeTheme, useGlisseReady } from '../lib/glisse'
 import { ControlButton } from '../components/Controls'
-import GlassPlate from '../components/GlassPlate'
 
 type MdxImageProps = React.ComponentPropsWithoutRef<'img'>
 
@@ -160,8 +158,6 @@ export default function Post() {
   const focusReturnRef = useRef<HTMLElement | null>(null)
   const progressRef = useRef<HTMLDivElement>(null)
   const statusRef = useRef<HTMLSpanElement>(null)
-  const glisse = useGlisseReady()
-  const theme = useChromeTheme()
   const PostContent = postLoad.status === 'loaded' ? postLoad.content : null
   const minutes = readingMinutes(slug ?? '')
   useReadingProgress(
@@ -268,13 +264,7 @@ export default function Post() {
         ref={progressRef}
         aria-hidden="true"
       />
-      <div
-        className="reading-status"
-        data-theme={theme}
-        data-glass={glisse ? 'glisse' : undefined}
-        data-glisse-refraction="off"
-      >
-        <GlassPlate />
+      <div className="reading-status">
         <span className="reading-status__text" ref={statusRef}>
           {readingStatus(minutes, 0)}
         </span>

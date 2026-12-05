@@ -1,25 +1,16 @@
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 test.beforeEach(async ({ context, baseURL }) => {
   const localOrigin = new URL(baseURL!).origin
   await context.route((url) => url.origin !== localOrigin, (route) => route.abort())
 })
 
-const glisseChunk = '**/assets/glisseKit-*.js'
-const groups = '.category-pill, .email-field, .newsletter-signup button[type="submit"]'
-
-async function controlBoxes(page: Page) {
-  return page.locator(groups).evaluateAll((nodes) => nodes.map((node) => {
-    const rect = node.getBoundingClientRect()
-    return { x: rect.x + window.scrollX, y: rect.y + window.scrollY, width: rect.width, height: rect.height }
-  }))
-}
-
-test('controls filter, submit and take focus when Glisse never loads', async ({ page }) => {
-  await page.route(glisseChunk, (route: Route) => route.abort())
+test('the native controls filter, submit and take focus, with no glass library', async ({ page }) => {
+  const scripts: string[] = []
+  page.on('request', (request) => { if (request.resourceType() === 'script') scripts.push(request.url()) })
   await page.goto('/')
   await expect(page.locator('.category-pill')).toHaveCount(4)
-  await expect(page.locator('.lg-glass')).toHaveCount(0)
+  await expect(page.locator('.lg-glass, .glass-plate, [data-glass], [data-glisse-refraction], [data-glisse-backdrop]')).toHaveCount(0)
 
   const intune = page.getByRole('button', { name: /^Intune\b/ })
   await expect(intune).toHaveAttribute('aria-pressed', 'false')
@@ -65,41 +56,7 @@ test('controls filter, submit and take focus when Glisse never loads', async ({ 
   await page.goto('/powershell-try-catch-misses-errors')
   await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Back to top' })).toBeVisible()
-})
-
-test('Glisse arrives on the chrome without moving or replacing a control', async ({ page }) => {
-  let release = () => {}
-  const held = new Promise<void>((resolve) => { release = resolve })
-  await page.route(glisseChunk, async (route: Route) => {
-    await held
-    await route.continue()
-  })
-  await page.setViewportSize({ width: 1280, height: 900 })
-  await page.goto('/?category=intune')
-  await expect(page.locator('.category-pill')).toHaveCount(4)
-
-  const email = page.getByRole('textbox', { name: 'Email address', exact: true })
-  await email.focus()
-  await page.keyboard.type('reader@exam')
-  const before = await controlBoxes(page)
-  await page.evaluate(() => {
-    const store = window as unknown as { shift: number; focused: Element | null }
-    store.shift = 0
-    store.focused = document.activeElement
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) store.shift += (entry as unknown as { value: number }).value
-    }).observe({ type: 'layout-shift' })
-  })
-
-  release()
-  await expect(page.locator('nav.topbar')).toHaveAttribute('data-glass', 'glisse')
-  await page.keyboard.type('ple.com')
-  await page.waitForTimeout(300)
-
-  // The controls are native and stay as they were: same element, focus, text and place.
-  await expect(page.locator(`:is(${groups}).lg-glass`)).toHaveCount(0)
-  expect(await page.evaluate(() => (window as unknown as { focused: Element | null }).focused === document.activeElement)).toBe(true)
-  await expect(email).toHaveValue('reader@example.com')
-  expect(await controlBoxes(page)).toEqual(before)
-  expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBe(0)
+  await expect(page.locator('.glass-plate, [data-glass], [data-theme], [data-glisse-refraction]')).toHaveCount(0)
+  await page.waitForTimeout(2500)
+  expect(scripts.filter((url) => /glisse/i.test(url))).toEqual([])
 })

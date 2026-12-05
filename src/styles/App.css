@@ -459,49 +459,12 @@
   background: var(--specular-raised);
 }
 
-/*
-  Glisse glass for the chrome that floats over the page: the top bar, its
-  compact menu and the reading status. Until the library has loaded (see
-  src/lib/glisse.ts) these paint with the hand-written glass above. Once it
-  has, a Glisse Glass is laid under each surface's own content and the
-  hand-written tint, frost and specular line step aside for its frost, tint
-  and lit rim. Themed only through Glisse's documented --lg-* properties.
-*/
+/* The chrome that floats over the page (the top bar, its compact menu and
+   the reading status) is the hand-written glass above, drawn in the
+   reader's scheme. */
 .topbar,
 .reading-status {
-  --lg-glass: rgba(var(--glass-tint), var(--topbar-glass-scrim));
-  --lg-blur: 24px;
-  /* The raised edge's light catch (--catch-raised), as Glisse's lit rim. */
-  --lg-rim-shine: var(--chrome-rim-shine);
-  /* Glisse's light glass casts a faint drop; the chrome casts none. */
-  --lg-drop: transparent;
   color-scheme: var(--scheme);
-}
-
-.reading-status {
-  --lg-glass: rgba(var(--glass-tint), 0.9);
-}
-
-.topbar > .glass-plate,
-.topbar-menu > .glass-plate,
-.reading-status > .glass-plate {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
-}
-
-.topbar.glass-panel[data-glass],
-.reading-status[data-glass] {
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: none;
-}
-
-.topbar.glass-panel[data-glass]::before {
-  content: none;
 }
 
 .reading-status__text {
@@ -791,15 +754,13 @@ code {
   The reader's controls are native elements (see src/components/Controls.tsx),
   every one 40px tall, set in the page's light: each idle control holds the
   same faint pool of light as a card tag, and state adds light. Their glass
-  is set with --lg-glass, --lg-fill and --lg-tint, the names the Glisse chrome
-  uses for the same things.
+  is set with --control-glass (its idle wash), --control-fill (a filled
+  button) and --control-tint (a tinted label).
 */
 .control,
 .category-pill,
-.keyword-select,
 .email-field {
-  --lg-glass: var(--glass-control-bg);
-  --lg-press-stretch: none;
+  --control-glass: var(--glass-control-bg);
 }
 
 /* Pointer targets are 44px tall where the visible control is 40px. */
@@ -810,8 +771,8 @@ code {
   inset: -2px 0;
 }
 
-/* The field's text sits above its widened target, native or Glisse's, so a
-   press in the text places the caret and a drag selects. */
+/* The field's text sits above its widened target, so a press in the text
+   places the caret and a drag selects. */
 .email-field input {
   position: relative;
   z-index: 1;
@@ -824,12 +785,11 @@ code {
 
 /* One focus ring on every control, the page's own. */
 .control:focus-visible,
-.keyword-select:has(select:focus-visible),
 .email-field[data-focus-ring] {
   outline-color: var(--sprout-bright);
 }
 
-/* The native controls, before Glisse. */
+/* The native controls. */
 :where(.control, .category-pill) {
   position: relative;
   display: inline-flex;
@@ -840,11 +800,11 @@ code {
   padding: 0 16px;
   border: 0;
   border-radius: 20px;
-  background-color: var(--lg-glass);
+  background-color: var(--control-glass);
   box-shadow: var(--control-rim);
   -webkit-backdrop-filter: var(--control-frost);
   backdrop-filter: var(--control-frost);
-  color: var(--lg-foreground, var(--control-ink));
+  color: var(--control-foreground, var(--control-ink));
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -871,11 +831,11 @@ code {
 }
 
 :where(.control, .category-pill)[data-tint] {
-  color: var(--lg-tint);
+  color: var(--control-tint);
 }
 
 :where(.control, .category-pill)[data-variant="filled"] {
-  background-color: var(--lg-fill);
+  background-color: var(--control-fill);
   color: #fff;
 }
 
@@ -885,7 +845,7 @@ code {
   }
 
   :where(.control, .category-pill)[data-variant="filled"]:hover {
-    background-color: color-mix(in srgb, var(--lg-fill) 88%, #fff);
+    background-color: color-mix(in srgb, var(--control-fill) 88%, #fff);
   }
 }
 
@@ -898,8 +858,7 @@ code {
   outline-offset: 2px;
 }
 
-/* A rim lit along its top and bottom, and the frost of Glisse's field
-   glass, as Glisse's controls have. */
+/* A rim lit along its top and bottom, and a light frost. */
 :root {
   --control-frost: blur(3px) brightness(1.1) saturate(1.7);
   --control-rim:
@@ -907,27 +866,25 @@ code {
     inset 0 -1px 0 rgba(255, 255, 255, 0.05);
 }
 
-/* Tapped, a field under 16px makes iOS zoom the page; Glisse's fields are
-   16px there, and so are these. */
+/* Tapped, a field under 16px makes iOS zoom the page, so fields are 16px
+   there. */
 @supports (-webkit-touch-callout: none) {
-  .keyword-select.keyword-select select,
   .email-field.email-field input {
     font-size: 16px;
   }
 }
 
-/* Asked for less transparency or more contrast, Glisse's glass turns
-   solid: its tint over the canvas colour, frosting nothing. So do these. */
+/* Asked for less transparency or more contrast, the controls turn solid:
+   their tint over the canvas colour, frosting nothing. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
     --control-frost: none;
   }
 
   :where(.control, .category-pill):not([data-tint], [data-variant]),
-  .keyword-select,
   .email-field {
     background-color: Canvas;
-    background-image: linear-gradient(var(--lg-glass), var(--lg-glass));
+    background-image: linear-gradient(var(--control-glass), var(--control-glass));
   }
 }
 
@@ -936,7 +893,6 @@ code {
    the system's highlight. */
 @media (forced-colors: active) {
   .control,
-  .keyword-select,
   .email-field {
     border: 1px solid ButtonText;
   }
@@ -953,7 +909,6 @@ code {
   }
 
   .control:focus-visible,
-  .keyword-select:has(select:focus-visible),
   .email-field:has(input:focus-visible) {
     outline: 2px solid Highlight;
     outline-offset: 2px;
@@ -1162,8 +1117,8 @@ code {
 }
 
 .category-pill {
-  --lg-foreground: var(--ink-2);
-  --lg-glass: transparent;
+  --control-foreground: var(--ink-2);
+  --control-glass: transparent;
   max-width: 100%;
   padding-inline: 12px;
   box-shadow: none;
@@ -1182,11 +1137,10 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
-/* The pressed filter is lit: a sprout label (Glisse's `tint`) on glass that
-   holds the lit wash and catches more light on its rim. */
+/* The pressed filter is lit: a sprout label (the button's `tint`) on glass
+   that holds the lit wash and catches more light on its rim. */
 .category-pill--active {
-  --lg-glass: var(--wash-lit);
-  --lg-rim-shine: var(--catch-lit);
+  --control-glass: var(--wash-lit);
   box-shadow: var(--pill-lit-rim);
   -webkit-backdrop-filter: var(--control-frost);
   backdrop-filter: var(--control-frost);
@@ -1479,12 +1433,11 @@ code {
   text-transform: uppercase;
 }
 
-/* The email field and its button: Glisse's Input and filled Button, the
-   same 40px tall. The one primary action on the page is filled with a deep
+/* The email field and its filled button, the same 40px tall. The one primary action on the page is filled with a deep
    sprout green that holds the white label at 6:1, and 4.7:1 under the
    pointer. */
 .newsletter-signup__form {
-  --lg-fill: #2b6e47;
+  --control-fill: #2b6e47;
 }
 
 .email-field {
@@ -1500,7 +1453,7 @@ code {
   height: 40px;
   padding: 0 16px;
   border-radius: 20px;
-  background-color: var(--lg-glass);
+  background-color: var(--control-glass);
   box-shadow: var(--control-rim);
   -webkit-backdrop-filter: var(--control-frost);
   backdrop-filter: var(--control-frost);
@@ -1636,7 +1589,7 @@ code {
   z-index: 2;
   top: clamp(14px, 3vw, 28px);
   right: clamp(14px, 3vw, 28px);
-  --lg-foreground: var(--ink-1);
+  --control-foreground: var(--ink-1);
 }
 
 /* ── Article: one sheet holds the outline and the text ── */
@@ -1902,7 +1855,7 @@ code {
 }
 
 .article-action {
-  --lg-foreground: var(--ink-2);
+  --control-foreground: var(--ink-2);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 600;
@@ -2980,8 +2933,8 @@ code {
     background-color: var(--sheet-solid);
   }
 
-  /* The hand-written menu, before Glisse loads or if it never does. */
-  .topbar:not([data-glass]) > .topbar-menu {
+  /* The compact menu (the selector outweighs its own rule below). */
+  .topbar.glass-panel > .topbar-menu {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background-color: var(--sheet-solid);
@@ -3012,7 +2965,6 @@ code {
   }
 
   .category-pill,
-  .keyword-select,
   .email-field,
   .post-card-tags a,
   .article-action,
@@ -3025,7 +2977,7 @@ code {
 
   .category-pill,
   .article-action {
-    --lg-foreground: var(--contrast-ink);
+    --control-foreground: var(--contrast-ink);
   }
 
   .post-content,
@@ -3113,7 +3065,6 @@ code {
   /* The menu is a raised sheet: denser tint, brighter edge, no shadow.
      The panel holds the glass; the list inside it scrolls. */
   .topbar > .topbar-menu {
-    --lg-glass: rgba(var(--glass-tint), var(--menu-glass-scrim));
     position: absolute;
     top: calc(100% + 8px);
     right: 0;
@@ -3136,7 +3087,7 @@ code {
   }
 
   /* Over a bright sheet, light frost alone does not separate the menu from
-     the page under it: a 1px edge does, above Glisse's glass too. */
+     the page under it: a 1px edge does. */
   @media (prefers-color-scheme: light) {
     .topbar > .topbar-menu::after {
       content: '';
@@ -3147,13 +3098,6 @@ code {
       box-shadow: inset 0 0 0 1px var(--hairline-strong);
       pointer-events: none;
     }
-  }
-
-  .topbar[data-glass] > .topbar-menu {
-    background: transparent;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: none;
   }
 
   .topbar-links {

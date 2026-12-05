@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { useChromeTheme, useGlisseReady, useRefractionAtRest } from '../lib/glisse'
-import GlassPlate from './GlassPlate'
 
 const menuId = 'primary-menu'
 const compactQuery = '(max-width: 840px)'
@@ -23,9 +21,6 @@ export default function Topbar() {
     if (shouldRestore) setFocusGeneration(focusGeneration + 1)
   }
   const navRef = useRef<HTMLElement | null>(null)
-  const glisse = useGlisseReady()
-  const refraction = useRefractionAtRest()
-  const theme = useChromeTheme()
 
   useEffect(() => {
     if (!focusMenuAfterNavigation) return
@@ -149,11 +144,7 @@ export default function Topbar() {
       className="topbar glass-panel"
       aria-label="Primary navigation"
       ref={navRef}
-      data-theme={theme}
-      data-glass={glisse ? 'glisse' : undefined}
-      data-glisse-refraction={refraction}
     >
-      <GlassPlate />
       <Link to="/" className="brand-link" onClick={scrollListingToTop}>
         <span className="brand-prompt" aria-hidden="true">&gt;</span>
         {name}
@@ -167,8 +158,7 @@ export default function Topbar() {
       >
         Menu
       </button>
-      <div className="topbar-menu" data-glisse-refraction="off">
-        {compact && open && <GlassPlate />}
+      <div className="topbar-menu">
         <div
           id={menuId}
           className="topbar-links"
