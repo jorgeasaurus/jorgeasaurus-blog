@@ -1,13 +1,11 @@
 import { Link } from 'react-router-dom'
 import usePageMetadata from '../hooks/usePageMetadata'
 import { useScrollToTopOnArrival } from '../hooks/useArrivalScroll'
-import Topbar from '../components/Topbar'
-import WallpaperStage from '../components/WallpaperStage'
-import BackdropCredit from '../components/BackdropCredit'
 import PostTags from '../components/PostTags'
 import { siteTagline } from '../lib/pageMetadata.mjs'
 import { topics } from '../lib/siteTopics'
 import { topicsIntro, type Topic } from '../lib/topics.mjs'
+import PageShell from '../components/PageShell'
 
 const shelves = topics.filter((topic) => topic.kind === 'category')
 const keywords = topics.filter((topic) => topic.kind === 'tag' && topic.indexed)
@@ -26,9 +24,7 @@ export default function Topics() {
   useScrollToTopOnArrival()
 
   return (
-    <main className="blog-shell">
-      <WallpaperStage />
-      <Topbar />
+    <PageShell>
       <section className="content-area">
         <p className="site-tagline">{siteTagline}</p>
         <div className="post-sheet">
@@ -46,8 +42,7 @@ export default function Topics() {
           </div>
         </div>
       </section>
-      <BackdropCredit />
-    </main>
+    </PageShell>
   )
 }
 

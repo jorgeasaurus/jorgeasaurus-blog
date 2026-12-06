@@ -218,7 +218,8 @@ test('legacy page urls land on the whole archive at the home url', async ({ page
 
 test('the archive groups every other note by year under real headings', async ({ page }) => {
   await page.goto('/')
-  const outline = await page.evaluate(() => [...document.querySelectorAll('main h1, main h2, main h3, main h4')]
+  // The page's whole outline: its h1, the wordmark, is in the header (A11Y-3).
+  const outline = await page.evaluate(() => [...document.querySelectorAll('#root h1, #root h2, #root h3, #root h4')]
     .filter((heading) => !heading.closest('.newsletter-signup'))
     .map((heading) => `${heading.tagName} ${heading.textContent?.trim()}`))
   expect(outline[0]).toBe('H1 Jorgeasaurus')

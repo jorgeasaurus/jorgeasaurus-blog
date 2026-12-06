@@ -145,7 +145,7 @@ test('the footer carries the social links and the feed on every page', async ({ 
     for (const path of ['/', '/about', '/projects', post, '/missing/route']) {
       await page.goto(path)
       await expect(page.locator('.loading-inline')).toHaveCount(0)
-      await expect(page.locator('main h1').first()).toBeVisible()
+      await expect(page.locator('h1').first()).toBeVisible()
       const footer = page.locator('footer.site-footer')
       await expect(footer, `${path} at ${width}`).toHaveCount(1)
       await expect(page.getByRole('contentinfo'), `${path} at ${width}`).toHaveCount(1)

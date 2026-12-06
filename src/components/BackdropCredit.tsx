@@ -10,14 +10,15 @@ const elsewhere = [
 
 /*
   The site footer: where to find the author elsewhere, the feed, and the
-  photograph's credit, in one quiet strip under every page.
+  photograph's credit, in one quiet strip under every page. It follows the
+  page's <main> (PageShell), so it is the page's contentinfo landmark.
 */
 export default function BackdropCredit() {
   const { pathname } = useLocation()
   if (pathname === '/social-card') return null
 
   return (
-    <footer className="site-footer" role="contentinfo">
+    <footer className="site-footer">
       <ul className="site-footer__links" aria-label="Elsewhere">
         {elsewhere.map((link) => (
           <li key={link.name}>

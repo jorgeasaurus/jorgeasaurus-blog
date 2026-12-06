@@ -10,11 +10,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import Topbar from '../components/Topbar'
 import RouteLoading from '../components/RouteLoading'
 import NewsletterSignup from '../components/NewsletterSignup'
-import WallpaperStage from '../components/WallpaperStage'
-import BackdropCredit from '../components/BackdropCredit'
 import ArticleActions from '../components/ArticleActions'
 import ArticleWayfinder from '../components/ArticleWayfinder'
 import CodeBlock from '../components/CodeBlock'
@@ -37,6 +34,7 @@ import { postModules, type MdxComponents } from './postContent'
 import useModalDialog from '../hooks/useModalDialog'
 import { ControlButton } from '../components/Controls'
 import { useOverflowsX } from '../lib/useOverflowsX'
+import PageShell from '../components/PageShell'
 
 type MdxImageProps = React.ComponentPropsWithoutRef<'img'>
 
@@ -237,9 +235,7 @@ export default function Post() {
 
   if (!postMeta || !PostContent) {
     return (
-      <main className="blog-shell">
-        <WallpaperStage />
-        <Topbar />
+      <PageShell>
         <div key="missing" className="content-panel reading-sheet glass-panel">
           <h1>Post Not Found</h1>
           <p className="hero-copy">
@@ -249,8 +245,7 @@ export default function Post() {
             <Link to="/">Back to home</Link>
           </p>
         </div>
-        <BackdropCredit />
-      </main>
+      </PageShell>
     )
   }
 
@@ -259,9 +254,7 @@ export default function Post() {
   const hasArticleHero = images.length === 1 && heroImage
 
   return (
-    <main className="blog-shell">
-      <WallpaperStage />
-      <Topbar />
+    <PageShell>
       <div
         key="progress"
         className="reading-progress"
@@ -375,7 +368,6 @@ export default function Post() {
       {expandedImage && (
         <LightboxDialog image={expandedImage} onClose={closeExpandedImage} />
       )}
-      <BackdropCredit />
-    </main>
+    </PageShell>
   )
 }

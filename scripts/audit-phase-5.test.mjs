@@ -1,7 +1,7 @@
 // Audit phase 5, over the sources and the pages the build wrote to dist/:
-// noindex posts (CON-2), title and description lengths (SEO-4), and the
-// sitemap's dates and each page's link-preview card (SEO-5). Runs at the end
-// of `npm run build`.
+// noindex posts (CON-2), title and description lengths (SEO-4), the
+// sitemap's dates and each page's link-preview card (SEO-5), and each page's
+// landmarks (A11Y-3). Runs at the end of `npm run build`.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -154,5 +154,27 @@ test('SEO-5: the cards are served with the image cache rule and allowed by the C
     assert.equal(rules.find(({ key }) => key === 'Cache-Control')?.value, 'public, max-age=2592000', path)
     const policy = rules.find(({ key }) => key === 'Content-Security-Policy-Report-Only')?.value ?? ''
     assert.match(policy, /img-src 'self'/u, path)
+  }
+})
+
+test('A11Y-3: each page opens with a skip link to <main id="main">; the header and footer sit beside main; each nav is named', () => {
+  const pages = builtFiles().filter((file) => file !== 'social-card/index.html')
+  assert.ok(pages.length > posts.length)
+  for (const file of pages) {
+    const html = read(`../dist/${file}`)
+    const body = html.slice(html.indexOf('<div id="root"'))
+    const firstStop = body.match(/<(?:a|button|input|select|textarea|summary)\b[^>]*>/u)?.[0]
+    assert.equal(firstStop, '<a class="skip-link" href="#main">', `${file}: first focusable element`)
+    assert.equal(body.match(/<main\b/gu)?.length, 1, `${file}: one <main>`)
+    assert.match(body, /<main id="main" class="page-main" tabindex="-1">/u, `${file}: <main id="main">`)
+    const [mainStart, mainEnd] = [body.indexOf('<main'), body.indexOf('</main>')]
+    const header = body.indexOf('<header class="site-header"><nav class="topbar')
+    const footer = body.indexOf('<footer class="site-footer">')
+    assert.ok(header > -1 && header < mainStart, `${file}: the site header precedes <main>`)
+    assert.ok(footer > mainEnd, `${file}: the footer follows <main>`)
+    assert.equal(body.match(/<footer\b/gu)?.length, 1, `${file}: one <footer>`)
+    const labels = [...body.matchAll(/<nav\b[^>]*>/gu)].map(([tag]) => tag.match(/aria-label="([^"]+)"/u)?.[1])
+    assert.ok(labels.length > 0 && labels.every(Boolean), `${file}: every <nav> is named`)
+    assert.equal(new Set(labels).size, labels.length, `${file}: nav names ${labels.join(', ')}`)
   }
 })
