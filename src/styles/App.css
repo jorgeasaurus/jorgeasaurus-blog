@@ -791,6 +791,25 @@ code {
   font-weight: 500;
 }
 
+/* Home: what the site is, in one line under the top bar (SEO-2). It sits on
+   the photograph, so it carries the footer's plate. */
+.site-tagline {
+  justify-self: start;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(var(--glass-tint), 0.72);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet));
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
 /* ── Content column ── */
 .content-area {
   grid-area: content;
@@ -1906,6 +1925,62 @@ html:has(.reading-status) {
   max-width: 60ch;
 }
 
+/* Under the title: the author and the article's dates (CON-1). The photo's
+   box is fixed, so the line does not move when the image arrives. */
+.post-byline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.post-byline__photo {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--well);
+  object-fit: cover;
+}
+
+.post-byline__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.post-byline__author {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.post-byline__author a,
+.author-card__name a {
+  color: var(--ink-1);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--link-underline);
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--t-light) var(--ease-light);
+}
+
+.post-byline__author a:hover,
+.author-card__name a:hover {
+  text-decoration-color: var(--sprout-bright);
+}
+
+.post-byline__author a:focus-visible,
+.author-card__name a:focus-visible {
+  outline: 2px solid var(--sprout-bright);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 .content-panel > h1 + .hero-copy {
   margin-top: var(--s-1);
 }
@@ -2675,6 +2750,55 @@ html:has(.reading-status) {
   color: var(--warning-ink);
 }
 
+/* The author, at the end of the article (CON-1): the same quiet section as
+   the related notes under it. */
+.author-card {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+  max-width: 44rem;
+  padding-top: var(--s-6);
+  box-shadow: inset 0 1px 0 var(--hairline);
+}
+
+.author-card__body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s-4);
+}
+
+.author-card__photo {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: var(--well);
+  object-fit: cover;
+}
+
+.author-card__text {
+  display: grid;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.author-card__text p {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.author-card__text .author-card__name {
+  color: var(--ink-1);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
 /* End of article: the sheet continues; rows replace boxes. */
 .related-notes {
   display: grid;
@@ -3180,7 +3304,8 @@ html:has(.reading-status) {
 
   .image-lightbox,
   .reading-status,
-  .site-footer {
+  .site-footer,
+  .site-tagline {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -3190,6 +3315,7 @@ html:has(.reading-status) {
   }
 
   .site-footer,
+  .site-tagline,
   .reading-status {
     background: var(--chrome-solid);
   }
@@ -3209,6 +3335,7 @@ html:has(.reading-status) {
   .code-block__copy,
   .reading-status,
   .site-footer,
+  .site-tagline,
   .related-notes a {
     border: 1px solid var(--contrast-edge);
   }
@@ -3404,6 +3531,11 @@ html:has(.reading-status) {
   .blog-shell:has(.reading-status) .site-footer {
     max-width: 100%;
     border-radius: 22px;
+  }
+
+  /* The tagline may take two lines here. */
+  .site-tagline {
+    border-radius: 18px;
   }
 
   .blog-shell:has(.reading-status) {

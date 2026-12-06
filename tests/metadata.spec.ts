@@ -44,8 +44,14 @@ async function postHead(page: Page, post: typeof firstPost) {
   await meta(page, 'name="twitter:image"', `${origin}${post.socialImage?.src || '/images/social-card.png'}`)
   expect(await page.locator('head meta[property="article:tag"]').evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute('content')))).toEqual(post.tags || [])
+  // SCH-1: the article's schema is a graph holding the Person node and the Article that points at it.
   expect((await head(page)).schema).toEqual([
-    expect.objectContaining({ '@type': 'Article', headline: post.title, url: `${origin}/${post.slug}` }),
+    expect.objectContaining({
+      '@graph': [
+        expect.objectContaining({ '@type': 'Person', '@id': `${origin}/#person` }),
+        expect.objectContaining({ '@type': 'Article', headline: post.title, url: `${origin}/${post.slug}` }),
+      ],
+    }),
   ])
   await uniqueHead(page)
 }

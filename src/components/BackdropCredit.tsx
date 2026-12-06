@@ -1,10 +1,11 @@
 import { useLocation } from 'react-router-dom'
 import SocialIcon from './SocialIcon'
+import { person } from '../lib/person.mjs'
 
 const elsewhere = [
-  { name: 'GitHub', icon: 'github', href: 'https://github.com/jorgeasaurus' },
-  { name: 'LinkedIn', icon: 'linkedin', href: 'https://www.linkedin.com/in/jorgeasaurus/' },
-  { name: 'YouTube', icon: 'youtube', href: 'https://www.youtube.com/@jorgeasaurus' },
+  { name: 'GitHub', icon: 'github', href: person.profiles.github },
+  { name: 'LinkedIn', icon: 'linkedin', href: person.profiles.linkedin },
+  { name: 'YouTube', icon: 'youtube', href: person.profiles.youtube },
 ] as const
 
 /*

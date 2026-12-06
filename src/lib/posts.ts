@@ -7,6 +7,10 @@ export interface PostMeta {
   slug: string
   title: string
   date: string
+  // Optional. The day the post was last revised (YYYY-MM-DD). When absent, the
+  // post's last recorded edit in postEdits.json is used (resolvePostModified
+  // in postDates.mjs).
+  updated?: string
   description: string
   category: PostCategory
   tags?: string[]

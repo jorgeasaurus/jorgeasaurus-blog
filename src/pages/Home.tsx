@@ -12,6 +12,7 @@ import { sortPostsByDate } from '../lib/posts'
 import { filterPosts } from '../lib/postSearch.mjs'
 import { readingMinutes } from '../lib/readingTime'
 import posts from '../content/posts'
+import { siteTagline } from '../lib/pageMetadata.mjs'
 
 /*
   The filters open the sheet; the newest note leads under them; every other
@@ -39,6 +40,7 @@ export default function Home() {
       <WallpaperStage />
       <Topbar />
       <section className="content-area">
+        <p className="site-tagline">{siteTagline}</p>
         <h2 className="visually-hidden">Posts</h2>
         <div className="post-sheet">
           <div className="listing-tools glass-panel liquid-glass-surface">

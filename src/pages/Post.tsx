@@ -19,9 +19,11 @@ import ArticleActions from '../components/ArticleActions'
 import ArticleWayfinder from '../components/ArticleWayfinder'
 import CodeBlock from '../components/CodeBlock'
 import PostTags from '../components/PostTags'
+import { AuthorByline, AuthorCard } from '../components/Author'
 import { IconClose } from '../components/Icons'
 import useReadingProgress from '../components/ReadingProgress'
-import { formatDate, sortPostsByDate } from '../lib/posts'
+import { sortPostsByDate } from '../lib/posts'
+import { postModified } from '../lib/postModified'
 import { categoryLabel, listingPath } from '../lib/postSearch.mjs'
 import { collectHeadings, resolveInPageLinks, scrollHeadingIntoView, type ArticleHeading } from '../lib/headings'
 import { resolveAnchor } from '../lib/anchors.mjs'
@@ -300,7 +302,6 @@ export default function Post() {
       <article key="article" className="content-panel">
         <header className="post__header">
           <div className="post__kicker">
-            <p className="post-card-date">{formatDate(postMeta.date)}</p>
             <ul className="post-card-tags" aria-label="Post category">
               <li>
                 <Link className="post__category" to={listingPath({ category: postMeta.category })}>
@@ -311,6 +312,7 @@ export default function Post() {
             <PostTags tags={postMeta.tags} className="post__tags" />
           </div>
           <h1 tabIndex={-1}>{postMeta.title}</h1>
+          <AuthorByline published={postMeta.date} modified={postModified(postMeta)} />
           {postMeta.description && (
             <p className="hero-copy post__lede">{postMeta.description}</p>
           )}
@@ -347,6 +349,7 @@ export default function Post() {
           </ExpandImageContext.Provider>
         </div>
         <ArticleActions showCopy={false} showBackToTop />
+        <AuthorCard />
         {related.length > 0 && (
           <section className="related-notes" aria-labelledby="related-notes-title">
             <h2 id="related-notes-title" className="article-section-title">Related field notes</h2>

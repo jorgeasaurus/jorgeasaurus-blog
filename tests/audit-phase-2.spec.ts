@@ -29,7 +29,9 @@ test('SPD-3: every post image is served as WebP under 300 KB, sized, and lazy af
   for (const slug of slugs) {
     await page.goto(`/${slug}`)
     await expect(page.locator('.post-content')).toBeVisible()
-    const images = await page.locator('article img').evaluateAll((nodes) => nodes.map((node) => {
+    // The author's photo in the byline and the author card (CON-1) is not a post
+    // image; tests/audit-phase-3.spec.ts checks it is sized and small.
+    const images = await page.locator('article img:not(.post-byline__photo, .author-card__photo)').evaluateAll((nodes) => nodes.map((node) => {
       const image = node as HTMLImageElement
       return {
         src: image.getAttribute('src')!,
