@@ -17,9 +17,9 @@ function nameOf(node) {
   return null
 }
 
-function hrefOf(node) {
-  if (node.type === 'element') return node.properties?.href
-  const attribute = node.attributes?.find((item) => item.type === 'mdxJsxAttribute' && item.name === 'href')
+function attributeOf(node, name) {
+  if (node.type === 'element') return node.properties?.[name]
+  const attribute = node.attributes?.find((item) => item.type === 'mdxJsxAttribute' && item.name === name)
   return typeof attribute?.value === 'string' ? attribute.value : undefined
 }
 
@@ -28,16 +28,20 @@ function walk(node, visit) {
   for (const child of node.children ?? []) walk(child, visit)
 }
 
-/* The h2 and h3 texts and the `#fragment` links of a post, in document order. */
+/* The h2 and h3 headings (`{ text, id }`, the id only when written in the
+   source) and the `#fragment` links of a post, in document order. */
 export async function readAnchors(source) {
   const headings = []
   const links = []
   const collect = () => (tree) => {
     walk(tree, (node) => {
       const name = nameOf(node)
-      if (name === 'h2' || name === 'h3') headings.push(textOf(node).replace(/\s+/g, ' ').trim() || 'Section')
+      if (name === 'h2' || name === 'h3') {
+        const id = attributeOf(node, 'id')
+        headings.push({ text: textOf(node).replace(/\s+/g, ' ').trim() || 'Section', id: typeof id === 'string' && id ? id : undefined })
+      }
       if (name !== 'a') return
-      const href = hrefOf(node)
+      const href = attributeOf(node, 'href')
       if (typeof href !== 'string' || !href.startsWith('#')) return
       try {
         links.push(decodeURIComponent(href.slice(1)))

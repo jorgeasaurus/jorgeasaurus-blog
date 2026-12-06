@@ -7,6 +7,8 @@ test('heading ids keep their published form', () => {
   assert.equal(slugifyHeading("Do's & don'ts"), 'dos-and-donts')
   assert.equal(slugifyHeading('***'), 'section')
   assert.deepEqual(headingIds(['Setup', 'Setup', 'Run']), ['setup', 'setup-2', 'run'])
+  // An id of its own is kept, unless an earlier heading already has it.
+  assert.deepEqual(headingIds([{ text: 'Setup', id: 'install' }, { text: 'Other', id: 'install' }, 'Setup']), ['install', 'other', 'setup'])
 })
 
 test('a link in another slug style resolves to the heading it names', () => {

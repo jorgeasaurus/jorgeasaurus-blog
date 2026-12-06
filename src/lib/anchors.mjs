@@ -21,12 +21,17 @@ export function anchorKey(fragment) {
   return slugifyHeading(fragment).replace(/-/g, '')
 }
 
-/* The ids a list of heading texts gets, in order, repeats numbered from 2. */
-export function headingIds(texts) {
+/*
+  The ids a list of headings gets, in order. A heading is its text, or
+  `{ text, id }` when it carries an id of its own: that id is kept unless an
+  earlier heading took it. Repeats are numbered from 2.
+*/
+export function headingIds(headings) {
   const used = new Set()
-  return texts.map((text) => {
+  return headings.map((heading) => {
+    const { text, id: own } = typeof heading === 'string' ? { text: heading } : heading
     const base = slugifyHeading(text)
-    let id = base
+    let id = own && !used.has(own) ? own : base
     let suffix = 2
     while (used.has(id)) {
       id = `${base}-${suffix}`
