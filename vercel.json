@@ -10,6 +10,36 @@
       "source": "/untitled",
       "destination": "/intune-device-queries-to-level-up-your-device-management",
       "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tag", "value": "^(?<tag>[a-z0-9-]+)$" }],
+      "destination": "/topics/:tag",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "category", "value": "^endpoint-management$" }],
+      "destination": "/topics/intune",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "category", "value": "^microsoft-graph$" }],
+      "destination": "/topics/powershell",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "category", "value": "^ai$" }],
+      "destination": "/topics/career",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "category", "value": "^(?<category>[a-z0-9-]+)$" }],
+      "destination": "/topics/:category",
+      "permanent": true
     }
   ],
   "headers": [
