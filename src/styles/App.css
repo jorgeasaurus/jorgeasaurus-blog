@@ -972,10 +972,10 @@ code {
   }
 
   /* Sheets sit on the system canvas, not on the photograph. */
+  /* Every sheet, whichever rule set its tint. */
   .glass-panel,
-  .post-sheet > .glass-panel.glass-panel,
   .post-card {
-    background: Canvas;
+    background: Canvas !important;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

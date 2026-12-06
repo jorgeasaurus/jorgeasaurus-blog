@@ -1,4 +1,4 @@
-import { resolveAnchor, slugifyHeading } from './anchors.mjs'
+import { headingIds, resolveAnchor } from './anchors.mjs'
 
 export interface ArticleHeading {
   id: string
@@ -13,17 +13,12 @@ export function scrollHeadingIntoView(target: HTMLElement, behavior: ScrollBehav
 }
 
 export function collectHeadings(root: ParentNode): ArticleHeading[] {
-  const used = new Set<string>()
-  return [...root.querySelectorAll<HTMLHeadingElement>('h2, h3')].map((heading) => {
-    const text = heading.textContent?.replace(/\s+/g, ' ').trim() || 'Section'
-    const base = slugifyHeading(text)
-    let id = heading.id && !used.has(heading.id) ? heading.id : base
-    let suffix = 2
-    while (used.has(id)) {
-      id = `${base}-${suffix}`
-      suffix += 1
-    }
-    used.add(id)
+  const headings = [...root.querySelectorAll<HTMLHeadingElement>('h2, h3')]
+  const texts = headings.map((heading) => heading.textContent?.replace(/\s+/g, ' ').trim() || 'Section')
+  const ids = headingIds(headings.map((heading, index) => ({ text: texts[index], id: heading.id || undefined })))
+  return headings.map((heading, index) => {
+    const text = texts[index]
+    const id = ids[index]
     heading.id = id
     heading.tabIndex = -1
     return {
