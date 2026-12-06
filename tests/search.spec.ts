@@ -527,3 +527,25 @@ test('forced colors keeps an edge on every pill and marks the pressed one', asyn
   await pill(page, /^Career & AI\b/).click()
   await expect(page).toHaveURL(/\/topics\/career$/)
 })
+
+// SEO-1: the built page is on screen before the script runs, so a reader can
+// have scrolled by the time it hydrates. Opening a listing must not scroll.
+for (const path of ['/', '/topics/intune', '/topics']) {
+  test(`opening ${path} leaves the scroll where the browser put it`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const calls: unknown[][] = []
+      const scrollTo = window.scrollTo.bind(window) as (...args: unknown[]) => void
+      window.scrollTo = ((...args: unknown[]) => {
+        calls.push(args)
+        scrollTo(...args)
+      }) as typeof window.scrollTo
+      ;(window as unknown as { scrollCalls: unknown[][] }).scrollCalls = calls
+    })
+    await page.goto(path)
+    await expect.poll(() => page.evaluate(() =>
+      Object.keys(document.querySelector('#root > main') ?? {}).some((key) => key.startsWith('__react')),
+    )).toBe(true)
+    await page.waitForTimeout(200)
+    expect(await page.evaluate(() => (window as unknown as { scrollCalls: unknown[][] }).scrollCalls)).toEqual([])
+  })
+}
