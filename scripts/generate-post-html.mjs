@@ -1,12 +1,17 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { escapeXml, loadPostsWithModified } from './lib/site.mjs'
 import { getPageMetadata, serializeJsonLd } from '../src/lib/pageMetadata.mjs'
+import { buildTopics } from '../src/lib/topics.mjs'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const distDir = resolve(rootDir, 'dist')
+// The client build to write the pages into: dist, or the one named on the
+// command line (the development build the hydration check loads).
+const distDir = resolve(rootDir, process.argv[2] ?? 'dist')
 const indexPath = resolve(distDir, 'index.html')
+// The server build of the app (`vite build --ssr src/entry-server.tsx`).
+const { render } = await import(pathToFileURL(resolve(rootDir, 'dist-ssr/entry-server.js')).href)
 
 function applyHead(template, metadata) {
   const html = template
@@ -29,6 +34,17 @@ function applyHead(template, metadata) {
     tags.push(`<link rel="modulepreload" crossorigin href="${escapeXml(href)}" />`)
   }
   return html.replace('</head>', () => `    ${tags.join('\n    ')}\n  </head>`)
+}
+
+// The page's HTML in #root (SEO-1). `data-prerendered` names the route it was
+// built for; main.tsx hydrates it only at that route. The not-found page is
+// served for any unknown URL, so it names none and is always rendered afresh.
+const emptyRoot = '<div id="root"></div>'
+async function applyBody(template, route, renderPath = route) {
+  if (template.split(emptyRoot).length !== 2) throw new Error(`The template needs exactly one ${emptyRoot}`)
+  const body = await render(renderPath)
+  const attribute = route ? ` data-prerendered="${escapeXml(route)}"` : ''
+  return template.replace(emptyRoot, () => `<div id="root"${attribute}>${body}</div>`)
 }
 
 // The chunks a page needs beyond the main script (its route, and for a post
@@ -63,23 +79,32 @@ const routeSources = {
 
 const [template, posts] = await Promise.all([readFile(indexPath, 'utf8'), loadPostsWithModified()])
 const pages = [
-  { path: 'index.html', metadata: getPageMetadata('home') },
-  ...['about', 'projects', 'social-card'].map((kind) => ({
+  { path: 'index.html', route: '/', metadata: getPageMetadata('home') },
+  ...['about', 'projects', 'topics', 'social-card'].map((kind) => ({
     path: `${kind}/index.html`,
+    route: `/${kind}`,
     metadata: { ...getPageMetadata(kind), modulePreloads: modulePreloads(...(routeSources[kind] ?? [])) },
   })),
   ...posts.map((post) => ({
     path: `${post.slug}/index.html`,
+    route: `/${post.slug}`,
     metadata: {
       ...getPageMetadata('post', { post, modified: post.modified }),
-      modulePreloads: modulePreloads('src/pages/Post.tsx', `src/content/${post.slug}.mdx`),
+      modulePreloads: modulePreloads('src/pages/Post.tsx', 'src/pages/postContent.ts', `src/content/${post.slug}.mdx`),
     },
   })),
-  { path: '404.html', metadata: getPageMetadata('not-found') },
+  // Every topic hub, indexed or not, so each tag link has a page (SEO-3).
+  ...buildTopics(posts).map((topic) => ({
+    path: `${topic.path.slice(1)}/index.html`,
+    route: topic.path,
+    metadata: getPageMetadata('topic', { topic }),
+  })),
+  // Rendered from a path only the catch-all route matches.
+  { path: '404.html', route: null, renderPath: '/404/not-found', metadata: getPageMetadata('not-found') },
 ]
-await Promise.all(pages.map(async ({ path, metadata }) => {
+for (const { path, route, renderPath, metadata } of pages) {
   const outputPath = resolve(distDir, path)
   await mkdir(dirname(outputPath), { recursive: true })
-  await writeFile(outputPath, applyHead(template, metadata), 'utf8')
-}))
+  await writeFile(outputPath, await applyBody(applyHead(template, metadata), route, renderPath), 'utf8')
+}
 await rm(manifestDir, { recursive: true })

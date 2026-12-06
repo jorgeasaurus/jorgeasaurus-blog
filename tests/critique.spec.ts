@@ -33,7 +33,7 @@ test('subscribe modal stays closed and the inline form remains', async ({ page }
 })
 
 test('posts carry at most one quiet category label, quiet tag links on the lead, and no tag chips', async ({ page }) => {
-  for (const path of ['/', '/?page=2', '/?category=intune']) {
+  for (const path of ['/', '/?page=2', '/topics/intune']) {
     await page.goto(path)
     await expect(page.locator('main .post-card-tags, main .post-card-tags a')).toHaveCount(0)
     const lead = page.locator('.post-card--featured')
@@ -55,7 +55,7 @@ test('posts carry at most one quiet category label, quiet tag links on the lead,
     expect(await lead.locator('a').count()).toBe(2 + tagCount)
     for (const tag of await tags.all()) {
       const href = await tag.getAttribute('href')
-      expect(href).toBe(`/?tag=${encodeURIComponent((await tag.textContent())!.trim())}`)
+      expect(href).toBe(`/topics/${encodeURIComponent((await tag.textContent())!.trim())}`)
       const chip = await tag.evaluate((element) => {
         const computed = getComputedStyle(element)
         return { transform: computed.textTransform, size: Number.parseFloat(computed.fontSize), background: computed.backgroundColor, border: computed.borderTopWidth }
@@ -110,25 +110,26 @@ test('one archive replaces the pager', async ({ page }) => {
     await expect(page.getByText('← Newer', { exact: true })).toHaveCount(0)
     await expect(page.getByText('Older →', { exact: true })).toHaveCount(0)
     await expect(page.locator('.pagination, .pagination-link, .pagination-link--disabled')).toHaveCount(0)
-    const all = Number((await page.getByRole('button', { name: /^All\b/ }).textContent())?.match(/\d+/)?.[0])
+    const all = Number((await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^All\b/ }).textContent())?.match(/\d+/)?.[0])
     await expect(page.locator('.post-card')).toHaveCount(1)
     await expect(page.locator('.archive-row')).toHaveCount(all - 1)
   }
 })
 
-test('the top bar holds the wordmark, three destinations and RSS just above 840px', async ({ page }) => {
+test('the top bar holds the wordmark, five destinations and RSS just above 840px', async ({ page }) => {
   await page.setViewportSize({ width: 841, height: 800 })
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: 'Primary navigation' })
   const navBox = await nav.boundingBox()
   expect(navBox).not.toBeNull()
-  expect(await nav.getByRole('link').allTextContents()).toEqual(['>Jorgeasaurus', 'Home', 'Projects', 'About', 'RSS'])
+  // CRO-4: Start here and Topics sit beside the pages every visit uses.
+  expect(await nav.getByRole('link').allTextContents()).toEqual(['>Jorgeasaurus', 'Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS'])
   await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(nav.locator('[aria-current="page"]')).toHaveCount(1)
   for (const name of ['GitHub', 'LinkedIn', 'YouTube']) {
     await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0)
   }
-  for (const name of ['Home', 'Projects', 'About', 'RSS']) {
+  for (const name of ['Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS']) {
     const link = nav.getByRole('link', { name, exact: true })
     await expect(link).toBeVisible()
     const box = await link.boundingBox()
@@ -166,13 +167,13 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await page.keyboard.press('Tab')
     await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeFocused()
-    expect(await menu.getByRole('link').allTextContents()).toEqual(['Home', 'Projects', 'About', 'RSS'])
+    expect(await menu.getByRole('link').allTextContents()).toEqual(['Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS'])
     await expect(menu.getByRole('link', { name: 'RSS', exact: true })).toHaveAttribute('href', '/rss.xml')
     await expect(menu.getByRole('link', { name: 'RSS', exact: true })).toHaveAttribute('type', 'application/rss+xml')
     for (const name of ['GitHub', 'LinkedIn', 'YouTube']) {
       await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0)
     }
-    for (const name of ['Home', 'Projects', 'About', 'RSS']) {
+    for (const name of ['Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS']) {
       const link = nav.getByRole('link', { name, exact: true })
       await expect(link).toBeVisible()
       const box = await link.boundingBox()
@@ -246,8 +247,9 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
     bottom: element.getBoundingClientRect().bottom,
     view: window.innerHeight,
   }))
-  // Three destinations fit a landscape phone whole; were the list ever taller
-  // than the space under the bar, it would scroll inside the menu.
+  // Five destinations and RSS fit a landscape phone whole (in two columns);
+  // were the list ever taller than the space under the bar, it would scroll
+  // inside the menu.
   expect(bounds.scroll).toBeLessThanOrEqual(bounds.client + 1)
   expect(bounds.overflowY).toBe('auto')
   expect(bounds.maxHeight).toBeLessThanOrEqual(bounds.view)
@@ -277,8 +279,8 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
   await page.goto('/')
   const compact = page.getByRole('navigation', { name: 'Primary navigation' })
   const compactMenu = compact.getByRole('button', { name: 'Menu' })
-  await page.getByRole('button', { name: /^Intune\b/ }).click()
-  await expect(page).toHaveURL(/category=intune/)
+  await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
+  await expect(page).toHaveURL(/\/topics\/intune$/)
   await compactMenu.click()
   await compact.getByRole('link', { name: 'Home', exact: true }).focus()
   await page.goBack()

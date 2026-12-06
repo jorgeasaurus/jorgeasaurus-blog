@@ -1,15 +1,32 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import SocialIcon from './SocialIcon'
+import { topicsPath } from '../lib/postSearch.mjs'
 
 const menuId = 'primary-menu'
+// A first-time reader's way in, and the list of topics, sit beside the
+// pages every visit uses (CRO-4).
 const primaryLinks = [
   { to: '/', label: 'Home' },
+  { to: '/learn-intune-powershell-automation', label: 'Start here' },
+  { to: topicsPath, label: 'Topics' },
   { to: '/projects', label: 'Projects' },
   { to: '/about', label: 'About' },
 ] as const
 const compactQuery = '(max-width: 840px)'
 let focusMenuAfterNavigation = false
+
+function subscribeCompact(onChange: () => void) {
+  const media = window.matchMedia(compactQuery)
+  media.addEventListener('change', onChange)
+  return () => media.removeEventListener('change', onChange)
+}
+
+const compactNow = () => window.matchMedia(compactQuery).matches
+// The built HTML is drawn compact, the menu closed: a wider window shows the
+// links whatever `hidden` says (App.css), and a phone does not show the open
+// menu before the script runs. Hydration starts from the same answer.
+const compactInBuiltHtml = () => true
 
 export default function Topbar() {
   const location = useLocation()
@@ -17,9 +34,7 @@ export default function Topbar() {
   const [open, setOpen] = useState(false)
   const [seenKey, setSeenKey] = useState(location.key)
   const [focusGeneration, setFocusGeneration] = useState(0)
-  const [compact, setCompact] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia(compactQuery).matches
-  )
+  const compact = useSyncExternalStore(subscribeCompact, compactNow, compactInBuiltHtml)
   if (seenKey !== location.key) {
     const shouldRestore = open
     setSeenKey(location.key)
@@ -65,7 +80,6 @@ export default function Topbar() {
       const candidate = active instanceof HTMLElement && bar?.contains(active)
         ? active
         : displaced ? lastNavFocus.current : null
-      setCompact(next)
       if (!next) setOpen(false)
       if (!bar || !(candidate instanceof HTMLElement) || !bar.contains(candidate)) return
       const moveToMenu = next && Boolean(candidate.closest(`#${menuId}`))
@@ -108,9 +122,11 @@ export default function Topbar() {
     }
   }, [open])
 
+  // Home and a topic hub are one listing that is not remounted between them,
+  // so the listing's own scroll to the top on arrival does not run.
   function scrollListingToTop(event: MouseEvent<HTMLAnchorElement>) {
     if (
-      pathname !== '/' ||
+      (pathname !== '/' && !pathname.startsWith(`${topicsPath}/`)) ||
       event.button !== 0 ||
       event.metaKey ||
       event.ctrlKey ||

@@ -38,9 +38,13 @@ test('A11Y-1: every scrollable code block is a focusable, named region', async (
   ]) {
     await page.goto(path)
     await expect(page.locator('.post-content pre').first()).toBeAttached()
-    const blocks = await page.locator('.post-content pre').evaluateAll((nodes) => nodes
+    const read = () => page.locator('.post-content pre').evaluateAll((nodes) => nodes
       .filter((node) => node.scrollWidth > node.clientWidth + 1)
       .map((node) => ({ tabindex: node.getAttribute('tabindex'), role: node.getAttribute('role'), label: node.getAttribute('aria-label') })))
+    // The built page draws the blocks before the script measures which ones
+    // scroll (SEO-1); wait for it to have done so.
+    await expect.poll(async () => (await read()).every((block) => block.tabindex === '0'), { message: path }).toBe(true)
+    const blocks = await read()
     expect(blocks.length, path).toBeGreaterThan(0)
     for (const block of blocks) {
       expect(block.tabindex).toBe('0')

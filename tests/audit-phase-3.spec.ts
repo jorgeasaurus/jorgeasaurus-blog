@@ -160,7 +160,8 @@ test('CON-1: the byline keeps its place while the photo loads and fits narrow sc
     await held
     await route.continue()
   })
-  await page.goto(`/${revised.post.slug}`)
+  // The photo is in the built page (SEO-1), so the page's load waits for it.
+  await page.goto(`/${revised.post.slug}`, { waitUntil: 'domcontentloaded' })
   const byline = page.locator('.post-byline')
   await expect(byline).toBeVisible()
   const measure = () => page.evaluate(() => {

@@ -185,14 +185,20 @@ const chromeTint = {
 } as const
 
 test('the chrome glass is drawn light from its first render and follows the system', async ({ page }) => {
+  // The bar's tint at the first frame that draws it. The built page holds the
+  // bar before its stylesheet has loaded (SEO-1), and nothing is drawn until
+  // then, so the tint is read at the first rendering opportunity rather than
+  // when the bar is parsed.
   await page.addInitScript(() => {
     const seen: string[] = []
     ;(window as unknown as { tints: string[] }).tints = seen
-    new MutationObserver(() => {
+    const observer = new MutationObserver(() => {
       const nav = document.querySelector('nav.topbar')
-      if (!nav || seen.length) return
-      seen.push(getComputedStyle(nav).backgroundColor)
-    }).observe(document, { subtree: true, childList: true })
+      if (!nav) return
+      observer.disconnect()
+      requestAnimationFrame(() => seen.push(getComputedStyle(nav).backgroundColor))
+    })
+    observer.observe(document, { subtree: true, childList: true })
   })
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -263,7 +269,7 @@ test('more contrast, reduced transparency and forced colours hold in light', asy
   await page.goto('/')
   await expect(pill).toBeVisible()
   expect(await pill.evaluate((element) => Number.parseFloat(getComputedStyle(element).borderTopWidth))).toBeGreaterThanOrEqual(1)
-  const all = page.getByRole('button', { name: /^All\b/ })
+  const all = page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^All\b/ })
   await all.focus()
   expect(await all.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none')
 })

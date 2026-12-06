@@ -1,4 +1,5 @@
 import { person, personSameAs } from './person.mjs'
+import { categories, categoryLabel, listingCategory, topicPath, topicsPath } from './postSearch.mjs'
 
 export const siteUrl = 'https://www.jorgeasaur.us'
 export const siteName = 'Jorgeasaurus'
@@ -35,6 +36,12 @@ const pages = {
     description: 'Projects by Jorgeasaurus: endpoint engineering tools, Microsoft Graph apps, PowerShell modules, and automation projects.',
     path: '/projects',
   },
+  // Every topic hub (CRO-4).
+  topics: {
+    title: 'Topics',
+    description: 'Every Jorgeasaurus field note by topic: Intune, PowerShell and Microsoft Graph, career and AI, and each keyword with its post count.',
+    path: topicsPath,
+  },
   'social-card': {
     title: 'Social Card',
     description: 'Internal tool for generating post social card images.',
@@ -68,9 +75,36 @@ function personNode() {
 const pageTypes = {
   about: { '@type': 'ProfilePage', mainEntity: { '@id': personId } },
   projects: { '@type': 'CollectionPage' },
+  topics: { '@type': 'CollectionPage' },
+  topic: { '@type': 'CollectionPage' },
 }
 
-function siteGraph(kind, page, url) {
+// Where a page sits below the home page (SCH-2): a post under its
+// category's hub, a hub and the list of hubs under home. Pages with no trail
+// get no BreadcrumbList.
+function breadcrumbTrail(kind, page, { post, topic }) {
+  const home = { name: 'Home', path: '/' }
+  if (kind === 'post') {
+    const shelf = listingCategory(post.category)
+    const hub = categories.some(({ slug }) => slug === shelf) ? [{ name: categoryLabel(shelf), path: topicPath(shelf) }] : []
+    return [home, ...hub, { name: post.title, path: page.path }]
+  }
+  if (kind === 'topic') return [home, { name: topic.label, path: topic.path }]
+  if (kind === 'topics') return [home, { name: pages.topics.title, path: topicsPath }]
+  return null
+}
+
+function breadcrumbNode(url, trail) {
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': `${url}#breadcrumb`,
+    itemListElement: trail.map(({ name, path }, index) => ({
+      '@type': 'ListItem', position: index + 1, name, item: `${siteUrl}${path}`,
+    })),
+  }
+}
+
+function siteGraph(kind, page, url, trail) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -84,12 +118,14 @@ function siteGraph(kind, page, url) {
         '@type': 'WebPage', '@id': url, url, name: page.title, description: page.description,
         isPartOf: { '@id': `${siteUrl}/#website` },
         ...pageTypes[kind],
+        ...(trail ? { breadcrumb: { '@id': `${url}#breadcrumb` } } : {}),
       },
+      ...(trail ? [breadcrumbNode(url, trail)] : []),
     ],
   }
 }
 
-function articleGraph(post, url, imageUrl, tags, modified) {
+function articleGraph(post, url, imageUrl, tags, modified, trail) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -104,7 +140,7 @@ function articleGraph(post, url, imageUrl, tags, modified) {
         dateModified: modified,
         author: { '@id': personId },
         publisher: { '@id': personId },
-        mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': url, breadcrumb: { '@id': `${url}#breadcrumb` } },
         url,
         ...(tags.length > 0 ? { keywords: tags.join(', ') } : {}),
         ...(post.faq?.length ? {
@@ -119,15 +155,20 @@ function articleGraph(post, url, imageUrl, tags, modified) {
           },
         } : {}),
       },
+      breadcrumbNode(url, trail),
     ],
   }
 }
 
 // `modified` is the day a post last changed (resolvePostModified in
 // postDates.mjs); without it a post's own `updated` or publication date stands.
-export function getPageMetadata(kind, { post, filtered = false, modified } = {}) {
+// `topic` is a hub from buildTopics in topics.mjs (SEO-3).
+export function getPageMetadata(kind, { post, topic, modified } = {}) {
   if (kind === 'post' && !post) throw new Error('Post metadata is required')
-  const page = kind === 'post' ? { ...post, path: `/${post.slug}` } : pages[kind]
+  if (kind === 'topic' && !topic) throw new Error('Topic metadata is required')
+  const page = kind === 'post' ? { ...post, path: `/${post.slug}` }
+    : kind === 'topic' ? { title: topic.title, description: topic.description, path: topic.path }
+    : pages[kind]
   if (!page) throw new Error(`Unknown page metadata kind: ${kind}`)
 
   const url = `${siteUrl}${page.path}`
@@ -139,7 +180,7 @@ export function getPageMetadata(kind, { post, filtered = false, modified } = {})
   const dateModified = isArticle ? modified ?? post.updated ?? post.date : null
   const meta = [
     { name: 'description', content: page.description },
-    { name: 'robots', content: isUtility ? 'noindex,nofollow' : kind === 'home' && filtered ? 'noindex,follow' : 'index,follow' },
+    { name: 'robots', content: isUtility ? 'noindex,nofollow' : kind === 'topic' && !topic.indexed ? 'noindex,follow' : 'index,follow' },
     { property: 'og:title', content: page.title },
     { property: 'og:description', content: page.description },
     { property: 'og:site_name', content: siteName },
@@ -164,9 +205,10 @@ export function getPageMetadata(kind, { post, filtered = false, modified } = {})
     ] : []),
   ]
 
+  const trail = breadcrumbTrail(kind, page, { post, topic })
   const jsonLd = isUtility ? null
-    : isArticle ? articleGraph(post, url, imageUrl, tags, dateModified)
-    : siteGraph(kind, page, url)
+    : isArticle ? articleGraph(post, url, imageUrl, tags, dateModified, trail)
+    : siteGraph(kind, page, url, trail)
 
   return {
     title: kind === 'home' ? page.title : `${page.title} | ${siteName}`,

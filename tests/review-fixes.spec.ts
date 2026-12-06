@@ -29,6 +29,11 @@ function pageOverflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 }
 
+// The category pills are links to the topic hubs (SEO-3); the current one is marked.
+function pillLink(page: Page, name: RegExp) {
+  return page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name })
+}
+
 test('the pills open the sheet and a pressed pill stays where it was', async ({ page }) => {
   for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
     await page.setViewportSize({ width, height })
@@ -38,7 +43,7 @@ test('the pills open the sheet and a pressed pill stays where it was', async ({ 
     expect(order, `order at ${width}`).toEqual(['listing-tools', 'post-card', 'post-archive'])
 
     for (const [name, label] of [[/^Intune\b/, 'Intune'], [/^Career & AI\b/, 'Career & AI'], [/^PowerShell & Graph\b/, 'PowerShell & Graph'], [/^All\b/, '']] as const) {
-      const pill = page.getByRole('button', { name })
+      const pill = pillLink(page, name)
       await pill.scrollIntoViewIfNeeded()
       const box = async () => pill.evaluate((element) => {
         const rect = element.getBoundingClientRect()
@@ -46,7 +51,7 @@ test('the pills open the sheet and a pressed pill stays where it was', async ({ 
       })
       const before = await box()
       await pill.click()
-      await expect(pill).toHaveAttribute('aria-pressed', 'true')
+      await expect(pill).toHaveAttribute('aria-current', 'page')
       await page.waitForTimeout(100)
       const after = await box()
       for (const key of ['x', 'y', 'width', 'height'] as const) {
@@ -61,7 +66,7 @@ test('the pills open the sheet and a pressed pill stays where it was', async ({ 
 
 test('at 320px the pills are one row that scrolls sideways and keeps the pressed pill in view', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
-  await page.goto('/?category=career')
+  await page.goto('/topics/career')
   await settle(page)
   const row = page.locator('.category-pills')
   const layout = await row.evaluate((element) => ({
@@ -74,21 +79,21 @@ test('at 320px the pills are one row that scrolls sideways and keeps the pressed
   expect(layout.overflowX).toBe('auto')
   expect(await pageOverflow(page)).toBeLessThanOrEqual(0)
 
-  const inView = (name: RegExp) => page.getByRole('button', { name }).evaluate((pill) => {
+  const inView = (name: RegExp) => pillLink(page, name).evaluate((pill) => {
     const scroller = pill.parentElement!.getBoundingClientRect()
     const box = pill.getBoundingClientRect()
     return box.left >= scroller.left - 1 && box.right <= scroller.right + 1
   })
-  // Arriving with a filter, the pressed pill (the last one) is scrolled into view.
-  await expect(page.getByRole('button', { name: /^Career & AI\b/ })).toHaveAttribute('aria-pressed', 'true')
+  // Arriving on a hub, its pill (the last one) is scrolled into view.
+  await expect(pillLink(page, /^Career & AI\b/)).toHaveAttribute('aria-current', 'page')
   expect(await inView(/^Career & AI\b/)).toBe(true)
 
   // Keyboard: each pill takes focus in turn and is scrolled into view.
-  await page.getByRole('button', { name: /^All\b/ }).focus()
+  await pillLink(page, /^All\b/).focus()
   expect(await inView(/^All\b/)).toBe(true)
   for (const name of [/^Intune\b/, /^PowerShell & Graph\b/, /^Career & AI\b/]) {
     await page.keyboard.press('Tab')
-    await expect(page.getByRole('button', { name })).toBeFocused()
+    await expect(pillLink(page, name)).toBeFocused()
     expect(await inView(name), `${name} in view after Tab`).toBe(true)
   }
   expect(await pageOverflow(page)).toBeLessThanOrEqual(0)
@@ -265,7 +270,7 @@ test('desktop prose is 18px in a 640px column; code is wider; phones keep their 
   expect(await page.locator('.post-content > p').first().evaluate((element) => getComputedStyle(element).fontSize)).toBe('16.48px')
 })
 
-test('tags are quiet links to the keyword listing on the article and on the lead', async ({ page }) => {
+test('tags are quiet links to the keyword hub on the article and on the lead', async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/export-bitlocker-keys-before-deleting-stale-entra-devices')
@@ -274,7 +279,7 @@ test('tags are quiet links to the keyword listing on the article and on the lead
     expect(await tags.allTextContents()).toEqual(['intune', 'microsoft-graph', 'powershell', 'windows', 'endpoint-management'])
     for (const tag of await tags.all()) {
       const text = (await tag.textContent())!.trim()
-      await expect(tag).toHaveAttribute('href', `/?tag=${text}`)
+      await expect(tag).toHaveAttribute('href', `/topics/${text}`)
       const style = await tag.evaluate((element) => {
         const computed = getComputedStyle(element)
         return { transform: computed.textTransform, background: computed.backgroundColor, size: Number.parseFloat(computed.fontSize) }
@@ -295,9 +300,9 @@ test('tags are quiet links to the keyword listing on the article and on the lead
   await page.goto('/')
   const leadTag = page.locator('.post-card--featured').getByRole('list', { name: 'Tags' }).getByRole('link', { name: 'microsoft-graph', exact: true })
   await leadTag.click()
-  await expect(page).toHaveURL(/\/\?tag=microsoft-graph$/)
+  await expect(page).toHaveURL(/\/topics\/microsoft-graph$/)
   await expect(page.locator('.post-filters__keyword')).toHaveText('Keyword microsoft-graph')
-  await expect(page.locator('.archive-row .post-tags, .archive-row a[href*="tag="]')).toHaveCount(0)
+  await expect(page.locator('.archive-row .post-tags, .archive-row a[href^="/topics/"]')).toHaveCount(0)
 })
 
 test('in forced colours the top bar keeps a Canvas plate and a CanvasText edge', async ({ page }) => {
@@ -400,7 +405,7 @@ test('scrollable code takes keyboard focus with a name; the active top-bar link 
   await page.keyboard.press('ArrowRight')
   await expect.poll(() => pre.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
 
-  for (const [path, name] of [['/', 'Home'], ['/projects', 'Projects'], ['/about', 'About']] as const) {
+  for (const [path, name] of [['/', 'Home'], ['/learn-intune-powershell-automation', 'Start here'], ['/topics', 'Topics'], ['/projects', 'Projects'], ['/about', 'About']] as const) {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto(path)
     const nav = page.getByRole('navigation', { name: 'Primary navigation' })
@@ -411,10 +416,10 @@ test('scrollable code takes keyboard focus with a name; the active top-bar link 
 
 test('narrowing the window to the scrolling row keeps the pressed pill in view', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/?category=career')
+  await page.goto('/topics/career')
   await settle(page)
-  const pill = page.getByRole('button', { name: /^Career & AI\b/ })
-  await expect(pill).toHaveAttribute('aria-pressed', 'true')
+  const pill = pillLink(page, /^Career & AI\b/)
+  await expect(pill).toHaveAttribute('aria-current', 'page')
   await page.setViewportSize({ width: 320, height: 740 })
   await expect.poll(() => pill.evaluate((element) => {
     const scroller = element.parentElement!.getBoundingClientRect()
@@ -477,12 +482,12 @@ test('the whole lead is its link, a filter change is announced, and Clear filter
   await page.mouse.click(box.x + box.width - 60, box.y + box.height / 2)
   await expect(page).toHaveURL(new RegExp(`${href}$`))
 
-  await page.goto('/?category=career')
+  await page.goto('/topics/career')
   await expect(page.locator('.post-filter-status')).toHaveText(/^\d+ posts shown\.$/)
   await page.getByRole('link', { name: 'Clear filter ×' }).focus()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('button', { name: /^All\b/ })).toBeFocused()
+  await expect(pillLink(page, /^All\b/)).toBeFocused()
   await expect(page.locator('.post-filter-status')).toHaveText('')
 })
 

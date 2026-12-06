@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { comparePostDatesDesc, formatPostDateIso } from '../src/lib/postDates.mjs'
+import { buildTopics } from '../src/lib/topics.mjs'
 import { escapeXml, loadPostsWithModified, siteUrl } from './lib/site.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -31,6 +32,20 @@ function buildSitemap(posts) {
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>`,
+    // The list of hubs (CRO-4) and the hubs search engines index (SEO-3); a
+    // hub last changed when its newest post was published.
+    `  <url>
+    <loc>${siteUrl}/topics</loc>
+    <lastmod>${latestDate}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>`,
+    ...buildTopics(posts).filter((topic) => topic.indexed).map((topic) => `  <url>
+    <loc>${escapeXml(`${siteUrl}${topic.path}`)}</loc>
+    <lastmod>${formatPostDateIso(topic.posts[0].date)}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>`),
     ...sortedPosts.map((post) => `  <url>
     <loc>${escapeXml(`${siteUrl}/${post.slug}`)}</loc>
     <lastmod>${formatPostDateIso(post.modified)}</lastmod>

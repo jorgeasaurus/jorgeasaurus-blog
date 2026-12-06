@@ -44,12 +44,21 @@ async function postHead(page: Page, post: typeof firstPost) {
   await meta(page, 'name="twitter:image"', `${origin}${post.socialImage?.src || '/images/social-card.png'}`)
   expect(await page.locator('head meta[property="article:tag"]').evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute('content')))).toEqual(post.tags || [])
-  // SCH-1: the article's schema is a graph holding the Person node and the Article that points at it.
+  // SCH-1: the article's schema is a graph holding the Person node and the Article that points at it,
+  // and (SCH-2) the trail from home through the category's hub to the article.
   expect((await head(page)).schema).toEqual([
     expect.objectContaining({
       '@graph': [
         expect.objectContaining({ '@type': 'Person', '@id': `${origin}/#person` }),
         expect.objectContaining({ '@type': 'Article', headline: post.title, url: `${origin}/${post.slug}` }),
+        expect.objectContaining({
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            expect.objectContaining({ position: 1, item: `${origin}/` }),
+            expect.objectContaining({ position: 2, item: expect.stringMatching(new RegExp(`^${origin}/topics/[a-z-]+$`)) }),
+            expect.objectContaining({ position: 3, name: post.title, item: `${origin}/${post.slug}` }),
+          ],
+        }),
       ],
     }),
   ])
@@ -87,7 +96,7 @@ test('static HTML matches hydrated metadata on public and utility pages', async 
   await blockExternalRequests(crawler, baseURL!)
   const rawPage = await crawler.newPage()
   try {
-    for (const path of ['/', '/about', '/projects', `/${firstPost.slug}`, '/social-card', '/404.html']) {
+    for (const path of ['/', '/about', '/projects', '/topics', '/topics/intune', `/${firstPost.slug}`, '/social-card', '/404.html']) {
       // Vite preview uses the SPA fallback for extensionless URLs, unlike production.
       const htmlPath = path === '/' || path.endsWith('.html') ? path : `${path}/index.html`
       await rawPage.goto(htmlPath, { waitUntil: 'domcontentloaded' })
@@ -136,18 +145,22 @@ test('real links and browser history replace metadata and clear article-specific
   await expect.poll(() => head(page)).toEqual(home)
 })
 
-test('filtered listing and utility noindex state do not leak to public pages', async ({ page }) => {
-  await page.goto(`/?tag=${firstPost.tags![0]}`, { waitUntil: 'domcontentloaded' })
-  await expect(page.locator('.post-filters__keyword')).toHaveText(`Keyword ${firstPost.tags![0]}`)
+test('a small tag hub and utility noindex state do not leak to public pages', async ({ page }) => {
+  // A tag hub with fewer than three notes is noindex (SEO-3).
+  const notes = (tag: string) => posts.filter((post) => post.tags?.includes(tag)).length
+  const post = posts.find((candidate) => candidate.tags?.some((tag) => notes(tag) < 3))!
+  const tag = post.tags!.find((name) => notes(name) < 3)!
+  await page.goto(`/topics/${tag}`, { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.post-filters__keyword')).toHaveText(`Keyword ${tag}`)
   await meta(page, 'name="robots"', 'noindex,follow')
-  await page.getByRole('link', { name: firstPost.title, exact: true }).click()
-  await postHead(page, firstPost)
+  await page.getByRole('link', { name: post.title, exact: true }).click()
+  await postHead(page, post)
   await page.goto('/social-card', { waitUntil: 'domcontentloaded' })
   await meta(page, 'name="robots"', 'noindex,nofollow')
   await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0)
   await expect(page.locator('head script[type="application/ld+json"]')).toHaveCount(0)
   await page.goBack({ waitUntil: 'domcontentloaded' })
-  await postHead(page, firstPost)
+  await postHead(page, post)
 })
 
 test('missing posts and unmatched routes remove canonical and schema, then recover', async ({ page }) => {

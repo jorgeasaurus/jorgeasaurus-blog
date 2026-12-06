@@ -1,5 +1,6 @@
 import usePostContent from '../hooks/usePostContent'
 import usePageMetadata from '../hooks/usePageMetadata'
+import { useScrollToTopOnLink } from '../hooks/useArrivalScroll'
 import { Link, useParams } from 'react-router-dom'
 import {
   createContext,
@@ -33,26 +34,12 @@ import postImages from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
 import { optimizedSrc } from '../lib/optimizedImage.mjs'
 import posts from '../content/posts'
+import { postModules, type MdxComponents } from './postContent'
 import useModalDialog from '../hooks/useModalDialog'
 import { ControlButton } from '../components/Controls'
 import { useOverflowsX } from '../lib/useOverflowsX'
 
 type MdxImageProps = React.ComponentPropsWithoutRef<'img'>
-
-interface MdxComponents {
-  img?: React.ComponentType<MdxImageProps>
-  table?: React.ComponentType<React.ComponentPropsWithoutRef<'table'>>
-  pre?: React.ComponentType<React.ComponentPropsWithoutRef<'pre'>>
-  li?: React.ComponentType<React.ComponentPropsWithoutRef<'li'>>
-}
-
-interface MdxContentProps {
-  components?: MdxComponents
-}
-
-interface MdxModule {
-  default: React.ComponentType<MdxContentProps>
-}
 
 interface ExpandedImage {
   src: string
@@ -128,7 +115,16 @@ function ScrollableTable(props: React.ComponentPropsWithoutRef<'table'>) {
   )
 }
 
+// A list that continues an earlier one starts its step numbers where its
+// `start` says, in the built HTML as on screen.
+function OrderedList({ start, style, ...props }: React.ComponentPropsWithoutRef<'ol'>) {
+  const from = Number(start)
+  const counter = start !== undefined && Number.isFinite(from) ? { counterReset: `post-step ${from - 1}` } : undefined
+  return <ol {...props} start={start} style={counter ? { ...counter, ...style } : style} />
+}
+
 const mdxComponents: MdxComponents = {
+  ol: OrderedList,
   img: ExpandablePostImage,
   table: ScrollableTable,
   pre: CodeBlock,
@@ -166,15 +162,12 @@ function LightboxDialog({ image, onClose }: LightboxDialogProps) {
   )
 }
 
-const postModules = Object.fromEntries(
-  Object.entries(import.meta.glob<MdxModule>('../content/*.mdx'))
-    .filter(([modulePath]) =>
-      posts.some((post) => modulePath.endsWith(`/${post.slug}.mdx`))
-    )
-)
+// A post with no outline, the same array each render.
+const noOutline: ArticleHeading[] = []
 
 export default function Post() {
   const { slug } = useParams<{ slug: string }>()
+  useScrollToTopOnLink()
   const postMeta = posts.find((post) => post.slug === slug)
   const sortedPosts = sortPostsByDate(posts)
   const postIndex = sortedPosts.findIndex((post) => post.slug === slug)
@@ -184,13 +177,14 @@ export default function Post() {
       ? sortedPosts[postIndex + 1]
       : null
   const postLoad = usePostContent(slug, postModules[`../content/${slug}.mdx`])
-  const [outline, setOutline] = useState<ArticleHeading[]>([])
   const [expandedImage, setExpandedImage] = useState<ExpandedImage | null>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const focusReturnRef = useRef<HTMLElement | null>(null)
   const progressRef = useRef<HTMLDivElement>(null)
   const statusRef = useRef<HTMLSpanElement>(null)
-  const PostContent = postLoad.status === 'loaded' ? postLoad.content : null
+  const article = postLoad.status === 'loaded' ? postLoad.content : null
+  const PostContent = article?.default ?? null
+  const outline = article?.outline ?? noOutline
   const minutes = readingMinutes(slug ?? '')
   useReadingProgress(
     progressRef,
@@ -198,6 +192,7 @@ export default function Post() {
     contentRef,
     minutes,
     postLoad.status === 'loaded' && Boolean(PostContent),
+    slug,
   )
   const openExpandedImage = useCallback((image: ExpandedImage, trigger?: HTMLElement | null) => {
     focusReturnRef.current = trigger ?? null
@@ -212,20 +207,9 @@ export default function Post() {
 
   useLayoutEffect(() => {
     const root = contentRef.current
-    if (!root) {
-      setOutline([])
-      return
-    }
-    const next = collectHeadings(root)
-    const ids = next.map((heading) => heading.id)
+    if (!root) return
+    const ids = collectHeadings(root).map((heading) => heading.id)
     resolveInPageLinks(root, ids)
-    for (const list of root.querySelectorAll<HTMLOListElement>(':scope > ol')) {
-      const raw = list.getAttribute('start')
-      const start = raw === null ? 1 : Number(raw)
-      if (!Number.isFinite(start)) continue
-      list.style.counterReset = `post-step ${start - 1}`
-    }
-    setOutline(next)
     // The heading a URL fragment names, in whichever slug style it was written.
     const scrollToFragment = () => {
       let hash: string

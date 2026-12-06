@@ -23,30 +23,32 @@ test('category chips are the one filter: no category dropdown, no keyword select
   await expect(page.locator('#field-note-tag')).toHaveCount(0)
   await expect(page.locator('main select')).toHaveCount(0)
   await expect(page.locator('.category-pill')).toHaveCount(4)
-  const all = page.getByRole('button', { name: /^All\b/ })
+  // The chips are links to the topic hubs (SEO-3).
+  const chip = (name: RegExp) => page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name })
+  const all = chip(/^All\b/)
   await all.focus()
   expect(await all.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none')
 
-  const intune = page.getByRole('button', { name: /^Intune\b/ })
+  const intune = chip(/^Intune\b/)
   await intune.click()
-  await expect(page).toHaveURL(/category=intune/)
+  await expect(page).toHaveURL(/\/topics\/intune$/)
   await expect(page).not.toHaveURL(/[?&]q=/)
-  await expect(intune).toHaveAttribute('aria-pressed', 'true')
+  await expect(intune).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('heading', { name: 'Category: Intune' })).toHaveCount(0)
 
+  // From a keyword's hub, a chip opens that category's hub.
   await page.goto('/?tag=windows')
-  await page.getByRole('button', { name: /^Intune\b/ }).click()
-  await expect(page).toHaveURL(/tag=windows/)
-  await expect(page).toHaveURL(/category=intune/)
-  await expect(page).not.toHaveURL(/[?&]page=/)
+  await expect(page).toHaveURL(/\/topics\/windows$/)
+  await chip(/^Intune\b/).click()
+  await expect(page).toHaveURL(/\/topics\/intune$/)
+  await expect(page).not.toHaveURL(/[?&](page|tag|category)=/)
 
-  await page.getByRole('button', { name: /^PowerShell\b/ }).click()
-  await expect(page.getByRole('button', { name: /^PowerShell\b/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page).toHaveURL(/tag=windows/)
-  await page.getByRole('button', { name: /^All\b/ }).click()
-  await expect(page.getByRole('button', { name: /^All\b/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page).toHaveURL(/tag=windows/)
-  await expect(page).not.toHaveURL(/category=/)
+  await chip(/^PowerShell\b/).click()
+  await expect(chip(/^PowerShell\b/)).toHaveAttribute('aria-current', 'page')
+  await expect(page).toHaveURL(/\/topics\/powershell$/)
+  await chip(/^All\b/).click()
+  await expect(chip(/^All\b/)).toHaveAttribute('aria-current', 'page')
+  await expect(page).toHaveURL(/\/$/)
 })
 
 test('homepage leads with the name and the latest note', async ({ page }) => {
@@ -324,7 +326,18 @@ test('backdrop credit follows navigation and page content in tab order', async (
   })
 
   try {
+    // Opened directly, the built page holds the article while its script is
+    // held (SEO-1); reached from a link, the loading sheet stands in for it.
     await page.goto('/ai-agents-changed-how-i-build-things', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.post-content')).toBeVisible()
+    await expect(page.locator('.loading-inline')).toHaveCount(0)
+    await expectCreditFollowsPage(page)
+    await page.goto('/')
+    await expect.poll(() => page.evaluate(() => {
+      const main = document.querySelector('#root > main')
+      return Boolean(main && Object.keys(main).some((key) => key.startsWith('__reactFiber$')))
+    })).toBe(true)
+    await page.locator('.archive-row__link[href="/ai-agents-changed-how-i-build-things"]').click()
     await expect(page.locator('.loading-inline')).toBeVisible()
     await expectCreditFollowsPage(page)
     releaseChunk()

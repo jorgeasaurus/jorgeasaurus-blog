@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 import { getPageMetadata, serializeJsonLd, type PageKind, type PageMetadataOptions } from '../lib/pageMetadata.mjs'
 import { postModified } from '../lib/postModified'
 
-export default function usePageMetadata(kind: PageKind, { post, filtered }: PageMetadataOptions = {}) {
+export default function usePageMetadata(kind: PageKind, { post, topic }: PageMetadataOptions = {}) {
   useEffect(() => {
-    const metadata = getPageMetadata(kind, { post, filtered, modified: post && postModified(post) })
+    const metadata = getPageMetadata(kind, { post, topic, modified: post && postModified(post) })
     document.title = metadata.title
 
     // Replace the entire managed set, including tags from the previous route.
@@ -30,5 +30,5 @@ export default function usePageMetadata(kind: PageKind, { post, filtered }: Page
       element.textContent = serializeJsonLd(metadata.jsonLd)
       document.head.append(element)
     }
-  }, [kind, post, filtered])
+  }, [kind, post, topic])
 }

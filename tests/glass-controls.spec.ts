@@ -12,19 +12,21 @@ test('the native controls filter, submit and take focus, with no glass library',
   await expect(page.locator('.category-pill')).toHaveCount(4)
   await expect(page.locator('.lg-glass, .glass-plate, [data-glass], [data-glisse-refraction], [data-glisse-backdrop]')).toHaveCount(0)
 
-  const intune = page.getByRole('button', { name: /^Intune\b/ })
-  await expect(intune).toHaveAttribute('aria-pressed', 'false')
+  // The pills are links to the topic hubs (SEO-3); the current one is marked.
+  const pills = page.getByRole('group', { name: 'Category quick filters' })
+  const intune = pills.getByRole('link', { name: /^Intune\b/ })
+  await expect(intune).not.toHaveAttribute('aria-current')
   await intune.focus()
   await expect(intune).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/category=intune/)
-  await expect(intune).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL(/\/topics\/intune$/)
+  await expect(intune).toHaveAttribute('aria-current', 'page')
 
-  const career = page.getByRole('button', { name: /^Career & AI\b/ })
+  const career = pills.getByRole('link', { name: /^Career & AI\b/ })
   await career.click()
-  await expect(page).toHaveURL(/category=career/)
-  await expect(career).toHaveAttribute('aria-pressed', 'true')
-  await expect(intune).toHaveAttribute('aria-pressed', 'false')
+  await expect(page).toHaveURL(/\/topics\/career$/)
+  await expect(career).toHaveAttribute('aria-current', 'page')
+  await expect(intune).not.toHaveAttribute('aria-current')
 
   const email = page.getByRole('textbox', { name: 'Email address', exact: true })
   let subscriptions = 0

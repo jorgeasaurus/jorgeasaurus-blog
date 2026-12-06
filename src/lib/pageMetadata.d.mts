@@ -1,4 +1,5 @@
 import type { PostMeta } from './posts'
+import type { Topic } from './topics.mjs'
 
 export const siteUrl: string
 export const siteName: string
@@ -7,10 +8,10 @@ export const siteDescription: string
 export const siteTagline: string
 export const homeTitle: string
 export const personId: string
-export type PageKind = 'home' | 'about' | 'projects' | 'social-card' | 'not-found' | 'post'
+export type PageKind = 'home' | 'about' | 'projects' | 'topics' | 'social-card' | 'not-found' | 'post' | 'topic'
 export interface PageMetadataOptions {
   post?: PostMeta
-  filtered?: boolean
+  topic?: Pick<Topic<unknown>, 'label' | 'title' | 'description' | 'path' | 'indexed'>
   modified?: string
 }
 export interface PageMetadata {

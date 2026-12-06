@@ -36,7 +36,7 @@ test('a legacy admin query renders the reader and keeps the canonical url', asyn
   expect(await page.evaluate(() => document.cookie)).not.toContain('blog-theme')
 
   await page.locator('.post-card--featured .post-card__category').click()
-  await expect(page).toHaveURL(/category=/)
+  await expect(page).toHaveURL(/\/topics\/[a-z-]+$/)
   await expect(page).not.toHaveURL(/theme=/)
   await expectReader(page)
 })
@@ -69,8 +69,9 @@ test('blocked storage still renders the reader', async ({ page }) => {
   })
 
   await page.goto('/?theme=admin&category=intune')
+  await expect(page).toHaveURL(/\/topics\/intune\?theme=admin$/)
   await expectReader(page)
-  await expect(page.getByRole('button', { name: /^Intune\b/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ })).toHaveAttribute('aria-current', 'page')
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'About', exact: true }).click()
   await expect(page).toHaveURL(/\/about$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Jorge Suarez' })).toBeVisible()
@@ -78,11 +79,12 @@ test('blocked storage still renders the reader', async ({ page }) => {
   expect(messages.filter((message) => /hydrat|SecurityError|storage blocked/i.test(message))).toEqual([])
 })
 
-test('a classic theme query still filters on the reader', async ({ page }) => {
+test('a classic theme query with an old category filter opens the hub on the reader', async ({ page }) => {
   await page.goto('/?theme=classic&category=intune')
+  await expect(page).toHaveURL(/\/topics\/intune\?theme=classic$/)
   await expectReader(page)
-  await expect(page.getByRole('button', { name: /^Intune\b/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/')
+  await expect(page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ })).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/topics/intune')
 })
 
 test('the wordmark is fully visible on a narrow screen', async ({ page }) => {
@@ -101,8 +103,9 @@ test('primary navigation stays inside the pill from 901 to 1080px', async ({ pag
     const nav = page.getByRole('navigation', { name: 'Primary navigation' })
     const navBox = await nav.boundingBox()
     expect(navBox, `nav at ${width}`).not.toBeNull()
-    expect(await nav.getByRole('link').allTextContents(), `links at ${width}`).toEqual(['>Jorgeasaurus', 'Home', 'Projects', 'About', 'RSS'])
-    for (const name of ['Home', 'Projects', 'About', 'RSS']) {
+    // CRO-4: Start here and Topics sit beside the pages every visit uses.
+    expect(await nav.getByRole('link').allTextContents(), `links at ${width}`).toEqual(['>Jorgeasaurus', 'Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS'])
+    for (const name of ['Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS']) {
       const link = nav.getByRole('link', { name, exact: true })
       await expect(link).toBeVisible()
       const box = await link.boundingBox()

@@ -6,13 +6,19 @@
 // Person node, the one at /#person; every author, publisher and profile
 // subject points at it by @id; a post has one Article whose dates are the
 // post's, and the sitemap's <lastmod> is its dateModified; /about is a
-// ProfilePage and /projects is a CollectionPage.
+// ProfilePage; /projects, /topics and every topic hub are CollectionPages. A
+// post's graph holds a BreadcrumbList from home through its category's hub to
+// the post, and a hub's (and /topics') one from home to the hub, each named by
+// the page it describes and each step a page the sitemap lists (SCH-2); no
+// other page has one.
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { personId, siteUrl } from '../src/lib/pageMetadata.mjs'
 import { person } from '../src/lib/person.mjs'
+import { categoryLabel, listingCategory } from '../src/lib/postSearch.mjs'
+import { buildTopics } from '../src/lib/topics.mjs'
 import { loadPostsWithModified } from './lib/site.mjs'
 
 const dist = new URL('../dist/', import.meta.url)
@@ -22,7 +28,8 @@ const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/gu)].map(([, body])
   lastmod: body.match(/<lastmod>([^<]+)<\/lastmod>/u)?.[1],
 }))
 const posts = new Map((await loadPostsWithModified()).map((post) => [`${siteUrl}/${post.slug}`, post]))
-const pageTypes = { '': 'WebPage', about: 'ProfilePage', projects: 'CollectionPage' }
+const pageTypes = { '': 'WebPage', about: 'ProfilePage', projects: 'CollectionPage', topics: 'CollectionPage' }
+const hubs = new Map(buildTopics([...posts.values()]).map((topic) => [`${siteUrl}${topic.path}`, topic]))
 const reference = { '@id': personId }
 
 function nodesOf(value, found = []) {
@@ -68,11 +75,32 @@ for (const { loc, lastmod } of entries) {
       }
     }
 
-    const articles = nodes.filter((node) => typesOf(node).includes('Article'))
+    // SCH-2: the trail to this page, as [name, url] steps.
+    const crumbs = nodes.filter((node) => typesOf(node).includes('BreadcrumbList'))
     const post = posts.get(loc)
+    const hub = hubs.get(loc)
+    const trail = post
+      ? [['Home', `${siteUrl}/`], [categoryLabel(post.category), `${siteUrl}/topics/${listingCategory(post.category)}`], [post.title, loc]]
+      : hub ? [['Home', `${siteUrl}/`], [hub.label, loc]]
+        : loc === `${siteUrl}/topics` ? [['Home', `${siteUrl}/`], ['Topics', loc]] : null
+    if (!trail) {
+      assert.equal(crumbs.length, 0, 'BreadcrumbList nodes on a page with no trail')
+    } else {
+      assert.equal(crumbs.length, 1, 'BreadcrumbList nodes')
+      const [list] = crumbs
+      assert.equal(list['@id'], `${loc}#breadcrumb`)
+      assert.deepEqual(list.itemListElement.map((item) => [item['@type'], item.position]), trail.map((_, index) => ['ListItem', index + 1]))
+      assert.deepEqual(list.itemListElement.map((item) => [item.name, item.item]), trail)
+      const listed = new Set(entries.map((entry) => entry.loc))
+      for (const [, url] of trail) assert.ok(listed.has(url), `${url} is a step in the trail and in the sitemap`)
+      const page = nodes.find((node) => node['@id'] === loc)
+      assert.deepEqual(page?.breadcrumb, { '@id': list['@id'] }, 'the page points at its trail')
+    }
+
+    const articles = nodes.filter((node) => typesOf(node).includes('Article'))
     if (!post) {
       assert.equal(articles.length, 0, 'Article nodes on a page that is not a post')
-      const type = pageTypes[path]
+      const type = pageTypes[path] ?? (path.startsWith('topics/') ? 'CollectionPage' : undefined)
       if (type) {
         const page = nodes.find((node) => node['@id'] === loc)
         assert.deepEqual(typesOf(page ?? {}), [type], 'page type')
