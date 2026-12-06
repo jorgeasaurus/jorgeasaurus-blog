@@ -20,7 +20,9 @@ function buildRss(posts) {
     ? formatPostRssDate(latestPost.date)
     : new Date().toUTCString()
 
+  // A post marked noindex stays out of the feed (CON-2).
   const items = sortedPosts
+    .filter((post) => !post.noindex)
     .map((post) => {
       const url = `${siteUrl}/${post.slug}`
       const categories = (post.tags ?? [])

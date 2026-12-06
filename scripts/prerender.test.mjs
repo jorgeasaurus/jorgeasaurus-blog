@@ -8,7 +8,8 @@
 // outline, each h2 and h3 by the id the outline links to. A topic hub's HTML
 // (SEO-3) holds its name, its intro and a link to each of its posts; so do
 // the hubs left out of the sitemap, which are noindex. /topics (CRO-4) links
-// to every hub.
+// to every hub. A post left out of the sitemap (CON-2) is still built, with
+// its heading and first paragraph, and is noindex.
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -83,6 +84,21 @@ function assertHub(html, topic) {
   assert.ok(topic.posts.length > 0, 'hub posts')
   for (const post of topic.posts) assert.ok(html.includes(`href="/${post.slug}"`), `link to /${post.slug}`)
 }
+
+test('the posts left out of the sitemap are built, noindex, with their text', async () => {
+  const unlisted = allPosts.filter((post) => post.noindex)
+  assert.ok(unlisted.length > 0)
+  for (const post of unlisted) {
+    const url = `${siteUrl}/${post.slug}`
+    assert.equal(urls.includes(url), false, url)
+    const html = builtPage(url)
+    assert.equal(html.match(/<h1\b/gu)?.length ?? 0, 1, `${url}: <h1> elements`)
+    assert.match(html, /<meta name="robots" content="noindex,follow"/u, url)
+    assert.deepEqual([...html.matchAll(/<link rel="canonical" href="([^"]*)"/gu)].map(([, href]) => href), [url], `${url}: canonical`)
+    const { firstParagraph } = await readSource(post.slug)
+    assert.ok(bodyText(html).includes(firstParagraph), `${url}: first paragraph`)
+  }
+})
 
 test('the hubs left out of the sitemap are built, noindex, with their posts', () => {
   const unlisted = topics.filter((topic) => !topic.indexed)

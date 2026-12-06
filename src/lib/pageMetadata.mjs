@@ -178,9 +178,10 @@ export function getPageMetadata(kind, { post, topic, modified } = {}) {
   const imageUrl = `${siteUrl}${image.src}`
   const tags = isArticle ? post.tags ?? [] : []
   const dateModified = isArticle ? modified ?? post.updated ?? post.date : null
+  const unindexed = (kind === 'topic' && !topic.indexed) || (isArticle && post.noindex === true)
   const meta = [
     { name: 'description', content: page.description },
-    { name: 'robots', content: isUtility ? 'noindex,nofollow' : kind === 'topic' && !topic.indexed ? 'noindex,follow' : 'index,follow' },
+    { name: 'robots', content: isUtility ? 'noindex,nofollow' : unindexed ? 'noindex,follow' : 'index,follow' },
     { property: 'og:title', content: page.title },
     { property: 'og:description', content: page.description },
     { property: 'og:site_name', content: siteName },

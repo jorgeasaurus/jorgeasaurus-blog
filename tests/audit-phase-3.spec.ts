@@ -275,7 +275,8 @@ test('SCH-4, CON-3: only revised posts carry a later date, in the page and in th
   for (const { post, modified } of dated) {
     expect(modified >= post.date, post.slug).toBe(true)
     const lastmod = sitemap.match(new RegExp(`<loc>${origin}/${post.slug}</loc>\\s*<lastmod>([^<]+)</lastmod>`))?.[1]
-    expect(lastmod, post.slug).toBe(modified)
+    // A noindex post is not in the sitemap (CON-2).
+    expect(lastmod, post.slug).toBe(post.noindex ? undefined : modified)
     const html = await (await request.get(`/${post.slug}/index.html`)).text()
     const data = JSON.parse(html.match(/<script type="application\/ld\+json" id="ld-graph">([\s\S]*?)<\/script>/)![1])
     const article = data['@graph'].find((node: Record<string, unknown>) => node['@type'] === 'Article')

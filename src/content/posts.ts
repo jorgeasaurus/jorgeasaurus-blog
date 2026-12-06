@@ -377,6 +377,9 @@ const posts: PostMeta[] = [
     date: '2026-05-01',
     description: 'Welcome to my new blog. Built with React, Vite, and MDX.',
     tags: ['react', 'vite', 'mdx'],
+    // TODO(jorge): kept out of search results, the sitemap and the feed
+    // (CON-2). Delete the post instead?
+    noindex: true,
   },
   {
     slug: 'powershell-summit-2026-we-are-all-insane-and-that-is-the-opportunity',

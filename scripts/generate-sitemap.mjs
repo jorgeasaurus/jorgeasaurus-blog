@@ -46,7 +46,8 @@ function buildSitemap(posts) {
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>`),
-    ...sortedPosts.map((post) => `  <url>
+    // A post marked noindex is served but not listed (CON-2).
+    ...sortedPosts.filter((post) => !post.noindex).map((post) => `  <url>
     <loc>${escapeXml(`${siteUrl}/${post.slug}`)}</loc>
     <lastmod>${formatPostDateIso(post.modified)}</lastmod>
     <changefreq>yearly</changefreq>
