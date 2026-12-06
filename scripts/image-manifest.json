@@ -1,0 +1,789 @@
+{
+  "images/posts/ai-agents-changed-how-i-build-things/ai-in-the-loop.png": {
+    "settings": 1,
+    "sourceHash": "6d4508c7750acb6e",
+    "sourceBytes": 1339637,
+    "output": "images/posts/ai-agents-changed-how-i-build-things/ai-in-the-loop.webp",
+    "bytes": 67320,
+    "width": 1536,
+    "height": 1024,
+    "mode": "q86"
+  },
+  "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-1.png": {
+    "settings": 1,
+    "sourceHash": "9d044d2436021609",
+    "sourceBytes": 30352,
+    "output": "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-1.webp",
+    "bytes": 16888,
+    "width": 1337,
+    "height": 411,
+    "mode": "lossless"
+  },
+  "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-2.png": {
+    "settings": 1,
+    "sourceHash": "50ec528c9b9746db",
+    "sourceBytes": 19631,
+    "output": "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-2.webp",
+    "bytes": 9176,
+    "width": 558,
+    "height": 203,
+    "mode": "lossless"
+  },
+  "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-3.png": {
+    "settings": 1,
+    "sourceHash": "30ab09b4ac82d531",
+    "sourceBytes": 5756,
+    "output": "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-3.webp",
+    "bytes": 4120,
+    "width": 428,
+    "height": 70,
+    "mode": "lossless"
+  },
+  "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-4.png": {
+    "settings": 1,
+    "sourceHash": "baae5713e1bcb817",
+    "sourceBytes": 214953,
+    "output": "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-4.webp",
+    "bytes": 182768,
+    "width": 1360,
+    "height": 402,
+    "mode": "lossless"
+  },
+  "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-5.png": {
+    "settings": 1,
+    "sourceHash": "d8bcfbd298659e57",
+    "sourceBytes": 717149,
+    "output": "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-5.webp",
+    "bytes": 129696,
+    "width": 1598,
+    "height": 796,
+    "mode": "q86"
+  },
+  "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-6.png": {
+    "settings": 1,
+    "sourceHash": "f38f5aaa0540f66b",
+    "sourceBytes": 24727,
+    "output": "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-6.webp",
+    "bytes": 16048,
+    "width": 845,
+    "height": 314,
+    "mode": "lossless"
+  },
+  "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-7.png": {
+    "settings": 1,
+    "sourceHash": "3b90d906934a1de6",
+    "sourceBytes": 100166,
+    "output": "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image-7.webp",
+    "bytes": 96172,
+    "width": 1057,
+    "height": 146,
+    "mode": "lossless"
+  },
+  "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image.png": {
+    "settings": 1,
+    "sourceHash": "7fb7de8915f3eac9",
+    "sourceBytes": 23539,
+    "output": "images/posts/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup/image.webp",
+    "bytes": 14806,
+    "width": 1058,
+    "height": 318,
+    "mode": "lossless"
+  },
+  "images/posts/back-up-or-restore-jamf-pro-objects-with-powershell/image-1.png": {
+    "settings": 1,
+    "sourceHash": "76eda320b2883422",
+    "sourceBytes": 77029,
+    "output": "images/posts/back-up-or-restore-jamf-pro-objects-with-powershell/image-1.webp",
+    "bytes": 16150,
+    "width": 373,
+    "height": 685,
+    "mode": "lossless"
+  },
+  "images/posts/bitlocker-startup-pin-after-autopilot/bitlocker-control-panel.png": {
+    "settings": 1,
+    "sourceHash": "3efe4d38192f4769",
+    "sourceBytes": 47041,
+    "output": "images/posts/bitlocker-startup-pin-after-autopilot/bitlocker-control-panel.webp",
+    "bytes": 13776,
+    "width": 777,
+    "height": 587,
+    "mode": "lossless"
+  },
+  "images/posts/bitlocker-startup-pin-after-autopilot/company-portal-installed.png": {
+    "settings": 1,
+    "sourceHash": "af58d4857880792e",
+    "sourceBytes": 65781,
+    "output": "images/posts/bitlocker-startup-pin-after-autopilot/company-portal-installed.webp",
+    "bytes": 28308,
+    "width": 796,
+    "height": 536,
+    "mode": "lossless"
+  },
+  "images/posts/bitlocker-startup-pin-after-autopilot/enrollment.png": {
+    "settings": 1,
+    "sourceHash": "2f46b1816f4cfc4d",
+    "sourceBytes": 57833,
+    "output": "images/posts/bitlocker-startup-pin-after-autopilot/enrollment.webp",
+    "bytes": 18204,
+    "width": 1016,
+    "height": 759,
+    "mode": "lossless"
+  },
+  "images/posts/bitlocker-startup-pin-after-autopilot/policy-settings-single.png": {
+    "settings": 1,
+    "sourceHash": "6bc2b88e196da545",
+    "sourceBytes": 1523056,
+    "output": "images/posts/bitlocker-startup-pin-after-autopilot/policy-settings-single.webp",
+    "bytes": 133734,
+    "width": 1536,
+    "height": 1024,
+    "mode": "q86"
+  },
+  "images/posts/bitlocker-startup-pin-after-autopilot/preboot-pin.png": {
+    "settings": 1,
+    "sourceHash": "536f1b313df0fd63",
+    "sourceBytes": 34082,
+    "output": "images/posts/bitlocker-startup-pin-after-autopilot/preboot-pin.webp",
+    "bytes": 4702,
+    "width": 1012,
+    "height": 756,
+    "mode": "lossless"
+  },
+  "images/posts/bitlocker-startup-pin-after-autopilot/requirement-settings.png": {
+    "settings": 1,
+    "sourceHash": "1a1944057fb372cf",
+    "sourceBytes": 1331887,
+    "output": "images/posts/bitlocker-startup-pin-after-autopilot/requirement-settings.webp",
+    "bytes": 56470,
+    "width": 1536,
+    "height": 1024,
+    "mode": "q86"
+  },
+  "images/posts/bootstrap-your-intune-tenant-in-a-single-command/IHKLogo.png": {
+    "settings": 1,
+    "sourceHash": "da926d3d56826785",
+    "sourceBytes": 1349034,
+    "output": "images/posts/bootstrap-your-intune-tenant-in-a-single-command/IHKLogo.webp",
+    "bytes": 145226,
+    "width": 1024,
+    "height": 1024,
+    "mode": "lossless"
+  },
+  "images/posts/creating-dynamic-device-model-groups-in-entra-with-powershell/Dynamic Rules.png": {
+    "settings": 1,
+    "sourceHash": "043d6620a3b29256",
+    "sourceBytes": 75648,
+    "output": "images/posts/creating-dynamic-device-model-groups-in-entra-with-powershell/Dynamic Rules.webp",
+    "bytes": 21132,
+    "width": 1295,
+    "height": 591,
+    "mode": "lossless"
+  },
+  "images/posts/creating-dynamic-device-model-groups-in-entra-with-powershell/GroupPage.jpeg": {
+    "settings": 1,
+    "sourceHash": "830e6745ed2c0aaf",
+    "sourceBytes": 161170,
+    "output": "images/posts/creating-dynamic-device-model-groups-in-entra-with-powershell/GroupPage.webp",
+    "bytes": 62998,
+    "width": 1600,
+    "height": 1071,
+    "mode": "q86"
+  },
+  "images/posts/creating-dynamic-device-model-groups-in-entra-with-powershell/Screenshot1_Whatif.png": {
+    "settings": 1,
+    "sourceHash": "4d4f7cc7611a733e",
+    "sourceBytes": 339430,
+    "output": "images/posts/creating-dynamic-device-model-groups-in-entra-with-powershell/Screenshot1_Whatif.webp",
+    "bytes": 149068,
+    "width": 1449,
+    "height": 774,
+    "mode": "lossless"
+  },
+  "images/posts/creating-dynamic-device-model-groups-in-entra-with-powershell/WhatIfTable.png": {
+    "settings": 1,
+    "sourceHash": "a96256b734f2bd82",
+    "sourceBytes": 206804,
+    "output": "images/posts/creating-dynamic-device-model-groups-in-entra-with-powershell/WhatIfTable.webp",
+    "bytes": 101504,
+    "width": 1449,
+    "height": 394,
+    "mode": "lossless"
+  },
+  "images/posts/find-registry-uninstall-keys-with-powershell/image-5.png": {
+    "settings": 1,
+    "sourceHash": "0510df0b147d5a8f",
+    "sourceBytes": 42775,
+    "output": "images/posts/find-registry-uninstall-keys-with-powershell/image-5.webp",
+    "bytes": 19984,
+    "width": 664,
+    "height": 295,
+    "mode": "lossless"
+  },
+  "images/posts/find-registry-uninstall-keys-with-powershell/image-6.png": {
+    "settings": 1,
+    "sourceHash": "78ca87ba37503270",
+    "sourceBytes": 37446,
+    "output": "images/posts/find-registry-uninstall-keys-with-powershell/image-6.webp",
+    "bytes": 23436,
+    "width": 897,
+    "height": 109,
+    "mode": "lossless"
+  },
+  "images/posts/find-registry-uninstall-keys-with-powershell/WindowsTerminal_JoBOvx6sfs.gif": {
+    "settings": 1,
+    "sourceHash": "250ac010d92495e3",
+    "sourceBytes": 449428,
+    "output": "images/posts/find-registry-uninstall-keys-with-powershell/WindowsTerminal_JoBOvx6sfs.webp",
+    "bytes": 78144,
+    "width": 833,
+    "height": 398,
+    "mode": "q86"
+  },
+  "images/posts/find-registry-uninstall-keys-with-powershell/WindowsTerminal_OcY8frKLWJ.gif": {
+    "settings": 1,
+    "sourceHash": "cb286c25b5cecbc3",
+    "sourceBytes": 827844,
+    "output": "images/posts/find-registry-uninstall-keys-with-powershell/WindowsTerminal_OcY8frKLWJ.webp",
+    "bytes": 215200,
+    "width": 1103,
+    "height": 588,
+    "mode": "q86"
+  },
+  "images/posts/intune-assignments-dos-and-donts/app-intent-conflicts.png": {
+    "settings": 1,
+    "sourceHash": "ff5a32167508e8b4",
+    "sourceBytes": 86811,
+    "output": "images/posts/intune-assignments-dos-and-donts/app-intent-conflicts.webp",
+    "bytes": 42302,
+    "width": 1600,
+    "height": 746,
+    "mode": "q86"
+  },
+  "images/posts/intune-assignments-dos-and-donts/assignment-decisions.png": {
+    "settings": 1,
+    "sourceHash": "8d0e972cc4ef3815",
+    "sourceBytes": 169986,
+    "output": "images/posts/intune-assignments-dos-and-donts/assignment-decisions.webp",
+    "bytes": 81504,
+    "width": 1600,
+    "height": 1102,
+    "mode": "q86"
+  },
+  "images/posts/intune-assignments-dos-and-donts/assignment-scenarios.png": {
+    "settings": 1,
+    "sourceHash": "391e1564fa97aea1",
+    "sourceBytes": 342362,
+    "output": "images/posts/intune-assignments-dos-and-donts/assignment-scenarios.webp",
+    "bytes": 179638,
+    "width": 1600,
+    "height": 1778,
+    "mode": "q86"
+  },
+  "images/posts/intune-assignments-dos-and-donts/group-exclusions.png": {
+    "settings": 1,
+    "sourceHash": "123523861c3ca8ae",
+    "sourceBytes": 114496,
+    "output": "images/posts/intune-assignments-dos-and-donts/group-exclusions.webp",
+    "bytes": 61316,
+    "width": 1600,
+    "height": 746,
+    "mode": "q86"
+  },
+  "images/posts/intune-assignments-dos-and-donts/policy-scope.png": {
+    "settings": 1,
+    "sourceHash": "ecac44111963e877",
+    "sourceBytes": 133834,
+    "output": "images/posts/intune-assignments-dos-and-donts/policy-scope.webp",
+    "bytes": 133300,
+    "width": 1600,
+    "height": 992,
+    "mode": "lossless"
+  },
+  "images/posts/intune-deployments-schedule-the-rollout/deployments-preview.jpg": {
+    "settings": 1,
+    "sourceHash": "a6685d614b328180",
+    "sourceBytes": 92958,
+    "output": "images/posts/intune-deployments-schedule-the-rollout/deployments-preview.webp",
+    "bytes": 31434,
+    "width": 1600,
+    "height": 865,
+    "mode": "q86"
+  },
+  "images/posts/intune-deployments-schedule-the-rollout/example-deployment-created.jpg": {
+    "settings": 1,
+    "sourceHash": "4e8c3c3a37dd58b5",
+    "sourceBytes": 86576,
+    "output": "images/posts/intune-deployments-schedule-the-rollout/example-deployment-created.webp",
+    "bytes": 26136,
+    "width": 1600,
+    "height": 865,
+    "mode": "q86"
+  },
+  "images/posts/intune-deployments-schedule-the-rollout/example-deployment-properties.jpg": {
+    "settings": 1,
+    "sourceHash": "d73d2a4c062585d5",
+    "sourceBytes": 112260,
+    "output": "images/posts/intune-deployments-schedule-the-rollout/example-deployment-properties.webp",
+    "bytes": 39156,
+    "width": 1600,
+    "height": 865,
+    "mode": "q86"
+  },
+  "images/posts/intune-deployments-schedule-the-rollout/example-deployment-review.jpg": {
+    "settings": 1,
+    "sourceHash": "3ed5fdcb66a8749a",
+    "sourceBytes": 107998,
+    "output": "images/posts/intune-deployments-schedule-the-rollout/example-deployment-review.webp",
+    "bytes": 33942,
+    "width": 1600,
+    "height": 865,
+    "mode": "q86"
+  },
+  "images/posts/intune-device-queries-to-level-up-your-device-management/image.png": {
+    "settings": 1,
+    "sourceHash": "fb33bba1dbcbb546",
+    "sourceBytes": 24529,
+    "output": "images/posts/intune-device-queries-to-level-up-your-device-management/image.webp",
+    "bytes": 8078,
+    "width": 1190,
+    "height": 541,
+    "mode": "lossless"
+  },
+  "images/posts/intune-device-queries-to-level-up-your-device-management/IntuneCloud.png": {
+    "settings": 1,
+    "sourceHash": "4258ebe5a0957c6d",
+    "sourceBytes": 1648504,
+    "output": "images/posts/intune-device-queries-to-level-up-your-device-management/IntuneCloud.webp",
+    "bytes": 196316,
+    "width": 1018,
+    "height": 1018,
+    "mode": "q86"
+  },
+  "images/posts/intune-hydration-kit-has-a-tui-now/IHD-WebApp.png": {
+    "settings": 1,
+    "sourceHash": "b9a5e02e5c620afa",
+    "sourceBytes": 649464,
+    "output": "images/posts/intune-hydration-kit-has-a-tui-now/IHD-WebApp.webp",
+    "bytes": 74100,
+    "width": 1323,
+    "height": 922,
+    "mode": "q86"
+  },
+  "images/posts/intune-hydration-kit-has-a-tui-now/tui.png": {
+    "settings": 1,
+    "sourceHash": "b59073cf79196430",
+    "sourceBytes": 43458,
+    "output": "images/posts/intune-hydration-kit-has-a-tui-now/tui.webp",
+    "bytes": 11416,
+    "width": 735,
+    "height": 388,
+    "mode": "lossless"
+  },
+  "images/posts/manage-vs-code-extensions-with-intune-remediations/extensions-allowed-managed-setting.png": {
+    "settings": 1,
+    "sourceHash": "9752f884ca666f6f",
+    "sourceBytes": 233223,
+    "output": "images/posts/manage-vs-code-extensions-with-intune-remediations/extensions-allowed-managed-setting.webp",
+    "bytes": 134214,
+    "width": 1600,
+    "height": 1060,
+    "mode": "lossless"
+  },
+  "images/posts/manage-vs-code-extensions-with-intune-remediations/intune-remediation-basics.png": {
+    "settings": 1,
+    "sourceHash": "c637b38c97672127",
+    "sourceBytes": 53018,
+    "output": "images/posts/manage-vs-code-extensions-with-intune-remediations/intune-remediation-basics.webp",
+    "bytes": 17538,
+    "width": 800,
+    "height": 453,
+    "mode": "lossless"
+  },
+  "images/posts/manage-vs-code-extensions-with-intune-remediations/intune-remediation-review.png": {
+    "settings": 1,
+    "sourceHash": "17e9c3371ac8f33f",
+    "sourceBytes": 75541,
+    "output": "images/posts/manage-vs-code-extensions-with-intune-remediations/intune-remediation-review.webp",
+    "bytes": 24194,
+    "width": 799,
+    "height": 655,
+    "mode": "lossless"
+  },
+  "images/posts/manage-vs-code-extensions-with-intune-remediations/intune-remediation-settings.png": {
+    "settings": 1,
+    "sourceHash": "16715ee9c772f6c6",
+    "sourceBytes": 95854,
+    "output": "images/posts/manage-vs-code-extensions-with-intune-remediations/intune-remediation-settings.webp",
+    "bytes": 25640,
+    "width": 806,
+    "height": 712,
+    "mode": "lossless"
+  },
+  "images/posts/manage-vs-code-extensions-with-intune-remediations/policy-diagnostics.png": {
+    "settings": 1,
+    "sourceHash": "a4ccff46e3679243",
+    "sourceBytes": 475768,
+    "output": "images/posts/manage-vs-code-extensions-with-intune-remediations/policy-diagnostics.webp",
+    "bytes": 145238,
+    "width": 1600,
+    "height": 754,
+    "mode": "q86"
+  },
+  "images/posts/manage-vs-code-extensions-with-intune-remediations/remediation-device-status.png": {
+    "settings": 1,
+    "sourceHash": "86cc7247259992b2",
+    "sourceBytes": 68389,
+    "output": "images/posts/manage-vs-code-extensions-with-intune-remediations/remediation-device-status.webp",
+    "bytes": 27502,
+    "width": 995,
+    "height": 323,
+    "mode": "lossless"
+  },
+  "images/posts/manage-vs-code-extensions-with-intune-remediations/terminal-output.png": {
+    "settings": 1,
+    "sourceHash": "4473bf25e98dccb9",
+    "sourceBytes": 1133785,
+    "output": "images/posts/manage-vs-code-extensions-with-intune-remediations/terminal-output.webp",
+    "bytes": 116094,
+    "width": 1600,
+    "height": 904,
+    "mode": "q86"
+  },
+  "images/posts/manage-vs-code-extensions-with-intune-remediations/unallowed-extension-banner.png": {
+    "settings": 1,
+    "sourceHash": "14cd9251f6ddc720",
+    "sourceBytes": 17972,
+    "output": "images/posts/manage-vs-code-extensions-with-intune-remediations/unallowed-extension-banner.webp",
+    "bytes": 7946,
+    "width": 674,
+    "height": 147,
+    "mode": "lossless"
+  },
+  "images/posts/manage-vs-code-extensions-with-intune-remediations/unallowed-extensions-list.png": {
+    "settings": 1,
+    "sourceHash": "499cfe3bfbfae3cb",
+    "sourceBytes": 29528,
+    "output": "images/posts/manage-vs-code-extensions-with-intune-remediations/unallowed-extensions-list.webp",
+    "bytes": 9436,
+    "width": 401,
+    "height": 236,
+    "mode": "lossless"
+  },
+  "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/image-10.png": {
+    "settings": 1,
+    "sourceHash": "40939cfd0849fa0b",
+    "sourceBytes": 53394,
+    "output": "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/image-10.webp",
+    "bytes": 25734,
+    "width": 941,
+    "height": 817,
+    "mode": "lossless"
+  },
+  "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/image-11.png": {
+    "settings": 1,
+    "sourceHash": "11f0e6b6ed75c793",
+    "sourceBytes": 21622,
+    "output": "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/image-11.webp",
+    "bytes": 13388,
+    "width": 896,
+    "height": 431,
+    "mode": "lossless"
+  },
+  "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/image-12.png": {
+    "settings": 1,
+    "sourceHash": "ca60488f1b374378",
+    "sourceBytes": 34390,
+    "output": "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/image-12.webp",
+    "bytes": 18960,
+    "width": 744,
+    "height": 793,
+    "mode": "lossless"
+  },
+  "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/image-13.png": {
+    "settings": 1,
+    "sourceHash": "521923c33d704818",
+    "sourceBytes": 41307,
+    "output": "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/image-13.webp",
+    "bytes": 21094,
+    "width": 906,
+    "height": 948,
+    "mode": "lossless"
+  },
+  "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/image-8.png": {
+    "settings": 1,
+    "sourceHash": "74cadb6442393771",
+    "sourceBytes": 42116,
+    "output": "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/image-8.webp",
+    "bytes": 25356,
+    "width": 1118,
+    "height": 526,
+    "mode": "lossless"
+  },
+  "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/image-9.png": {
+    "settings": 1,
+    "sourceHash": "3af807165755d7aa",
+    "sourceBytes": 26409,
+    "output": "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/image-9.webp",
+    "bytes": 14864,
+    "width": 901,
+    "height": 532,
+    "mode": "lossless"
+  },
+  "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/msedge_Y1moZRTqm9.gif": {
+    "settings": 1,
+    "sourceHash": "0b0634da242d5826",
+    "sourceBytes": 375479,
+    "output": "images/posts/proactive-remediation-to-remind-windows-users-to-reboot/msedge_Y1moZRTqm9.webp",
+    "bytes": 89768,
+    "width": 932,
+    "height": 616,
+    "mode": "q86"
+  },
+  "images/posts/set-up-and-view-app-inventory-data-in-intune/app-inventory-tab-sanitized.png": {
+    "settings": 1,
+    "sourceHash": "265e49568a2e0341",
+    "sourceBytes": 186871,
+    "output": "images/posts/set-up-and-view-app-inventory-data-in-intune/app-inventory-tab-sanitized.webp",
+    "bytes": 39724,
+    "width": 1493,
+    "height": 800,
+    "mode": "lossless"
+  },
+  "images/posts/set-up-and-view-app-inventory-data-in-intune/applicationproperties-selected.png": {
+    "settings": 1,
+    "sourceHash": "ffc0cc8e6d2ca386",
+    "sourceBytes": 194284,
+    "output": "images/posts/set-up-and-view-app-inventory-data-in-intune/applicationproperties-selected.webp",
+    "bytes": 86076,
+    "width": 1600,
+    "height": 1003,
+    "mode": "lossless"
+  },
+  "images/posts/set-up-and-view-app-inventory-data-in-intune/create-profile-properties-catalog.png": {
+    "settings": 1,
+    "sourceHash": "01608fe9d8c48153",
+    "sourceBytes": 52093,
+    "output": "images/posts/set-up-and-view-app-inventory-data-in-intune/create-profile-properties-catalog.webp",
+    "bytes": 14712,
+    "width": 1174,
+    "height": 1444,
+    "mode": "lossless"
+  },
+  "images/posts/streamlining-application-detection-in-intune-and-mecm-with-powershell/image-1.png": {
+    "settings": 1,
+    "sourceHash": "4ec3f78875cda800",
+    "sourceBytes": 169860,
+    "output": "images/posts/streamlining-application-detection-in-intune-and-mecm-with-powershell/image-1.webp",
+    "bytes": 124628,
+    "width": 912,
+    "height": 300,
+    "mode": "lossless"
+  },
+  "images/posts/streamlining-application-detection-in-intune-and-mecm-with-powershell/image.png": {
+    "settings": 1,
+    "sourceHash": "46c88ccd7b770bfb",
+    "sourceBytes": 159962,
+    "output": "images/posts/streamlining-application-detection-in-intune-and-mecm-with-powershell/image.webp",
+    "bytes": 130386,
+    "width": 925,
+    "height": 308,
+    "mode": "lossless"
+  },
+  "images/posts/supercharge-microsoft-graph-api-data-retrieval-with-powershell-batch-requests/mgBatchRequests.png": {
+    "settings": 1,
+    "sourceHash": "c9b373b2211141aa",
+    "sourceBytes": 905740,
+    "output": "images/posts/supercharge-microsoft-graph-api-data-retrieval-with-powershell-batch-requests/mgBatchRequests.webp",
+    "bytes": 54826,
+    "width": 1200,
+    "height": 800,
+    "mode": "q86"
+  },
+  "images/posts/synchronizing-device-groups-with-entra-user-groups-using-powershell/image-1.png": {
+    "settings": 1,
+    "sourceHash": "e1864e3bcc04aea9",
+    "sourceBytes": 46123,
+    "output": "images/posts/synchronizing-device-groups-with-entra-user-groups-using-powershell/image-1.webp",
+    "bytes": 23772,
+    "width": 1382,
+    "height": 208,
+    "mode": "lossless"
+  },
+  "images/posts/synchronizing-device-groups-with-entra-user-groups-using-powershell/image-2-1.png": {
+    "settings": 1,
+    "sourceHash": "db3ecd7b6f6823bc",
+    "sourceBytes": 104079,
+    "output": "images/posts/synchronizing-device-groups-with-entra-user-groups-using-powershell/image-2-1.webp",
+    "bytes": 85628,
+    "width": 1600,
+    "height": 396,
+    "mode": "q86"
+  },
+  "images/posts/synchronizing-device-groups-with-entra-user-groups-using-powershell/image.png": {
+    "settings": 1,
+    "sourceHash": "024629cc0bbba20c",
+    "sourceBytes": 38003,
+    "output": "images/posts/synchronizing-device-groups-with-entra-user-groups-using-powershell/image.webp",
+    "bytes": 16608,
+    "width": 1574,
+    "height": 284,
+    "mode": "lossless"
+  },
+  "images/posts/syncing-abm-and-vpp-tokens-with-intune-a-powershell-script-for-the-lazy-admin/iphone.jpg": {
+    "settings": 1,
+    "sourceHash": "546bbd16637b07e4",
+    "sourceBytes": 217145,
+    "output": "images/posts/syncing-abm-and-vpp-tokens-with-intune-a-powershell-script-for-the-lazy-admin/iphone.webp",
+    "bytes": 144700,
+    "width": 1200,
+    "height": 960,
+    "mode": "q86"
+  },
+  "images/posts/use-cpm-with-openrouter-models/copilotterminal.png": {
+    "settings": 1,
+    "sourceHash": "509b1d400d784e9d",
+    "sourceBytes": 325982,
+    "output": "images/posts/use-cpm-with-openrouter-models/copilotterminal.webp",
+    "bytes": 138318,
+    "width": 1600,
+    "height": 924,
+    "mode": "lossless"
+  },
+  "images/posts/use-cpm-with-openrouter-models/cpm-repo.png": {
+    "settings": 1,
+    "sourceHash": "8120f723c988bb2f",
+    "sourceBytes": 170161,
+    "output": "images/posts/use-cpm-with-openrouter-models/cpm-repo.webp",
+    "bytes": 58082,
+    "width": 1280,
+    "height": 900,
+    "mode": "lossless"
+  },
+  "images/posts/use-cpm-with-openrouter-models/openrouter-keys.png": {
+    "settings": 1,
+    "sourceHash": "d88b111dfff7b70f",
+    "sourceBytes": 175582,
+    "output": "images/posts/use-cpm-with-openrouter-models/openrouter-keys.webp",
+    "bytes": 101940,
+    "width": 1600,
+    "height": 885,
+    "mode": "lossless"
+  },
+  "images/posts/use-cpm-with-openrouter-models/openrouter-models.png": {
+    "settings": 1,
+    "sourceHash": "9adcf2e3c8d5071f",
+    "sourceBytes": 239294,
+    "output": "images/posts/use-cpm-with-openrouter-models/openrouter-models.webp",
+    "bytes": 78946,
+    "width": 1280,
+    "height": 1334,
+    "mode": "lossless"
+  },
+  "images/posts/using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune/image-14.png": {
+    "settings": 1,
+    "sourceHash": "b634e40740577f79",
+    "sourceBytes": 83416,
+    "output": "images/posts/using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune/image-14.webp",
+    "bytes": 36306,
+    "width": 975,
+    "height": 404,
+    "mode": "lossless"
+  },
+  "images/posts/using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune/image-18.png": {
+    "settings": 1,
+    "sourceHash": "75ec329986e13e4e",
+    "sourceBytes": 28623,
+    "output": "images/posts/using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune/image-18.webp",
+    "bytes": 15654,
+    "width": 1070,
+    "height": 565,
+    "mode": "lossless"
+  },
+  "images/posts/using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune/image-19.png": {
+    "settings": 1,
+    "sourceHash": "32784057c3505d03",
+    "sourceBytes": 37917,
+    "output": "images/posts/using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune/image-19.webp",
+    "bytes": 19494,
+    "width": 1091,
+    "height": 699,
+    "mode": "lossless"
+  },
+  "images/posts/using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune/image-20.png": {
+    "settings": 1,
+    "sourceHash": "5363b5c06b034a96",
+    "sourceBytes": 24482,
+    "output": "images/posts/using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune/image-20.webp",
+    "bytes": 14212,
+    "width": 1078,
+    "height": 548,
+    "mode": "lossless"
+  },
+  "images/posts/using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune/image-21.png": {
+    "settings": 1,
+    "sourceHash": "9473f8940bba33b1",
+    "sourceBytes": 38749,
+    "output": "images/posts/using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune/image-21.webp",
+    "bytes": 18774,
+    "width": 1077,
+    "height": 877,
+    "mode": "lossless"
+  },
+  "images/posts/using-net-methods-in-powershell-with-practical-examples-youll-actually-reuse/dotnetPS.png": {
+    "settings": 1,
+    "sourceHash": "58ca9a0a86992475",
+    "sourceBytes": 726263,
+    "output": "images/posts/using-net-methods-in-powershell-with-practical-examples-youll-actually-reuse/dotnetPS.webp",
+    "bytes": 27906,
+    "width": 1200,
+    "height": 800,
+    "mode": "q86"
+  },
+  "images/posts/why-i-built-endpoint-jobs/endpointjobs-desktop.png": {
+    "settings": 1,
+    "sourceHash": "8b94e2c466fdb3ae",
+    "sourceBytes": 624048,
+    "output": "images/posts/why-i-built-endpoint-jobs/endpointjobs-desktop.webp",
+    "bytes": 57914,
+    "width": 1440,
+    "height": 1050,
+    "mode": "q86"
+  },
+  "images/posts/why-i-built-endpoint-jobs/endpointjobs-mobile.png": {
+    "settings": 1,
+    "sourceHash": "8bb07eaacc4344be",
+    "sourceBytes": 260426,
+    "output": "images/posts/why-i-built-endpoint-jobs/endpointjobs-mobile.webp",
+    "bytes": 182084,
+    "width": 390,
+    "height": 980,
+    "mode": "lossless"
+  },
+  "images/posts/winget-without-winget-building-a-cross-platform-package-manifest-fetcher/logo.png": {
+    "settings": 1,
+    "sourceHash": "19596f2a4beee4f6",
+    "sourceBytes": 1021261,
+    "output": "images/posts/winget-without-winget-building-a-cross-platform-package-manifest-fetcher/logo.webp",
+    "bytes": 27868,
+    "width": 1200,
+    "height": 800,
+    "mode": "q86"
+  },
+  "images/site/wallpaper.webp": {
+    "settings": 1,
+    "sourceHash": "a05e56c7844e5192",
+    "sourceBytes": 1081130,
+    "outputs": {
+      "images/site/wallpaper-1080w.avif": 85536,
+      "images/site/wallpaper-1080w.webp": 74064,
+      "images/site/wallpaper-1440w.avif": 142843,
+      "images/site/wallpaper-1440w.webp": 123854,
+      "images/site/wallpaper-1920w.avif": 237523,
+      "images/site/wallpaper-1920w.webp": 208098,
+      "images/site/wallpaper-2560w.avif": 236820,
+      "images/site/wallpaper-2560w.webp": 294184,
+      "images/site/wallpaper-3840w.avif": 445132,
+      "images/site/wallpaper-3840w.webp": 521918
+    }
+  }
+}

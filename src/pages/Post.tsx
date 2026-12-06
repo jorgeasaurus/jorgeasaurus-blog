@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react'
 import Topbar from '../components/Topbar'
+import RouteLoading from '../components/RouteLoading'
 import NewsletterSignup from '../components/NewsletterSignup'
 import WallpaperStage from '../components/WallpaperStage'
 import BackdropCredit from '../components/BackdropCredit'
@@ -28,6 +29,7 @@ import { readingMinutes, readingStatus } from '../lib/readingTime'
 import { relatedFieldNotes } from '../lib/relatedPosts'
 import postImages from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
+import { optimizedSrc } from '../lib/optimizedImage.mjs'
 import posts from '../content/posts'
 import useModalDialog from '../hooks/useModalDialog'
 import { ControlButton } from '../components/Controls'
@@ -70,11 +72,15 @@ function captionFrom(trigger: HTMLElement) {
   return caption || undefined
 }
 
-function ExpandablePostImage({ alt = '', src, ...props }: MdxImageProps) {
+/* Images are authored as PNG, JPEG or GIF and shown in the article as their
+   WebP copy; dimensions and loading stay keyed by the authored path, and the
+   lightbox still opens the authored, full-resolution file. */
+function ExpandablePostImage({ alt = '', src: authored, ...props }: MdxImageProps) {
   const expandImage = use(ExpandImageContext)
-  const metadata = src ? imageMetadata[src] : undefined
+  const metadata = authored ? imageMetadata[authored] : undefined
+  const src = optimizedSrc(authored)
 
-  if (!src || !expandImage) {
+  if (!authored || !expandImage) {
     return <img loading="lazy" {...metadata} {...props} src={src} alt={alt} />
   }
 
@@ -83,7 +89,7 @@ function ExpandablePostImage({ alt = '', src, ...props }: MdxImageProps) {
       className="image-expand-trigger image-expand-trigger--content"
       type="button"
       onClick={(event) => expandImage(
-        { src, alt, caption: captionFrom(event.currentTarget) },
+        { src: authored, alt, caption: captionFrom(event.currentTarget) },
         event.currentTarget,
       )}
       aria-label={alt ? `Open image: ${alt}` : 'Open image'}
@@ -247,21 +253,7 @@ export default function Post() {
     target.focus()
   }, [expandedImage])
 
-  if (postLoad.status === 'loading') {
-    return (
-      <main className="blog-shell">
-        <WallpaperStage />
-        <Topbar />
-        <div key="loading" className="content-panel reading-sheet glass-panel">
-          <div className="loading-inline">
-            <div className="spinner" />
-            Loading&hellip;
-          </div>
-        </div>
-        <BackdropCredit />
-      </main>
-    )
-  }
+  if (postLoad.status === 'loading') return <RouteLoading />
 
   if (!postMeta || !PostContent) {
     return (
@@ -339,7 +331,7 @@ export default function Post() {
               aria-label={`Open image: ${heroImage.alt || 'Article illustration'}`}
             >
               <img
-                src={heroImage.src}
+                src={optimizedSrc(heroImage.src)}
                 {...imageMetadata[heroImage.src]}
                 fetchPriority="high"
                 alt={heroImage.alt}

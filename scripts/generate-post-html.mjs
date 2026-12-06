@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { escapeXml, loadPosts } from './lib/site.mjs'
@@ -25,16 +25,56 @@ function applyHead(template, metadata) {
     const json = serializeJsonLd(metadata.jsonLd)
     tags.push(`<script type="application/ld+json" id="ld-graph">${json}</script>`)
   }
+  for (const href of metadata.modulePreloads ?? []) {
+    tags.push(`<link rel="modulepreload" crossorigin href="${escapeXml(href)}" />`)
+  }
   return html.replace('</head>', () => `    ${tags.join('\n    ')}\n  </head>`)
+}
+
+// The chunks a page needs beyond the main script (its route, and for a post
+// its content), from Vite's manifest, so the browser fetches them alongside
+// the main script instead of after it has run (SPD-4).
+const manifestDir = resolve(distDir, '.vite')
+const manifest = JSON.parse(await readFile(resolve(manifestDir, 'manifest.json'), 'utf8'))
+function chunkFiles(source, seen) {
+  const chunk = manifest[source]
+  if (!chunk) throw new Error(`No chunk for ${source} in the Vite manifest`)
+  if (seen.has(chunk.file)) return seen
+  seen.add(chunk.file)
+  for (const imported of chunk.imports ?? []) chunkFiles(imported, seen)
+  return seen
+}
+
+// The main script and what it imports are already in the template.
+const entrySource = Object.keys(manifest).find((source) => manifest[source].isEntry)
+const inTemplate = chunkFiles(entrySource, new Set())
+
+const modulePreloads = (...sources) => {
+  const files = new Set()
+  for (const source of sources) chunkFiles(source, files)
+  return [...files].filter((file) => !inTemplate.has(file)).map((file) => `/${file}`)
+}
+
+// Pages with a chunk of their own (src/routes.ts).
+const routeSources = {
+  about: ['src/pages/About.tsx'],
+  projects: ['src/pages/Projects.tsx'],
 }
 
 const [template, posts] = await Promise.all([readFile(indexPath, 'utf8'), loadPosts()])
 const pages = [
   { path: 'index.html', metadata: getPageMetadata('home') },
   ...['about', 'projects', 'social-card'].map((kind) => ({
-    path: `${kind}/index.html`, metadata: getPageMetadata(kind),
+    path: `${kind}/index.html`,
+    metadata: { ...getPageMetadata(kind), modulePreloads: modulePreloads(...(routeSources[kind] ?? [])) },
   })),
-  ...posts.map((post) => ({ path: `${post.slug}/index.html`, metadata: getPageMetadata('post', { post }) })),
+  ...posts.map((post) => ({
+    path: `${post.slug}/index.html`,
+    metadata: {
+      ...getPageMetadata('post', { post }),
+      modulePreloads: modulePreloads('src/pages/Post.tsx', `src/content/${post.slug}.mdx`),
+    },
+  })),
   { path: '404.html', metadata: getPageMetadata('not-found') },
 ]
 await Promise.all(pages.map(async ({ path, metadata }) => {
@@ -42,3 +82,4 @@ await Promise.all(pages.map(async ({ path, metadata }) => {
   await mkdir(dirname(outputPath), { recursive: true })
   await writeFile(outputPath, applyHead(template, metadata), 'utf8')
 }))
+await rm(manifestDir, { recursive: true })

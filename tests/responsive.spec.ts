@@ -17,8 +17,9 @@ for (const width of [320, 390]) {
     test.use({ viewport: { width, height: 900 }, hasTouch: true, isMobile: true })
 
     test.beforeEach(async ({ context, page, baseURL }) => {
-      const allowed = new Set([new URL(baseURL!).origin, 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'])
-      await context.route((url) => !allowed.has(url.origin), (route) => route.abort())
+      // The fonts are self-hosted (SPD-4), so nothing off this origin is needed.
+      const localOrigin = new URL(baseURL!).origin
+      await context.route((url) => url.origin !== localOrigin, (route) => route.abort())
       await context.route('**/api/subscribe', (route) => route.abort())
       await page.addInitScript(() => localStorage.setItem('newsletter-popup-subscribed', 'true'))
     })

@@ -344,29 +344,34 @@ test('in forced colours the top bar keeps a Canvas plate and a CanvasText edge',
   }
 })
 
-test('a 390px phone at 3x loads the 1920px wallpaper, not the full-size one', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, colorScheme: 'dark' })
-  await context.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
-  const page = await context.newPage()
-  const requested: string[] = []
-  page.on('request', (request) => requested.push(new URL(request.url()).pathname))
-  await page.goto('/')
-  await expect(page.locator('.post-card')).toBeVisible()
-  await expect.poll(() => requested.includes('/images/site/wallpaper-1920.webp')).toBe(true)
-  await page.waitForTimeout(300)
-  expect(requested).not.toContain('/images/site/wallpaper.webp')
-
-  // Wider than 900px at 2x, the full-size photograph is still used.
-  const wide = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, colorScheme: 'dark' })
-  await wide.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
-  const widePage = await wide.newPage()
-  const wideRequests: string[] = []
-  widePage.on('request', (request) => wideRequests.push(new URL(request.url()).pathname))
-  await widePage.goto('/')
-  await expect.poll(() => wideRequests.includes('/images/site/wallpaper.webp')).toBe(true)
-  await context.close()
-  await wide.close()
-})
+// SPD-2: the backdrop is chosen by viewport width and pixel density, as AVIF
+// where the browser takes it, and the 3840px master is never downloaded.
+for (const [width, height, scale, expected] of [
+  [390, 844, 3, '/images/site/wallpaper-1080w.avif'],
+  [900, 1200, 2, '/images/site/wallpaper-1080w.avif'],
+  [1280, 800, 1, '/images/site/wallpaper-1440w.avif'],
+  [1440, 900, 1, '/images/site/wallpaper-1440w.avif'],
+  [1024, 768, 2, '/images/site/wallpaper-1920w.avif'],
+  [1920, 1080, 1, '/images/site/wallpaper-1920w.avif'],
+  [1280, 800, 2, '/images/site/wallpaper-2560w.avif'],
+  [1440, 900, 2, '/images/site/wallpaper-2560w.avif'],
+  [2560, 1440, 1, '/images/site/wallpaper-2560w.avif'],
+  [2560, 1440, 2, '/images/site/wallpaper-3840w.avif'],
+] as const) {
+  test(`a ${width}px viewport at ${scale}x loads ${expected} and no other backdrop`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width, height }, deviceScaleFactor: scale, colorScheme: 'dark' })
+    await context.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
+    const page = await context.newPage()
+    const requested: string[] = []
+    page.on('request', (request) => requested.push(new URL(request.url()).pathname))
+    await page.goto('/')
+    await expect(page.locator('.post-card')).toBeVisible()
+    await expect.poll(() => requested.includes(expected)).toBe(true)
+    await page.waitForTimeout(300)
+    expect(requested.filter((path) => path.startsWith('/images/site/'))).toEqual([expected])
+    await context.close()
+  })
+}
 
 test('scrollable code takes keyboard focus with a name; the active top-bar link is the current page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
