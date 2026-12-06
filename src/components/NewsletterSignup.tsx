@@ -81,8 +81,11 @@ export default function NewsletterSignup({
     }
   }
 
+  // The form is in the built page before its handler is. `dialog` makes a
+  // submit without the handler do nothing, where the default would load the
+  // page again with the address in its URL.
   const form = (
-    <form className="newsletter-signup__form" onSubmit={handleSubmit}>
+    <form className="newsletter-signup__form" method="dialog" onSubmit={handleSubmit}>
       <div className="newsletter-signup__field">
         <label htmlFor={emailId}>Email address</label>
         <div className="newsletter-signup__controls">

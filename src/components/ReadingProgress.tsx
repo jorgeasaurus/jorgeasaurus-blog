@@ -7,6 +7,8 @@ export default function useReadingProgress(
   contentRef: RefObject<HTMLElement | null>,
   minutes: number,
   active: boolean,
+  // The article measured: one can replace another without either ref changing.
+  article?: string,
 ) {
   useEffect(() => {
     if (!active) return
@@ -43,5 +45,5 @@ export default function useReadingProgress(
       window.removeEventListener('scroll', request)
       window.removeEventListener('resize', request)
     }
-  }, [active, barRef, contentRef, minutes, statusRef])
+  }, [active, article, barRef, contentRef, minutes, statusRef])
 }

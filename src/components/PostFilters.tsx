@@ -97,7 +97,11 @@ export default function PostFilters({ topic }: { topic?: Topic }) {
               data-tint={active ? '' : undefined}
               style={active ? pressedTint : undefined}
               aria-current={active ? 'page' : undefined}
-              onClick={() => { pressedRef.current = !active }}
+              onClick={(event) => {
+                // Only a click that opens the pill here: a modified one opens it elsewhere.
+                const here = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+                if (here) pressedRef.current = !active
+              }}
             >
               <span>{item.label}</span>
               <span className="category-pill__count">{item.count}</span>

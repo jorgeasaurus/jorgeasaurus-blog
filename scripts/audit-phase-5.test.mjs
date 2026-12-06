@@ -201,10 +201,10 @@ test('CRO-3: a post over 1,500 words also opens with a compact signup, after its
     const words = proseWords(read(`../src/content/${post.slug}.mdx`))
     assert.match(generated, new RegExp(`'${post.slug}': ${words},`, 'u'), `${post.slug}: generated word count`)
     const html = builtPage(`/${post.slug}`)
-    const compact = [...html.matchAll(/<div class="newsletter-signup newsletter-signup--compact"><p id="([^"]+)" class="newsletter-signup__note"><strong>Get new field notes\.<\/strong>([^<]*)<\/p><form class="newsletter-signup__form">/gu)]
+    const compact = [...html.matchAll(/<div class="newsletter-signup newsletter-signup--compact"><p id="([^"]+)" class="newsletter-signup__note"><strong>Get new field notes\.<\/strong>([^<]*)<\/p><form class="newsletter-signup__form" method="dialog">/gu)]
     const isLong = words > longPostWords
     assert.equal(compact.length, isLong ? 1 : 0, `${post.slug}: ${words} words`)
-    assert.equal(html.match(/<form class="newsletter-signup__form">/gu)?.length, isLong ? 2 : 1, `${post.slug}: signup forms`)
+    assert.equal(html.match(/<form class="newsletter-signup__form" method="dialog">/gu)?.length, isLong ? 2 : 1, `${post.slug}: signup forms`)
     if (!isLong) continue
     long.push(`${post.slug} (${words})`)
     const [[match, noteId, text]] = compact

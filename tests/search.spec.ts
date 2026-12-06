@@ -528,3 +528,59 @@ test('forced colors keeps an edge on every pill and marks the pressed one', asyn
   await pill(page, /^Career & AI\b/).click()
   await expect(page).toHaveURL(/\/topics\/career$/)
 })
+
+// SEO-1: the built page is on screen before the script runs, so a reader can
+// have scrolled by the time it hydrates. Opening a listing must not scroll.
+for (const path of ['/', '/topics/intune', '/topics']) {
+  test(`opening ${path} leaves the scroll where the browser put it`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const calls: unknown[][] = []
+      const scrollTo = window.scrollTo.bind(window) as (...args: unknown[]) => void
+      window.scrollTo = ((...args: unknown[]) => {
+        calls.push(args)
+        scrollTo(...args)
+      }) as typeof window.scrollTo
+      ;(window as unknown as { scrollCalls: unknown[][] }).scrollCalls = calls
+    })
+    await page.goto(path)
+    await expect.poll(() => page.evaluate(() =>
+      Object.keys(document.querySelector('#root main') ?? {}).some((key) => key.startsWith('__react')),
+    )).toBe(true)
+    await page.waitForTimeout(200)
+    expect(await page.evaluate(() => (window as unknown as { scrollCalls: unknown[][] }).scrollCalls)).toEqual([])
+  })
+}
+
+const hydrated = (page: import('@playwright/test').Page) => expect.poll(() => page.evaluate(() =>
+  Object.keys(document.querySelector('#root main') ?? {}).some((key) => key.startsWith('__react')),
+)).toBe(true)
+
+test('reloading a page reached inside the app keeps the scroll the browser restores', async ({ page }) => {
+  await page.goto('/about')
+  await hydrated(page)
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Topics' }).click()
+  await expect(page).toHaveURL(/\/topics$/)
+  // The page's own scroll to the top on arrival runs once it is drawn.
+  await expect(page.getByRole('heading', { level: 1, name: 'Topics' })).toBeVisible()
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  await page.evaluate(() => window.scrollTo(0, 400))
+  expect(await page.evaluate(() => window.scrollY)).toBe(400)
+  await page.reload()
+  await hydrated(page)
+  await page.waitForTimeout(200)
+  expect(await page.evaluate(() => window.scrollY)).toBe(400)
+})
+
+test('an article that has already loaded still opens at the top', async ({ page }) => {
+  await page.goto('/')
+  await hydrated(page)
+  const row = page.locator('.archive-row__link').nth(8)
+  await row.click()
+  await expect(page.locator('article h1')).toBeVisible()
+  await page.goBack()
+  await expect(row).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 900))
+  await row.click()
+  await expect(page.locator('article h1')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+})

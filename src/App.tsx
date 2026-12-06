@@ -7,12 +7,10 @@ import RouteLoading from './components/RouteLoading.tsx'
 import SocialCard from './pages/SocialCard.tsx'
 import Topics from './pages/Topics.tsx'
 import { About, Post, Projects } from './routes.ts'
-import { useAppOpened } from './hooks/useArrivalScroll.ts'
 
 // The pages, under whichever router renders them: the browser's (main.tsx)
 // or the build's, which writes each page's HTML (entry-server.tsx).
 function App() {
-  useAppOpened()
   return (
     <>
       <Suspense fallback={<RouteLoading />}>
