@@ -329,6 +329,13 @@ test('in forced colours the top bar keeps a Canvas plate and a CanvasText edge',
     // The home sheets sit on the canvas too, not on the photograph.
     const sheets = await page.locator('.post-sheet > *').evaluateAll((nodes) => [...new Set(nodes.map((node) => getComputedStyle(node).backgroundColor))])
     expect(sheets).toEqual([read.system.canvas])
+    for (const path of ['/about', '/projects', '/no-such-page', post]) {
+      await page.goto(path)
+      await expect(page.locator('main h1').first()).toBeVisible()
+      const sheet = page.locator('main .glass-panel:not(.topbar)').first()
+      await expect.poll(() => sheet.evaluate((element) => getComputedStyle(element).backgroundColor), { message: `${path} at ${width}` }).toBe(read.system.canvas)
+    }
+    await page.goto('/')
     if (width === 390) {
       await page.getByRole('button', { name: 'Menu' }).click()
       const menu = await page.locator('.topbar-menu').evaluate((element) => [getComputedStyle(element).borderTopWidth, getComputedStyle(element).borderTopStyle])
