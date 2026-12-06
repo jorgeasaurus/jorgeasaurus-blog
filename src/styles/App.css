@@ -2135,7 +2135,10 @@ html:has(.reading-status) {
       var(--reading-sheet);
   }
 
-  .wayfinder--dock {
+  /* The dock. The built page holds the narrow outline (a toggle and a
+     closed list) until the script knows the width (SEO-1), so it is drawn
+     as the dock here too, and nothing moves when the script takes over. */
+  .post-frame--with-wayfinder > .wayfinder {
     position: sticky;
     top: calc(var(--fixed-nav-offset) + var(--fixed-nav-block-size) + var(--s-4));
     max-height: calc(100svh - var(--fixed-nav-offset) - var(--fixed-nav-block-size) - var(--s-6));
@@ -2145,7 +2148,12 @@ html:has(.reading-status) {
     scrollbar-width: thin;
   }
 
-  .wayfinder--dock .wayfinder__list {
+  .post-frame--with-wayfinder > .wayfinder > .wayfinder__toggle {
+    display: none;
+  }
+
+  .post-frame--with-wayfinder > .wayfinder > .wayfinder__list {
+    display: grid;
     padding: 0 var(--s-4) 0 var(--s-4);
   }
 }

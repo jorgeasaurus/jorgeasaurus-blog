@@ -1,6 +1,6 @@
 import usePageMetadata from '../hooks/usePageMetadata'
+import { useScrollToTopOnArrival } from '../hooks/useArrivalScroll'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
-import { useEffect } from 'react'
 import Topbar from '../components/Topbar'
 import PostCard from '../components/PostCard'
 import PostArchive from '../components/PostArchive'
@@ -46,9 +46,7 @@ function Listing({ topic }: { topic?: Topic }) {
 
   usePageMetadata(topic ? 'topic' : 'home', { topic })
 
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [])
+  useScrollToTopOnArrival()
 
   return (
     <main className="blog-shell">

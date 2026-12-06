@@ -3,6 +3,8 @@ node_modules
 
 # Build
 dist
+dist-ssr
+dist-hydration
 *.tsbuildinfo
 
 # Environment

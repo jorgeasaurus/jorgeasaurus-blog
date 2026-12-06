@@ -326,7 +326,18 @@ test('backdrop credit follows navigation and page content in tab order', async (
   })
 
   try {
+    // Opened directly, the built page holds the article while its script is
+    // held (SEO-1); reached from a link, the loading sheet stands in for it.
     await page.goto('/ai-agents-changed-how-i-build-things', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.post-content')).toBeVisible()
+    await expect(page.locator('.loading-inline')).toHaveCount(0)
+    await expectCreditFollowsPage(page)
+    await page.goto('/')
+    await expect.poll(() => page.evaluate(() => {
+      const main = document.querySelector('#root > main')
+      return Boolean(main && Object.keys(main).some((key) => key.startsWith('__reactFiber$')))
+    })).toBe(true)
+    await page.locator('.archive-row__link[href="/ai-agents-changed-how-i-build-things"]').click()
     await expect(page.locator('.loading-inline')).toBeVisible()
     await expectCreditFollowsPage(page)
     releaseChunk()
