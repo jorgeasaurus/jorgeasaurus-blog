@@ -35,6 +35,8 @@ import useModalDialog from '../hooks/useModalDialog'
 import { ControlButton } from '../components/Controls'
 import { useOverflowsX } from '../lib/useOverflowsX'
 import PageShell from '../components/PageShell'
+import YouTubeLinks from '../components/YouTubeLinks'
+import { youtubeLinkFrom } from '../lib/youtube.mjs'
 
 type MdxImageProps = React.ComponentPropsWithoutRef<'img'>
 
@@ -52,6 +54,9 @@ interface LightboxDialogProps {
 }
 
 const ExpandImageContext = createContext<OpenExpandedImage | null>(null)
+
+// The post being read, for the links in its body.
+const PostSlugContext = createContext<string | null>(null)
 
 function captionFrom(trigger: HTMLElement) {
   const caption = trigger.closest('figure')?.querySelector('figcaption')?.textContent?.replace(/\s+/g, ' ').trim()
@@ -85,6 +90,12 @@ function ExpandablePostImage({ alt = '', src: authored, ...props }: MdxImageProp
   )
 }
 
+/* A YouTube link in a post says which post it was followed from (CRO-2). */
+function PostLink({ href, ...props }: React.ComponentPropsWithoutRef<'a'>) {
+  const slug = use(PostSlugContext)
+  return <a {...props} href={slug ? youtubeLinkFrom(slug, href) : href} />
+}
+
 /* A task-list item's text is the label of its (read-only) checkbox. */
 function ListItem({ children, ...props }: React.ComponentPropsWithoutRef<'li'>) {
   if (!props.className?.split(' ').includes('task-list-item')) return <li {...props}>{children}</li>
@@ -113,6 +124,7 @@ function ScrollableTable(props: React.ComponentPropsWithoutRef<'table'>) {
 }
 
 const mdxComponents: MdxComponents = {
+  a: PostLink,
   img: ExpandablePostImage,
   table: ScrollableTable,
   pre: CodeBlock,
@@ -254,7 +266,7 @@ export default function Post() {
   const hasArticleHero = images.length === 1 && heroImage
 
   return (
-    <PageShell>
+    <PageShell campaign={postMeta.slug}>
       <div
         key="progress"
         className="reading-progress"
@@ -287,7 +299,7 @@ export default function Post() {
           {postMeta.description && (
             <p className="hero-copy post__lede">{postMeta.description}</p>
           )}
-          <ArticleActions />
+          <ArticleActions watch={youtubeLinkFrom(postMeta.slug, postMeta.video)} />
         </header>
         {hasArticleHero && (
           <figure className="post-hero-figure">
@@ -316,10 +328,13 @@ export default function Post() {
         )}
         {isLongPost(postMeta.slug) && <NewsletterSignup surface="compact" />}
         <div className="post-content" ref={contentRef}>
-          <ExpandImageContext.Provider value={openExpandedImage}>
-            <PostContent components={mdxComponents} />
-          </ExpandImageContext.Provider>
+          <PostSlugContext.Provider value={postMeta.slug}>
+            <ExpandImageContext.Provider value={openExpandedImage}>
+              <PostContent components={mdxComponents} />
+            </ExpandImageContext.Provider>
+          </PostSlugContext.Provider>
         </div>
+        <YouTubeLinks slug={postMeta.slug} video={postMeta.video} />
         <ArticleActions showCopy={false} showBackToTop />
         <AuthorCard />
         {related.length > 0 && (

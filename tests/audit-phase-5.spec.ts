@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import posts from '../src/content/posts'
+import { youtubeChannel, youtubeLinkFrom } from '../src/lib/youtube.mjs'
 
 /*
   Audit baseline 2026-12-05, phase 5: CON-2 (a noindex post), A11Y-3
-  (skip link and landmarks) and CRO-3 (what the newsletter promises, and a
-  signup near the top of a long post). The checks on the sources and on the built HTML
+  (skip link and landmarks), CRO-3 (what the newsletter promises, and a
+  signup near the top of a long post) and CRO-2 (each post's YouTube links). The checks on the sources and on the built HTML
   of every page are in scripts/audit-phase-5.test.mjs, which runs in the
   build this suite starts from.
 */
@@ -151,3 +152,66 @@ for (const colorScheme of ['dark', 'light'] as const) {
     })
   }
 }
+
+const videoPost = posts.find((post) => post.slug === 'intune-assignments-dos-and-donts')!
+
+for (const colorScheme of ['dark', 'light'] as const) {
+  for (const width of [320, 1280]) {
+    test(`CRO-2: a post offers its walkthrough at the top, and its walkthrough and the channel at the end (${colorScheme}, ${width}px)`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.setViewportSize({ width, height: 800 })
+      const tagged = (href: string, slug = videoPost.slug) => youtubeLinkFrom(slug, href)
+      await page.goto(`/${videoPost.slug}`)
+      await hydrated(page)
+
+      const watch = page.locator('.post__header').getByRole('link', { name: 'Watch the walkthrough on YouTube' })
+      await expect(watch).toHaveText('Watch')
+      await expect(watch).toHaveAttribute('href', tagged(videoPost.video!))
+      await expect(watch).toHaveAttribute('target', '_blank')
+      await watch.scrollIntoViewIfNeeded()
+      await expect(watch).toBeInViewport({ ratio: 1 })
+      // Near the top: before the article's body.
+      expect((await watch.boundingBox())!.y).toBeLessThan((await page.locator('.post-content').boundingBox())!.y)
+
+      const end = page.locator('.youtube-links')
+      const links = end.getByRole('link')
+      await expect(links).toHaveText(['Watch the walkthrough', 'Subscribe on YouTube @jorgeasaurus'])
+      expect(await links.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href'))))
+        .toEqual([tagged(videoPost.video!), tagged(youtubeChannel)])
+      await end.scrollIntoViewIfNeeded()
+      for (const link of await links.all()) {
+        await expect(link).toBeInViewport({ ratio: 1 })
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(40)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+      // The walkthrough the post's own text links, and the footer's channel
+      // link, carry the same tags.
+      await expect(page.locator('.post-content').getByRole('link', { name: /Intune assignments: Do's and don'ts/ })).toHaveAttribute('href', tagged(videoPost.video!))
+      await expect(page.getByRole('contentinfo').getByRole('link', { name: 'YouTube' })).toHaveAttribute('href', tagged(youtubeChannel))
+    })
+  }
+}
+
+test('CRO-2: a post without a video ends with the channel alone; links stay tagged after an in-app visit; other pages keep the plain channel link', async ({ page }) => {
+  const plain = posts.find((post) => post.slug === 'find-registry-uninstall-keys-with-powershell')!
+  await page.goto(`/${plain.slug}`)
+  await hydrated(page)
+  await expect(page.locator('.post__header').getByRole('link', { name: /Watch/ })).toHaveCount(0)
+  await expect(page.locator('.youtube-links').getByRole('link')).toHaveText(['Subscribe on YouTube @jorgeasaurus'])
+  await expect(page.locator('.youtube-links').getByRole('link')).toHaveAttribute('href', youtubeLinkFrom(plain.slug, youtubeChannel))
+
+  // Reached from a link, the post is drawn by the browser, not the build.
+  await page.goto('/')
+  await hydrated(page)
+  await page.locator(`a[href="/${videoPost.slug}"]`).first().click()
+  await expect(page).toHaveURL(new RegExp(`/${videoPost.slug}$`))
+  await expect(page.locator('.post-content').getByRole('link', { name: /Intune assignments: Do's and don'ts/ }))
+    .toHaveAttribute('href', youtubeLinkFrom(videoPost.slug, videoPost.video!))
+  await expect(page.locator('.post__header').getByRole('link', { name: 'Watch the walkthrough on YouTube' }))
+    .toHaveAttribute('href', youtubeLinkFrom(videoPost.slug, videoPost.video!))
+
+  for (const path of ['/', '/about', '/topics/intune']) {
+    await page.goto(path)
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'YouTube' }), path).toHaveAttribute('href', youtubeChannel)
+  }
+})

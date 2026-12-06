@@ -1,4 +1,5 @@
 import {
+  type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
   type CSSProperties,
   type InputHTMLAttributes,
@@ -8,7 +9,7 @@ import {
 
 /*
   The reader's controls: native elements drawn as glass in App.css
-  (`.control`, `.email-field`). Each is 40px tall; App.css widens its
+  (`.control`, `.email-field`): buttons, links and the email field. Each is 40px tall; App.css widens its
   pointer target to 44px without touching its height.
 */
 
@@ -74,5 +75,26 @@ export function ControlInput({ value, onValueChange, className, ...props }: Inpu
     <div className={classes} data-size="lg" onMouseDown={focusField}>
       <input {...props} value={value} onChange={(event) => onValueChange(event.target.value)} />
     </div>
+  )
+}
+
+interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  href: string
+  icon?: ReactNode
+}
+
+/* A link drawn as a glass control, for a link that reads as an action. */
+export function ControlLink({ icon, className, children, ...props }: LinkProps) {
+  const classes = `control${className ? ` ${className}` : ''}`
+  return (
+    <a
+      {...props}
+      className={classes}
+      data-size="lg"
+      data-icon={icon == null ? undefined : children == null ? 'only' : ''}
+    >
+      {icon}
+      {children}
+    </a>
   )
 }

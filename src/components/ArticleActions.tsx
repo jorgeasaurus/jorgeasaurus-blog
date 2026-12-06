@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { IconCheck, IconLink, IconUp } from './Icons'
 import { copyText } from '../lib/copyText'
-import { ControlButton } from './Controls'
+import { ControlButton, ControlLink } from './Controls'
+import SocialIcon from './SocialIcon'
 
 interface ArticleActionsProps {
   showCopy?: boolean
   showBackToTop?: boolean
+  // The post's walkthrough on YouTube, already tagged (CRO-2).
+  watch?: string
 }
 
-export default function ArticleActions({ showCopy = true, showBackToTop = false }: ArticleActionsProps) {
+export default function ArticleActions({ showCopy = true, showBackToTop = false, watch }: ArticleActionsProps) {
   const [copied, setCopied] = useState(false)
   const timer = useRef(0)
 
@@ -31,6 +34,18 @@ export default function ArticleActions({ showCopy = true, showBackToTop = false 
 
   return (
     <div className="article-actions" role="group" aria-label="Article actions">
+      {watch && (
+        <ControlLink
+          className="article-action"
+          href={watch}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Watch the walkthrough on YouTube"
+          icon={<SocialIcon name="youtube" />}
+        >
+          <span>Watch</span>
+        </ControlLink>
+      )}
       {showCopy && (
         <ControlButton
           className="article-action"

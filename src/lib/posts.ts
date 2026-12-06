@@ -19,6 +19,9 @@ export interface PostMeta {
   // Optional. The post is still served and listed, but asks search engines
   // not to index it and stays out of the sitemap and the RSS feed (CON-2).
   noindex?: boolean
+  // Optional. The post's own walkthrough on YouTube, exactly as the post links
+  // it. The post then offers it at its top and at its end (CRO-2).
+  video?: string
   socialImage?: {
     src: string
     width: number

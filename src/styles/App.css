@@ -2297,6 +2297,32 @@ html:has(.reading-status) {
   margin-top: var(--s-1);
 }
 
+/* A link drawn as a control (ControlLink) reads as one, not as prose. */
+a.control {
+  text-decoration: none;
+}
+
+/* The post's YouTube links, after its body (CRO-2). */
+.youtube-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.youtube-links__link {
+  --control-foreground: var(--ink-1);
+  font-weight: 600;
+}
+
+/* On a phone the channel's name may take a second line: the control grows
+   to hold it. */
+.youtube-links__link.control {
+  height: auto;
+  min-height: 40px;
+  padding-block: 6px;
+  line-height: 1.3;
+}
+
 /* ── Article body ──
   Prose is 18px in a 640px column (about 70-78 characters a line); code,
   tables and images keep the text column's full width. Phones keep their

@@ -153,7 +153,11 @@ test('the footer carries the social links and the feed on every page', async ({ 
       for (const [name, href] of social) {
         const link = footer.getByRole('link', { name, exact: true })
         await expect(link).toBeVisible()
-        await expect(link).toHaveAttribute('href', href)
+        // On a post, the YouTube link says which post it was followed from (CRO-2).
+        const expected = path === post && name === 'YouTube'
+          ? `${href}?utm_source=jorgeasaur.us&utm_medium=blog&utm_campaign=${post.slice(1)}`
+          : href
+        await expect(link).toHaveAttribute('href', expected)
         await expect(link).toHaveAttribute('target', '_blank')
         await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
       }

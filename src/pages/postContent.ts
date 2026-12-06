@@ -3,6 +3,7 @@ import type { ArticleHeading } from '../lib/headings'
 import posts from '../content/posts'
 
 export interface MdxComponents {
+  a?: React.ComponentType<React.ComponentPropsWithoutRef<'a'>>
   img?: React.ComponentType<React.ComponentPropsWithoutRef<'img'>>
   table?: React.ComponentType<React.ComponentPropsWithoutRef<'table'>>
   pre?: React.ComponentType<React.ComponentPropsWithoutRef<'pre'>>

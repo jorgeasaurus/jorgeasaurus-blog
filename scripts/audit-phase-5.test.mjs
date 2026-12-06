@@ -1,8 +1,8 @@
 // Audit phase 5, over the sources and the pages the build wrote to dist/:
 // noindex posts (CON-2), title and description lengths (SEO-4), the
 // sitemap's dates and each page's link-preview card (SEO-5), each page's
-// landmarks (A11Y-3), and the newsletter signups (CRO-3). Runs at the end of
-// `npm run build`.
+// landmarks (A11Y-3), the newsletter signups (CRO-3), and each post's
+// YouTube links (CRO-2). Runs at the end of `npm run build`.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { descriptionLimit, getPageMetadata, lengthWarnings, postCardImage, siteCardImage, siteName, siteUrl, titleLimit } from '../src/lib/pageMetadata.mjs'
 import { longPostWords, proseWords } from '../src/lib/postLength.mjs'
+import { youtubeChannel, youtubeLinkFrom } from '../src/lib/youtube.mjs'
 import { loadPosts } from './lib/site.mjs'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -215,4 +216,59 @@ test('CRO-3: a post over 1,500 words also opens with a compact signup, after its
   }
   assert.ok(long.length > 0 && long.length < posts.length)
   t.diagnostic(`long posts: ${long.join(', ')}`)
+})
+
+const walkthrough = /Watch the walkthrough: \[[^\]]+\]\((https:\/\/[^)\s]+)\)/u
+
+test('CRO-2: a post has a video exactly when its text links its own walkthrough, and it is that URL verbatim', (t) => {
+  const withVideo = []
+  for (const post of posts) {
+    const linked = read(`../src/content/${post.slug}.mdx`).match(walkthrough)?.[1]
+    assert.equal(post.video, linked, post.slug)
+    if (post.video) withVideo.push(post.slug)
+  }
+  assert.ok(withVideo.length > 0)
+  t.diagnostic(`posts with a video: ${withVideo.join(', ')}`)
+})
+
+test('CRO-2: each post ends with its YouTube links, offers its walkthrough at the top, and tags every YouTube link with its slug', () => {
+  const youtubeHref = /<a\b[^>]*\bhref="(https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/[^"]*)"[^>]*>/gu
+  for (const post of posts) {
+    const html = builtPage(`/${post.slug}`)
+    const tags = [...html.matchAll(youtubeHref)]
+    assert.ok(tags.length >= 2, `${post.slug}: the channel at the end and in the footer`)
+    for (const [, href] of tags) {
+      const url = new URL(unescape(href))
+      assert.deepEqual(
+        ['utm_source', 'utm_medium', 'utm_campaign'].map((key) => url.searchParams.get(key)),
+        ['jorgeasaur.us', 'blog', post.slug],
+        `${post.slug}: ${href}`,
+      )
+    }
+
+    const body = html.indexOf('<div class="post-content">')
+    const endStart = html.indexOf('<div class="youtube-links">')
+    assert.ok(body > -1 && endStart > body, `${post.slug}: the links follow the body`)
+    const end = html.slice(endStart, html.indexOf('</div>', endStart))
+    const endLinks = [...end.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gu)]
+      .map(([tag, href, inner]) => {
+        assert.match(tag, /target="_blank" rel="noopener noreferrer"/u, `${post.slug}: ${tag}`)
+        return [unescape(href), inner.replace(/<svg[\s\S]*?<\/svg>/gu, '')]
+      })
+    const header = html.slice(html.indexOf('<header class="post__header">'), html.indexOf('</header>', html.indexOf('<header class="post__header">')))
+    const watch = [...header.matchAll(/(<a\b[^>]*aria-label="Watch the walkthrough on YouTube"[^>]*>).*?<span>Watch<\/span><\/a>/gu)]
+      .map(([, tag]) => {
+        assert.match(tag, /target="_blank" rel="noopener noreferrer"/u, `${post.slug}: ${tag}`)
+        return unescape(tag.match(/href="([^"]*)"/u)[1])
+      })
+    const channel = ['Subscribe on YouTube @jorgeasaurus', youtubeLinkFrom(post.slug, youtubeChannel)]
+    if (post.video) {
+      const video = youtubeLinkFrom(post.slug, post.video)
+      assert.deepEqual(endLinks.map(([href, text]) => [text, href]), [['Watch the walkthrough', video], channel], post.slug)
+      assert.deepEqual(watch, [video], `${post.slug}: Watch at the top`)
+    } else {
+      assert.deepEqual(endLinks.map(([href, text]) => [text, href]), [channel], post.slug)
+      assert.deepEqual(watch, [], `${post.slug}: no Watch without a video`)
+    }
+  }
 })
