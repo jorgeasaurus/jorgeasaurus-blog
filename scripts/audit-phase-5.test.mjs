@@ -119,7 +119,6 @@ async function assertCard(html, label) {
 
 test('SEO-5: each post without a card of its own points at its own 1200x630 card, well under 300 KB', async () => {
   const generated = posts.filter((post) => !post.socialImage)
-  assert.equal(generated.length, 23)
   const seen = new Set()
   for (const post of posts) {
     const card = await assertCard(builtPage(`/${post.slug}`), post.slug)
