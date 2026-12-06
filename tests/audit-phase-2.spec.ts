@@ -274,3 +274,18 @@ test('security headers: another origin cannot frame the site; the site can frame
   expect(await framed(origin)).toBe(1)
   expect(await framed(other)).toBe(0)
 })
+
+test('SPD-4: a route chunk that fails once reloads the page and the article renders; a second failure shows not found', async ({ page }) => {
+  const slug = 'powershell-try-catch-misses-errors'
+  let failures = 1
+  await page.route(/\/assets\/Post-[\w-]+\.js$/, (route) => (failures-- > 0 ? route.abort() : route.continue()))
+  await page.goto('/')
+  await page.locator(`a[href="/${slug}"]`).first().click()
+  await expect(page.locator('.post-content')).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/${slug}$`))
+
+  // The same path failing again in this tab does not reload in a loop.
+  failures = Infinity
+  await page.goto(`/${slug}`)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/not found|404/i)
+})

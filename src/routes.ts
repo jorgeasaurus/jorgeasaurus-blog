@@ -10,12 +10,25 @@ import NotFound from './pages/NotFound.tsx'
   the router navigates inside a transition, so the page being left stays on
   screen, and on a first load main.tsx waits for the chunk before it renders
   anything (the built HTML module-preloads it beside the main script). A chunk
-  that cannot be fetched shows the not-found page, as a post whose content
-  fails to load already does.
+  that cannot be fetched reloads the page once, then shows the not-found page.
 */
 export interface LazyRoute {
   (): React.ReactElement
   preload: () => Promise<void>
+}
+
+const reloadKey = 'chunk-reload'
+
+function reloadOnce(): boolean {
+  try {
+    const path = window.location.pathname
+    if (sessionStorage.getItem(reloadKey) === path) return false
+    sessionStorage.setItem(reloadKey, path)
+  } catch {
+    return false
+  }
+  window.location.reload()
+  return true
 }
 
 function lazyRoute(load: () => Promise<{ default: ComponentType }>): LazyRoute {
@@ -23,7 +36,13 @@ function lazyRoute(load: () => Promise<{ default: ComponentType }>): LazyRoute {
   let pending: Promise<void> | undefined
   const preload = () => (pending ??= load().then(
     (module) => { page = module.default },
-    () => { page = NotFound },
+    () => {
+      // A chunk that will not load is most often one a newer deploy replaced
+      // while this tab stayed open. One full reload fetches the current HTML
+      // and its chunks; a second failure for the same path is a real one.
+      if (reloadOnce()) return new Promise<void>(() => {})
+      page = NotFound
+    },
   ))
   function Route() {
     if (!page) use(preload())
