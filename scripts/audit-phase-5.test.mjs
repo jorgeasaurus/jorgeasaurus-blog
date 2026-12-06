@@ -1,7 +1,8 @@
 // Audit phase 5, over the sources and the pages the build wrote to dist/:
 // noindex posts (CON-2), title and description lengths (SEO-4), the
-// sitemap's dates and each page's link-preview card (SEO-5), and each page's
-// landmarks (A11Y-3). Runs at the end of `npm run build`.
+// sitemap's dates and each page's link-preview card (SEO-5), each page's
+// landmarks (A11Y-3), and the newsletter signups (CRO-3). Runs at the end of
+// `npm run build`.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -10,6 +11,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { descriptionLimit, getPageMetadata, lengthWarnings, postCardImage, siteCardImage, siteName, siteUrl, titleLimit } from '../src/lib/pageMetadata.mjs'
+import { longPostWords, proseWords } from '../src/lib/postLength.mjs'
 import { loadPosts } from './lib/site.mjs'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -177,4 +179,40 @@ test('A11Y-3: each page opens with a skip link to <main id="main">; the header a
     assert.ok(labels.length > 0 && labels.every(Boolean), `${file}: every <nav> is named`)
     assert.equal(new Set(labels).size, labels.length, `${file}: nav names ${labels.join(', ')}`)
   }
+})
+
+const expectations = 'No spam. Just new posts when they ship.'
+
+test('CRO-3: every signup says what a subscriber gets, under "Get new field notes", and the email field reads it', () => {
+  for (const path of ['/', ...posts.map((post) => `/${post.slug}`)]) {
+    const html = builtPage(path)
+    const notes = [...html.matchAll(/<h2 id="[^"]+-heading">Get new field notes<\/h2><p id="([^"]+)" class="newsletter-signup__note">([^<]*)<\/p>/gu)]
+    assert.deepEqual(notes.map(([, , text]) => text), [expectations], `${path}: the line under the heading`)
+    const [[, noteId]] = notes
+    assert.match(html, new RegExp(`aria-describedby="${noteId} `, 'u'), `${path}: the email field is described by the line`)
+  }
+})
+
+test('CRO-3: a post over 1,500 words also opens with a compact signup, after its header; a shorter one does not', (t) => {
+  const generated = read('../src/generated/readingMinutes.ts').split('proseWordsBySlug')[1]
+  const long = []
+  for (const post of posts) {
+    const words = proseWords(read(`../src/content/${post.slug}.mdx`))
+    assert.match(generated, new RegExp(`'${post.slug}': ${words},`, 'u'), `${post.slug}: generated word count`)
+    const html = builtPage(`/${post.slug}`)
+    const compact = [...html.matchAll(/<div class="newsletter-signup newsletter-signup--compact"><p id="([^"]+)" class="newsletter-signup__note"><strong>Get new field notes\.<\/strong>([^<]*)<\/p><form class="newsletter-signup__form">/gu)]
+    const isLong = words > longPostWords
+    assert.equal(compact.length, isLong ? 1 : 0, `${post.slug}: ${words} words`)
+    assert.equal(html.match(/<form class="newsletter-signup__form">/gu)?.length, isLong ? 2 : 1, `${post.slug}: signup forms`)
+    if (!isLong) continue
+    long.push(`${post.slug} (${words})`)
+    const [[match, noteId, text]] = compact
+    assert.equal(text, ` ${expectations}`, post.slug)
+    assert.match(html, new RegExp(`aria-describedby="${noteId} `, 'u'), `${post.slug}: the compact field is described by its line`)
+    const at = html.indexOf(match)
+    assert.ok(html.indexOf('<header class="post__header">') < at, `${post.slug}: after the post's header`)
+    assert.ok(at < html.indexOf('<div class="post-content">'), `${post.slug}: before the post's body`)
+  }
+  assert.ok(long.length > 0 && long.length < posts.length)
+  t.diagnostic(`long posts: ${long.join(', ')}`)
 })

@@ -1,8 +1,14 @@
-import { readingMinutesBySlug } from '../generated/readingMinutes'
+import { proseWordsBySlug, readingMinutesBySlug } from '../generated/readingMinutes'
+import { longPostWords } from './postLength.mjs'
 
 export function readingMinutes(slug: string) {
   const minutes = readingMinutesBySlug[slug]
   return typeof minutes === 'number' && minutes > 0 ? minutes : 0
+}
+
+/** Whether a post is long enough to offer the newsletter at its top as well as its end (CRO-3). */
+export function isLongPost(slug: string) {
+  return (proseWordsBySlug[slug] ?? 0) > longPostWords
 }
 
 export function readingStatus(minutes: number, progress: number) {

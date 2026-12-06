@@ -81,7 +81,9 @@ test('homepage leads with the name and the latest note', async ({ page }) => {
   const signup = page.locator('.newsletter-signup')
   await expect(signup.getByRole('heading', { name: 'Get new field notes' })).toBeVisible()
   await expect(signup.getByText('Email list')).toHaveCount(0)
-  await expect(signup.getByText(/No spam/)).toHaveCount(0)
+  // One line under the heading says what a subscriber gets (CRO-3); it used
+  // to be held out of the form.
+  await expect(signup.getByText(/No spam/)).toHaveText('No spam. Just new posts when they ship.')
   await page.goto('/this-post-does-not-exist')
   await expect(page.getByRole('heading', { name: 'Post Not Found' })).toBeVisible()
   await page.getByRole('link', { name: 'Back to home' }).click()

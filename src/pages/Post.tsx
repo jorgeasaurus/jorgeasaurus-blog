@@ -24,7 +24,7 @@ import { postModified } from '../lib/postModified'
 import { categoryLabel, listingPath } from '../lib/postSearch.mjs'
 import { collectHeadings, resolveInPageLinks, scrollHeadingIntoView, type ArticleHeading } from '../lib/headings'
 import { resolveAnchor } from '../lib/anchors.mjs'
-import { readingMinutes, readingStatus } from '../lib/readingTime'
+import { isLongPost, readingMinutes, readingStatus } from '../lib/readingTime'
 import { relatedFieldNotes } from '../lib/relatedPosts'
 import postImages from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
@@ -314,6 +314,7 @@ export default function Post() {
             {heroImage.caption && <figcaption>{heroImage.caption}</figcaption>}
           </figure>
         )}
+        {isLongPost(postMeta.slug) && <NewsletterSignup surface="compact" />}
         <div className="post-content" ref={contentRef}>
           <ExpandImageContext.Provider value={openExpandedImage}>
             <PostContent components={mdxComponents} />
