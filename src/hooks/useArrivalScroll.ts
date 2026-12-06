@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 
 /*
@@ -35,7 +35,9 @@ export function useScrollToTopOnArrival() {
 export function useScrollToTopOnLink() {
   const { key, hash } = useLocation()
   const followed = useNavigationType() !== 'POP'
-  useEffect(() => {
+  // Before the browser draws it: the article would otherwise show for a
+  // frame at the last page's scroll.
+  useLayoutEffect(() => {
     if (followed && !hash) window.scrollTo(0, 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
