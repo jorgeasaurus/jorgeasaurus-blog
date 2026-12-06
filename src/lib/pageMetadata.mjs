@@ -12,6 +12,9 @@ export const siteDescription =
 export const siteTagline = 'PowerShell, Intune and Microsoft Graph field notes'
 export const homeTitle = `${siteName}: PowerShell, Intune and Microsoft Graph notes`
 export const personId = `${siteUrl}/#person`
+// About as much of a title and a description as a search result shows (SEO-4).
+export const titleLimit = 60
+export const descriptionLimit = 160
 
 const defaultImage = {
   src: '/images/social-card.png',
@@ -160,6 +163,13 @@ function articleGraph(post, url, imageUrl, tags, modified, trail) {
   }
 }
 
+// A page's <title>: its own title and the site's name, or its own title
+// alone where both do not fit in titleLimit (SEO-4).
+function documentTitle(title) {
+  const withSiteName = `${title} | ${siteName}`
+  return withSiteName.length <= titleLimit ? withSiteName : title
+}
+
 // `modified` is the day a post last changed (resolvePostModified in
 // postDates.mjs); without it a post's own `updated` or publication date stands.
 // `topic` is a hub from buildTopics in topics.mjs (SEO-3).
@@ -212,11 +222,23 @@ export function getPageMetadata(kind, { post, topic, modified } = {}) {
     : siteGraph(kind, page, url, trail)
 
   return {
-    title: kind === 'home' ? page.title : `${page.title} | ${siteName}`,
+    title: kind === 'home' ? page.title : documentTitle(page.title),
     canonical: isUtility ? null : url,
     meta,
     jsonLd,
   }
+}
+
+// The page's title and description where they run past titleLimit and
+// descriptionLimit, one line each (SEO-4). The build prints them and goes on.
+export function lengthWarnings(path, { title, meta }) {
+  const description = meta.find((entry) => entry.name === 'description')?.content ?? ''
+  return [
+    ...(title.length > titleLimit ? [`${path}: title is ${title.length} characters (limit ${titleLimit}): ${title}`] : []),
+    ...(description.length > descriptionLimit
+      ? [`${path}: description is ${description.length} characters (limit ${descriptionLimit}): ${description}`]
+      : []),
+  ]
 }
 
 // Preserve JSON values while keeping serialized script elements safe in HTML.

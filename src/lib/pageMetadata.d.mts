@@ -8,6 +8,8 @@ export const siteDescription: string
 export const siteTagline: string
 export const homeTitle: string
 export const personId: string
+export const titleLimit: number
+export const descriptionLimit: number
 export type PageKind = 'home' | 'about' | 'projects' | 'topics' | 'social-card' | 'not-found' | 'post' | 'topic'
 export interface PageMetadataOptions {
   post?: PostMeta
@@ -21,4 +23,5 @@ export interface PageMetadata {
   jsonLd: Record<string, unknown> | null
 }
 export function getPageMetadata(kind: PageKind, options?: PageMetadataOptions): PageMetadata
+export function lengthWarnings(path: string, metadata: Pick<PageMetadata, 'title' | 'meta'>): string[]
 export function serializeJsonLd(value: Record<string, unknown>): string

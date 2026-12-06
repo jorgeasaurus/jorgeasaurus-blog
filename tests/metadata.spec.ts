@@ -35,7 +35,9 @@ async function meta(page: Page, selector: string, value: string) {
 
 async function postHead(page: Page, post: typeof firstPost) {
   await expect(page.getByRole('heading', { level: 1, name: post.title, exact: true })).toBeVisible()
-  await expect(page).toHaveTitle(`${post.title} | Jorgeasaurus`)
+  // SEO-4: the site name only where both fit in 60 characters.
+  const withSiteName = `${post.title} | Jorgeasaurus`
+  await expect(page).toHaveTitle(withSiteName.length <= 60 ? withSiteName : post.title)
   await meta(page, 'name="description"', post.description || '')
   await meta(page, 'name="robots"', 'index,follow')
   await meta(page, 'property="og:type"', 'article')
