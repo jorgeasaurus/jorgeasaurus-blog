@@ -559,8 +559,11 @@ test('reloading a page reached inside the app keeps the scroll the browser resto
   await hydrated(page)
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Topics' }).click()
   await expect(page).toHaveURL(/\/topics$/)
+  // The page's own scroll to the top on arrival runs once it is drawn.
+  await expect(page.getByRole('heading', { level: 1, name: 'Topics' })).toBeVisible()
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   await page.evaluate(() => window.scrollTo(0, 400))
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400)
+  expect(await page.evaluate(() => window.scrollY)).toBe(400)
   await page.reload()
   await hydrated(page)
   await page.waitForTimeout(200)

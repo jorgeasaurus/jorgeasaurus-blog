@@ -84,7 +84,10 @@ export default function NewsletterSignup({
       <div className="newsletter-signup__content">
         <h2 id={`${emailId}-heading`}>Get new field notes</h2>
       </div>
-      <form className="newsletter-signup__form" onSubmit={handleSubmit}>
+      {/* The form is in the built page before its handler is. `dialog` makes a
+          submit without the handler do nothing, where the default would load
+          the page again with the address in its URL. */}
+      <form className="newsletter-signup__form" method="dialog" onSubmit={handleSubmit}>
         <div className="newsletter-signup__field">
           <label htmlFor={emailId}>Email address</label>
           <div className="newsletter-signup__controls">

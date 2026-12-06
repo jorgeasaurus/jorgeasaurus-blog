@@ -117,3 +117,16 @@ test('a continued list is numbered from its start without script', async ({ brow
   expect(lists).toEqual([['6', 'post-step 5']])
   await context.close()
 })
+
+// The signup form is in the built page before its handler: submitting it
+// then must not put the address in the URL.
+test('the signup form submitted without script leaves the address out of the URL', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto('http://127.0.0.1:4173/')
+  await page.getByLabel('Email address').fill('reader@example.com')
+  await page.getByRole('button', { name: 'Notify me' }).click()
+  await page.waitForTimeout(300)
+  expect(page.url()).toBe('http://127.0.0.1:4173/')
+  await context.close()
+})
