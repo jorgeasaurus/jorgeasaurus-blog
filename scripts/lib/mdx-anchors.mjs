@@ -1,55 +1,57 @@
-// Reads a post's MDX source for the headings it has and the in-page links it
-// makes, without counting anything inside code.
+// Reads a post's headings and in-page links from the same tree MDX renders,
+// so code, escapes, reference links and every heading form are handled by the
+// parser rather than by patterns.
+import { compile } from '@mdx-js/mdx'
+import remarkFrontmatter from 'remark-frontmatter'
+import remarkGfm from 'remark-gfm'
 import { headingIds, resolveAnchor } from '../../src/lib/anchors.mjs'
 
-function withoutCode(source) {
-  return source
-    .replace(/^---[\s\S]*?\n---/, '')
-    .replace(/^ {0,3}(```+|~~~+)[\s\S]*?^ {0,3}\1[^\n]*$/gm, '')
-    .replace(/(`+)(?!`)[\s\S]*?[^`]\1(?!`)/g, '')
+function textOf(node) {
+  if (node.type === 'text') return node.value
+  return (node.children ?? []).map(textOf).join('')
 }
 
-function headingText(source) {
-  return source
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, '')
-    .replace(/[`*_]/g, '')
-    .replace(/\s+#+\s*$/, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+function nameOf(node) {
+  if (node.type === 'element') return node.tagName
+  if (node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement') return node.name
+  return null
 }
 
-export function sourceHeadings(source) {
-  // Inline code stays in a heading's text, so only fences are dropped here.
-  const body = source
-    .replace(/^---[\s\S]*?\n---/, '')
-    .replace(/^ {0,3}(```+|~~~+)[\s\S]*?^ {0,3}\1[^\n]*$/gm, '')
-  return [...body.matchAll(/^#{2,3}\s+(.+)$/gm)].map((match) => headingText(match[1]))
+function hrefOf(node) {
+  if (node.type === 'element') return node.properties?.href
+  const attribute = node.attributes?.find((item) => item.type === 'mdxJsxAttribute' && item.name === 'href')
+  return typeof attribute?.value === 'string' ? attribute.value : undefined
 }
 
-/* Every `#fragment` a post links to: inline links (with or without a title),
-   reference definitions and raw `href` attributes. */
-export function sourceInPageLinks(source) {
-  const body = withoutCode(source)
-  const patterns = [
-    /\]\(\s*<?#([^)\s>]*)>?(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g,
-    /^ {0,3}\[[^\]]+\]:\s*<?#([^\s>]*)>?/gm,
-    /href=\{?["']#([^"']*)["']\}?/g,
-  ]
-  const fragments = []
-  for (const pattern of patterns) {
-    for (const match of body.matchAll(pattern)) {
+function walk(node, visit) {
+  visit(node)
+  for (const child of node.children ?? []) walk(child, visit)
+}
+
+/* The h2 and h3 texts and the `#fragment` links of a post, in document order. */
+export async function readAnchors(source) {
+  const headings = []
+  const links = []
+  const collect = () => (tree) => {
+    walk(tree, (node) => {
+      const name = nameOf(node)
+      if (name === 'h2' || name === 'h3') headings.push(textOf(node).replace(/\s+/g, ' ').trim() || 'Section')
+      if (name !== 'a') return
+      const href = hrefOf(node)
+      if (typeof href !== 'string' || !href.startsWith('#')) return
       try {
-        fragments.push(decodeURIComponent(match[1]))
+        links.push(decodeURIComponent(href.slice(1)))
       } catch {
-        fragments.push(match[1])
+        links.push(href.slice(1))
       }
-    }
+    })
   }
-  return fragments
+  await compile(source, { remarkPlugins: [remarkFrontmatter, remarkGfm], rehypePlugins: [collect] })
+  return { headings, links }
 }
 
-export function danglingAnchors(source) {
-  const ids = headingIds(sourceHeadings(source))
-  return sourceInPageLinks(source).filter((fragment) => !fragment || !resolveAnchor(fragment, ids))
+export async function danglingAnchors(source) {
+  const { headings, links } = await readAnchors(source)
+  const ids = headingIds(headings)
+  return links.filter((fragment) => !fragment || !resolveAnchor(fragment, ids))
 }

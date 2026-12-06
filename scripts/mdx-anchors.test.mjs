@@ -1,28 +1,44 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { danglingAnchors, sourceHeadings, sourceInPageLinks } from './lib/mdx-anchors.mjs'
+import { danglingAnchors, readAnchors } from './lib/mdx-anchors.mjs'
 
 const post = (body) => `---\ntitle: T\n---\n\n## Setup\n\n### Run \`Get-Thing\` 5.1\n\n${body}\n`
 
-test('links inside inline code and fences are not links', () => {
+test('links inside inline code and fences are not links', async () => {
   const source = post('Write `[Missing](#missing)` or ``[Also](#also-missing)``.\n\n```md\n[Fenced](#fenced)\n## Not a heading\n```\n\n~~~\n<a href="#tilde">x</a>\n~~~')
-  assert.deepEqual(sourceInPageLinks(source), [])
-  assert.deepEqual(danglingAnchors(source), [])
-  assert.deepEqual(sourceHeadings(source), ['Setup', 'Run Get-Thing 5.1'])
+  const { headings, links } = await readAnchors(source)
+  assert.deepEqual(links, [])
+  assert.deepEqual(headings, ['Setup', 'Run Get-Thing 5.1'])
 })
 
-test('titled, angle-bracket, reference-style and raw links are all checked', () => {
+test('titled, angle-bracket, reference-style and raw links are all checked', async () => {
   const source = post('[A](#missing-a "Title") [B](<#missing-b>) [C][ref] <a href="#missing-d">D</a> [E](#missing-e \'t\')\n\n[ref]: #missing-c "Title"')
-  assert.deepEqual(danglingAnchors(source).sort(), ['missing-a', 'missing-b', 'missing-c', 'missing-d', 'missing-e'])
+  assert.deepEqual((await danglingAnchors(source)).sort(), ['missing-a', 'missing-b', 'missing-c', 'missing-d', 'missing-e'])
 })
 
-test('links that name a heading pass, in either slug style', () => {
+test('links that name a heading pass, in either slug style', async () => {
   const source = post('[A](#setup "Title") [B][ref] [C](#run-get-thing-51) <a href="#run-get-thing-5-1">D</a>\n\n[ref]: #setup')
-  assert.equal(sourceInPageLinks(source).length, 4)
-  assert.deepEqual(danglingAnchors(source), [])
+  assert.equal((await readAnchors(source)).links.length, 4)
+  assert.deepEqual(await danglingAnchors(source), [])
 })
 
-test('an empty fragment and an external link with a fragment', () => {
-  assert.deepEqual(danglingAnchors(post('[top](#)')), [''])
-  assert.deepEqual(sourceInPageLinks(post('[x](https://example.com/#frag) [y](/other#frag)')), [])
+test('a link between escaped backticks is still a link', async () => {
+  assert.deepEqual(await danglingAnchors(post('\\`[Missing](#missing)\\`')), ['missing'])
+})
+
+test('code in a heading keeps its text, angle brackets included', async () => {
+  const source = '## Use `List<T>`\n\n[ok](#use-list-t) [bad](#use-list)\n'
+  assert.deepEqual((await readAnchors(source)).headings, ['Use List<T>'])
+  assert.deepEqual(await danglingAnchors(source), ['use-list'])
+})
+
+test('indented, setext and JSX headings are headings', async () => {
+  const source = '  ## Setup\n\nRun it\n------\n\n<h3>Tear down</h3>\n\n[a](#setup) [b](#run-it) [c](#tear-down)\n'
+  assert.deepEqual((await readAnchors(source)).headings, ['Setup', 'Run it', 'Tear down'])
+  assert.deepEqual(await danglingAnchors(source), [])
+})
+
+test('an empty fragment dangles; links to other pages are not in-page links', async () => {
+  assert.deepEqual(await danglingAnchors(post('[top](#)')), [''])
+  assert.deepEqual((await readAnchors(post('[x](https://example.com/#frag) [y](/other#frag)'))).links, [])
 })
