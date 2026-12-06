@@ -382,8 +382,8 @@ test('scrollable code takes keyboard focus with a name; the active top-bar link 
   expect(scrollable.length).toBeGreaterThan(0)
   for (const block of scrollable) {
     expect(block.tabIndex).toBe('0')
-    expect(block.role).toBe('group')
-    expect(block.label).toMatch(/code, scrollable$/)
+    expect(block.role).toBe('region')
+    expect(block.label).toMatch(/ode sample$/)
   }
   for (const block of blocks.filter((item) => !item.scrollable)) expect(block.tabIndex).toBeNull()
 

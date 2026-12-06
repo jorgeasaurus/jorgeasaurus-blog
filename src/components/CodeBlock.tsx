@@ -76,8 +76,8 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
       <pre
         ref={preRef}
         tabIndex={scrollable ? 0 : undefined}
-        role={scrollable ? 'group' : undefined}
-        aria-label={scrollable ? `${language} code, scrollable` : undefined}
+        role={scrollable ? 'region' : undefined}
+        aria-label={scrollable ? (language === 'Code' ? 'Code sample' : `${language} code sample`) : undefined}
       >
         {children}
       </pre>

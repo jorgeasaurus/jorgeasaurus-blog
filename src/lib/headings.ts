@@ -1,19 +1,9 @@
+import { headingIds, resolveAnchor } from './anchors.mjs'
+
 export interface ArticleHeading {
   id: string
   text: string
   level: 2 | 3
-}
-
-export function slugifyHeading(value: string) {
-  const slug = value
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/['’]/g, '')
-    .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-  return slug || 'section'
 }
 
 export function scrollHeadingIntoView(target: HTMLElement, behavior: ScrollBehavior = 'auto') {
@@ -23,17 +13,12 @@ export function scrollHeadingIntoView(target: HTMLElement, behavior: ScrollBehav
 }
 
 export function collectHeadings(root: ParentNode): ArticleHeading[] {
-  const used = new Set<string>()
-  return [...root.querySelectorAll<HTMLHeadingElement>('h2, h3')].map((heading) => {
-    const text = heading.textContent?.replace(/\s+/g, ' ').trim() || 'Section'
-    const base = slugifyHeading(text)
-    let id = heading.id && !used.has(heading.id) ? heading.id : base
-    let suffix = 2
-    while (used.has(id)) {
-      id = `${base}-${suffix}`
-      suffix += 1
-    }
-    used.add(id)
+  const headings = [...root.querySelectorAll<HTMLHeadingElement>('h2, h3')]
+  const texts = headings.map((heading) => heading.textContent?.replace(/\s+/g, ' ').trim() || 'Section')
+  const ids = headingIds(headings.map((heading, index) => ({ text: texts[index], id: heading.id || undefined })))
+  return headings.map((heading, index) => {
+    const text = texts[index]
+    const id = ids[index]
     heading.id = id
     heading.tabIndex = -1
     return {
@@ -42,4 +27,21 @@ export function collectHeadings(root: ParentNode): ArticleHeading[] {
       level: heading.tagName === 'H3' ? 3 : 2,
     }
   })
+}
+
+/*
+  Points each in-page link at the heading it names. A link written in another
+  slug style (`#powershell-51` for `powershell-5-1`) gets the heading's real id.
+*/
+export function resolveInPageLinks(root: ParentNode, ids: string[]) {
+  for (const link of root.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+    let fragment: string
+    try {
+      fragment = decodeURIComponent(link.getAttribute('href')!.slice(1))
+    } catch {
+      continue
+    }
+    const id = resolveAnchor(fragment, ids)
+    if (id && id !== fragment) link.setAttribute('href', `#${id}`)
+  }
 }

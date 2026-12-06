@@ -91,7 +91,7 @@ const postImages: Record<string, PostImageSet> = {
   'syncing-abm-and-vpp-tokens-with-intune-a-powershell-script-for-the-lazy-admin': [
     {
       src: '/images/posts/syncing-abm-and-vpp-tokens-with-intune-a-powershell-script-for-the-lazy-admin/iphone.jpg',
-      alt: '',
+      alt: 'An iPhone lying on a wooden table, showing its home screen',
     },
   ],
   'automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup': [

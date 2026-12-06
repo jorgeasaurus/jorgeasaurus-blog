@@ -22,7 +22,8 @@ import { IconClose } from '../components/Icons'
 import useReadingProgress from '../components/ReadingProgress'
 import { formatDate, sortPostsByDate } from '../lib/posts'
 import { categoryLabel, listingPath } from '../lib/postSearch.mjs'
-import { collectHeadings, scrollHeadingIntoView, type ArticleHeading } from '../lib/headings'
+import { collectHeadings, resolveInPageLinks, scrollHeadingIntoView, type ArticleHeading } from '../lib/headings'
+import { resolveAnchor } from '../lib/anchors.mjs'
 import { readingMinutes, readingStatus } from '../lib/readingTime'
 import { relatedFieldNotes } from '../lib/relatedPosts'
 import postImages from '../content/postImages'
@@ -38,6 +39,7 @@ interface MdxComponents {
   img?: React.ComponentType<MdxImageProps>
   table?: React.ComponentType<React.ComponentPropsWithoutRef<'table'>>
   pre?: React.ComponentType<React.ComponentPropsWithoutRef<'pre'>>
+  li?: React.ComponentType<React.ComponentPropsWithoutRef<'li'>>
 }
 
 interface MdxContentProps {
@@ -91,6 +93,16 @@ function ExpandablePostImage({ alt = '', src, ...props }: MdxImageProps) {
   )
 }
 
+/* A task-list item's text is the label of its (read-only) checkbox. */
+function ListItem({ children, ...props }: React.ComponentPropsWithoutRef<'li'>) {
+  if (!props.className?.split(' ').includes('task-list-item')) return <li {...props}>{children}</li>
+  return (
+    <li {...props}>
+      <label className="task-list-label">{children}</label>
+    </li>
+  )
+}
+
 /* A table wider than the column scrolls sideways; only then is it a tab stop. */
 function ScrollableTable(props: React.ComponentPropsWithoutRef<'table'>) {
   const ref = useRef<HTMLDivElement>(null)
@@ -112,6 +124,7 @@ const mdxComponents: MdxComponents = {
   img: ExpandablePostImage,
   table: ScrollableTable,
   pre: CodeBlock,
+  li: ListItem,
 }
 
 function LightboxDialog({ image, onClose }: LightboxDialogProps) {
@@ -196,6 +209,8 @@ export default function Post() {
       return
     }
     const next = collectHeadings(root)
+    const ids = next.map((heading) => heading.id)
+    resolveInPageLinks(root, ids)
     for (const list of root.querySelectorAll<HTMLOListElement>(':scope > ol')) {
       const raw = list.getAttribute('start')
       const start = raw === null ? 1 : Number(raw)
@@ -203,19 +218,25 @@ export default function Post() {
       list.style.counterReset = `post-step ${start - 1}`
     }
     setOutline(next)
-    let hash: string
-    try {
-      hash = decodeURIComponent(window.location.hash.replace(/^#/, ''))
-    } catch {
-      return
-    }
-    if (!hash) return
-    const frame = window.requestAnimationFrame(() => {
-      const target = document.getElementById(hash)
+    // The heading a URL fragment names, in whichever slug style it was written.
+    const scrollToFragment = () => {
+      let hash: string
+      try {
+        hash = decodeURIComponent(window.location.hash.replace(/^#/, ''))
+      } catch {
+        return
+      }
+      if (!hash) return
+      const target = document.getElementById(resolveAnchor(hash, ids) ?? hash)
       if (!target || !root.contains(target)) return
       scrollHeadingIntoView(target)
-    })
-    return () => window.cancelAnimationFrame(frame)
+    }
+    const frame = window.requestAnimationFrame(scrollToFragment)
+    window.addEventListener('hashchange', scrollToFragment)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('hashchange', scrollToFragment)
+    }
   }, [PostContent, slug])
 
   useEffect(() => {
