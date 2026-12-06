@@ -1,17 +1,13 @@
 import usePageMetadata from '../hooks/usePageMetadata'
-import Topbar from '../components/Topbar'
-import WallpaperStage from '../components/WallpaperStage'
-import BackdropCredit from '../components/BackdropCredit'
 import SocialIcon from '../components/SocialIcon'
 import { person } from '../lib/person.mjs'
+import PageShell from '../components/PageShell'
 
 export default function About() {
   usePageMetadata('about')
 
   return (
-    <main className="blog-shell blog-shell--about">
-      <WallpaperStage />
-      <Topbar />
+    <PageShell className="blog-shell--about">
       <article className="about-panel glass-panel liquid-glass-surface">
         <div className="about-header">
           <div className="about-heading">
@@ -98,7 +94,6 @@ export default function About() {
           </div>
         </div>
       </article>
-      <BackdropCredit />
-    </main>
+    </PageShell>
   )
 }

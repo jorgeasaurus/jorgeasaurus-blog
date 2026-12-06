@@ -2,7 +2,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { escapeXml, loadPostsWithModified } from './lib/site.mjs'
-import { getPageMetadata, serializeJsonLd } from '../src/lib/pageMetadata.mjs'
+import { getPageMetadata, lengthWarnings, serializeJsonLd } from '../src/lib/pageMetadata.mjs'
 import { buildTopics } from '../src/lib/topics.mjs'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -102,9 +102,18 @@ const pages = [
   // Rendered from a path only the catch-all route matches.
   { path: '404.html', route: null, renderPath: '/404/not-found', metadata: getPageMetadata('not-found') },
 ]
+const warnings = []
 for (const { path, route, renderPath, metadata } of pages) {
   const outputPath = resolve(distDir, path)
   await mkdir(dirname(outputPath), { recursive: true })
   await writeFile(outputPath, await applyBody(applyHead(template, metadata), route, renderPath), 'utf8')
+  warnings.push(...lengthWarnings(route ?? `/${path}`, metadata))
 }
 await rm(manifestDir, { recursive: true })
+
+// Titles and descriptions longer than a search result shows (SEO-4). They are
+// the author's to shorten, so the build reports them and does not fail.
+if (warnings.length > 0) {
+  console.warn(`SEO-4: ${warnings.length} titles or descriptions are longer than search results show:`)
+  for (const warning of warnings) console.warn(`  warning ${warning}`)
+}

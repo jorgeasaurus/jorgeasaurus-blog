@@ -145,7 +145,7 @@ test('the footer carries the social links and the feed on every page', async ({ 
     for (const path of ['/', '/about', '/projects', post, '/missing/route']) {
       await page.goto(path)
       await expect(page.locator('.loading-inline')).toHaveCount(0)
-      await expect(page.locator('main h1').first()).toBeVisible()
+      await expect(page.locator('h1').first()).toBeVisible()
       const footer = page.locator('footer.site-footer')
       await expect(footer, `${path} at ${width}`).toHaveCount(1)
       await expect(page.getByRole('contentinfo'), `${path} at ${width}`).toHaveCount(1)
@@ -153,7 +153,11 @@ test('the footer carries the social links and the feed on every page', async ({ 
       for (const [name, href] of social) {
         const link = footer.getByRole('link', { name, exact: true })
         await expect(link).toBeVisible()
-        await expect(link).toHaveAttribute('href', href)
+        // On a post, the YouTube link says which post it was followed from (CRO-2).
+        const expected = path === post && name === 'YouTube'
+          ? `${href}?utm_source=jorgeasaur.us&utm_medium=blog&utm_campaign=${post.slice(1)}`
+          : href
+        await expect(link).toHaveAttribute('href', expected)
         await expect(link).toHaveAttribute('target', '_blank')
         await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
       }

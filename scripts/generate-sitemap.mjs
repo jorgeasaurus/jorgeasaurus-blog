@@ -9,6 +9,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const rootDir = resolve(__dirname, '..')
 const outputPath = resolve(rootDir, 'public/sitemap.xml')
 
+// The day each page's text last changed (SEO-5); change it with the page.
+// /about is src/pages/About.tsx and src/lib/person.mjs (its last visible
+// change added the YouTube link); /projects is src/pages/Projects.tsx (the
+// two cards hidden for CRO-1).
+const pageUpdated = { about: '2026-10-23', projects: '2026-12-06' }
+
 function buildSitemap(posts) {
   const sortedPosts = [...posts].sort(comparePostDatesDesc)
   const latestDate = sortedPosts[0]
@@ -24,11 +30,13 @@ function buildSitemap(posts) {
   </url>`,
     `  <url>
     <loc>${siteUrl}/about</loc>
+    <lastmod>${pageUpdated.about}</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>`,
     `  <url>
     <loc>${siteUrl}/projects</loc>
+    <lastmod>${pageUpdated.projects}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>`,
@@ -46,7 +54,8 @@ function buildSitemap(posts) {
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>`),
-    ...sortedPosts.map((post) => `  <url>
+    // A post marked noindex is served but not listed (CON-2).
+    ...sortedPosts.filter((post) => !post.noindex).map((post) => `  <url>
     <loc>${escapeXml(`${siteUrl}/${post.slug}`)}</loc>
     <lastmod>${formatPostDateIso(post.modified)}</lastmod>
     <changefreq>yearly</changefreq>

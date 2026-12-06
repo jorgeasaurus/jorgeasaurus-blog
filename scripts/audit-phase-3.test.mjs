@@ -127,7 +127,8 @@ test('SCH-4: Article dateModified, article:modified_time and sitemap lastmod are
     assert.equal(article.dateModified, post.modified)
     assert.ok(article.dateModified >= article.datePublished, post.slug)
     const lastmod = sitemap.match(new RegExp(`<loc>${siteUrl}/${post.slug}</loc>\\s*<lastmod>([^<]+)</lastmod>`, 'u'))?.[1]
-    assert.equal(lastmod, post.modified, `${post.slug}: sitemap lastmod`)
+    // A noindex post is not in the sitemap (CON-2, scripts/audit-phase-5.test.mjs).
+    assert.equal(lastmod, post.noindex ? undefined : post.modified, `${post.slug}: sitemap lastmod`)
     const modifiedTime = meta.find((entry) => entry.property === 'article:modified_time')?.content
     assert.equal(modifiedTime, post.modified === post.date ? undefined : post.modified)
     if (post.modified !== post.date) later += 1

@@ -12,12 +12,22 @@ export const siteDescription =
 export const siteTagline = 'PowerShell, Intune and Microsoft Graph field notes'
 export const homeTitle = `${siteName}: PowerShell, Intune and Microsoft Graph notes`
 export const personId = `${siteUrl}/#person`
+// About as much of a title and a description as a search result shows (SEO-4).
+export const titleLimit = 60
+export const descriptionLimit = 160
 
-const defaultImage = {
-  src: '/images/social-card.png',
+// The cards a link preview shows (SEO-5), written by
+// scripts/generate-og-cards.mjs: the site's card, for every page but a post,
+// and one per post that has no `socialImage` of its own.
+export const siteCardImage = {
+  src: '/images/social-card.jpg',
   width: 1200,
   height: 630,
-  type: 'image/png',
+  type: 'image/jpeg',
+}
+
+export function postCardImage(slug) {
+  return { ...siteCardImage, src: `/images/og/${slug}.jpg` }
 }
 
 const pages = {
@@ -160,6 +170,13 @@ function articleGraph(post, url, imageUrl, tags, modified, trail) {
   }
 }
 
+// A page's <title>: its own title and the site's name, or its own title
+// alone where both do not fit in titleLimit (SEO-4).
+function documentTitle(title) {
+  const withSiteName = `${title} | ${siteName}`
+  return withSiteName.length <= titleLimit ? withSiteName : title
+}
+
 // `modified` is the day a post last changed (resolvePostModified in
 // postDates.mjs); without it a post's own `updated` or publication date stands.
 // `topic` is a hub from buildTopics in topics.mjs (SEO-3).
@@ -174,13 +191,14 @@ export function getPageMetadata(kind, { post, topic, modified } = {}) {
   const url = `${siteUrl}${page.path}`
   const isArticle = kind === 'post'
   const isUtility = kind === 'social-card' || kind === 'not-found'
-  const image = (isArticle && post.socialImage) || defaultImage
+  const image = isArticle ? post.socialImage ?? postCardImage(post.slug) : siteCardImage
   const imageUrl = `${siteUrl}${image.src}`
   const tags = isArticle ? post.tags ?? [] : []
   const dateModified = isArticle ? modified ?? post.updated ?? post.date : null
+  const unindexed = (kind === 'topic' && !topic.indexed) || (isArticle && post.noindex === true)
   const meta = [
     { name: 'description', content: page.description },
-    { name: 'robots', content: isUtility ? 'noindex,nofollow' : kind === 'topic' && !topic.indexed ? 'noindex,follow' : 'index,follow' },
+    { name: 'robots', content: isUtility ? 'noindex,nofollow' : unindexed ? 'noindex,follow' : 'index,follow' },
     { property: 'og:title', content: page.title },
     { property: 'og:description', content: page.description },
     { property: 'og:site_name', content: siteName },
@@ -188,7 +206,7 @@ export function getPageMetadata(kind, { post, topic, modified } = {}) {
     { property: 'og:url', content: url },
     { property: 'og:image', content: imageUrl },
     { property: 'og:image:secure_url', content: imageUrl },
-    { property: 'og:image:type', content: image.type ?? defaultImage.type },
+    { property: 'og:image:type', content: image.type ?? 'image/png' },
     { property: 'og:image:width', content: String(image.width) },
     { property: 'og:image:height', content: String(image.height) },
     { name: 'twitter:card', content: 'summary_large_image' },
@@ -211,11 +229,23 @@ export function getPageMetadata(kind, { post, topic, modified } = {}) {
     : siteGraph(kind, page, url, trail)
 
   return {
-    title: kind === 'home' ? page.title : `${page.title} | ${siteName}`,
+    title: kind === 'home' ? page.title : documentTitle(page.title),
     canonical: isUtility ? null : url,
     meta,
     jsonLd,
   }
+}
+
+// The page's title and description where they run past titleLimit and
+// descriptionLimit, one line each (SEO-4). The build prints them and goes on.
+export function lengthWarnings(path, { title, meta }) {
+  const description = meta.find((entry) => entry.name === 'description')?.content ?? ''
+  return [
+    ...(title.length > titleLimit ? [`${path}: title is ${title.length} characters (limit ${titleLimit}): ${title}`] : []),
+    ...(description.length > descriptionLimit
+      ? [`${path}: description is ${description.length} characters (limit ${descriptionLimit}): ${description}`]
+      : []),
+  ]
 }
 
 // Preserve JSON values while keeping serialized script elements safe in HTML.

@@ -153,6 +153,9 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
     await expect(toggle).toHaveAttribute('aria-controls', 'primary-menu')
     await expect(menu).toBeHidden()
     expect(await menu.locator('a').first().evaluate((element) => element.closest('[hidden]') !== null)).toBe(true)
+    // The skip link comes first (A11Y-3), then the bar.
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(nav.locator('.brand-link')).toBeFocused()
     await page.keyboard.press('Tab')

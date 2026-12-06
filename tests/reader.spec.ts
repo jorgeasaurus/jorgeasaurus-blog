@@ -81,7 +81,9 @@ test('homepage leads with the name and the latest note', async ({ page }) => {
   const signup = page.locator('.newsletter-signup')
   await expect(signup.getByRole('heading', { name: 'Get new field notes' })).toBeVisible()
   await expect(signup.getByText('Email list')).toHaveCount(0)
-  await expect(signup.getByText(/No spam/)).toHaveCount(0)
+  // One line under the heading says what a subscriber gets (CRO-3); it used
+  // to be held out of the form.
+  await expect(signup.getByText(/No spam/)).toHaveText('No spam. Just new posts when they ship.')
   await page.goto('/this-post-does-not-exist')
   await expect(page.getByRole('heading', { name: 'Post Not Found' })).toBeVisible()
   await page.getByRole('link', { name: 'Back to home' }).click()
@@ -334,7 +336,7 @@ test('backdrop credit follows navigation and page content in tab order', async (
     await expectCreditFollowsPage(page)
     await page.goto('/')
     await expect.poll(() => page.evaluate(() => {
-      const main = document.querySelector('#root > main')
+      const main = document.querySelector('#root main')
       return Boolean(main && Object.keys(main).some((key) => key.startsWith('__reactFiber$')))
     })).toBe(true)
     await page.locator('.archive-row__link[href="/ai-agents-changed-how-i-build-things"]').click()
@@ -346,6 +348,14 @@ test('backdrop credit follows navigation and page content in tab order', async (
 
     for (const path of ['/', '/about', '/projects', '/missing/seo/route', '/missing-seo-regression-post']) {
       await page.goto(path)
+      // Once React owns the page: a path with no built page of its own is
+      // drawn afresh over the HTML it was served, which takes the focus with
+      // it. The skip link adds a stop before the navigation (A11Y-3), so the
+      // walk below is long enough to race that render.
+      await expect.poll(() => page.evaluate(() => {
+        const main = document.querySelector('#root main')
+        return Boolean(main && Object.keys(main).some((key) => key.startsWith('__reactFiber$')))
+      })).toBe(true)
       await expectCreditFollowsPage(page)
     }
 
@@ -369,6 +379,9 @@ async function expectCreditFollowsPage(page: Page) {
     document.body.insertBefore(probe, document.body.firstChild)
     probe.focus()
   })
+  // The skip link comes first (A11Y-3), then the navigation.
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.locator('nav[aria-label="Primary navigation"] .brand-link')).toBeFocused()
   await expect(page.locator('.backdrop-credit :focus')).toHaveCount(0)
@@ -377,7 +390,7 @@ async function expectCreditFollowsPage(page: Page) {
   const order = await page.evaluate(() => {
     const credit = document.querySelector('.backdrop-credit')
     const nav = document.querySelector('nav[aria-label="Primary navigation"]')
-    const main = document.querySelector('main.blog-shell')
+    const main = document.querySelector('.blog-shell')
     if (!credit || !nav || !main) return null
     const following = Node.DOCUMENT_POSITION_FOLLOWING
     const footer = credit.closest('.site-footer')

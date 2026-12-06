@@ -1,7 +1,5 @@
 import usePageMetadata from '../hooks/usePageMetadata'
-import Topbar from '../components/Topbar'
-import WallpaperStage from '../components/WallpaperStage'
-import BackdropCredit from '../components/BackdropCredit'
+import PageShell from '../components/PageShell'
 
 interface Project {
   name: string
@@ -227,9 +225,7 @@ export default function Projects() {
   usePageMetadata('projects')
 
   return (
-    <main className="blog-shell">
-      <WallpaperStage />
-      <Topbar />
+    <PageShell>
       <article className="projects-sheet glass-panel liquid-glass-surface">
         <header className="projects-header">
           <h1>Projects</h1>
@@ -251,7 +247,6 @@ export default function Projects() {
           </div>
         </section>
       </article>
-      <BackdropCredit />
-    </main>
+    </PageShell>
   )
 }

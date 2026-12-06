@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom'
 import SocialIcon from './SocialIcon'
 import { person } from '../lib/person.mjs'
+import { youtubeLinkFrom } from '../lib/youtube.mjs'
 
 const elsewhere = [
   { name: 'GitHub', icon: 'github', href: person.profiles.github },
@@ -10,19 +11,21 @@ const elsewhere = [
 
 /*
   The site footer: where to find the author elsewhere, the feed, and the
-  photograph's credit, in one quiet strip under every page.
+  photograph's credit, in one quiet strip under every page. It follows the
+  page's <main> (PageShell), so it is the page's contentinfo landmark. On a
+  post, the YouTube link is tagged with the post's slug (CRO-2).
 */
-export default function BackdropCredit() {
+export default function BackdropCredit({ campaign }: { campaign?: string }) {
   const { pathname } = useLocation()
   if (pathname === '/social-card') return null
 
   return (
-    <footer className="site-footer" role="contentinfo">
+    <footer className="site-footer">
       <ul className="site-footer__links" aria-label="Elsewhere">
         {elsewhere.map((link) => (
           <li key={link.name}>
             <a
-              href={link.href}
+              href={campaign ? youtubeLinkFrom(campaign, link.href) : link.href}
               className="site-footer__link"
               target="_blank"
               rel="noopener noreferrer"

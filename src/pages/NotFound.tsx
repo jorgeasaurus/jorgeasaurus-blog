@@ -1,17 +1,13 @@
 import usePageMetadata from '../hooks/usePageMetadata'
 import { Link } from 'react-router-dom'
-import Topbar from '../components/Topbar'
-import WallpaperStage from '../components/WallpaperStage'
-import BackdropCredit from '../components/BackdropCredit'
+import PageShell from '../components/PageShell'
 
 export default function NotFound() {
 
   usePageMetadata('not-found')
 
   return (
-    <main className="blog-shell">
-      <WallpaperStage />
-      <Topbar />
+    <PageShell>
       <div className="content-panel glass-panel liquid-glass-surface">
         <h1>Page Not Found</h1>
         <p className="hero-copy">
@@ -21,7 +17,6 @@ export default function NotFound() {
           <Link to="/">Back to home</Link>
         </p>
       </div>
-      <BackdropCredit />
-    </main>
+    </PageShell>
   )
 }

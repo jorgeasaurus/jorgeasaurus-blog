@@ -11,11 +11,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import Topbar from '../components/Topbar'
 import RouteLoading from '../components/RouteLoading'
 import NewsletterSignup from '../components/NewsletterSignup'
-import WallpaperStage from '../components/WallpaperStage'
-import BackdropCredit from '../components/BackdropCredit'
 import ArticleActions from '../components/ArticleActions'
 import ArticleWayfinder from '../components/ArticleWayfinder'
 import CodeBlock from '../components/CodeBlock'
@@ -28,7 +25,7 @@ import { postModified } from '../lib/postModified'
 import { categoryLabel, listingPath } from '../lib/postSearch.mjs'
 import { collectHeadings, resolveInPageLinks, scrollHeadingIntoView, type ArticleHeading } from '../lib/headings'
 import { resolveAnchor } from '../lib/anchors.mjs'
-import { readingMinutes, readingStatus } from '../lib/readingTime'
+import { isLongPost, readingMinutes, readingStatus } from '../lib/readingTime'
 import { relatedFieldNotes } from '../lib/relatedPosts'
 import postImages from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
@@ -38,6 +35,9 @@ import { postModules, type MdxComponents } from './postContent'
 import useModalDialog from '../hooks/useModalDialog'
 import { ControlButton } from '../components/Controls'
 import { useOverflowsX } from '../lib/useOverflowsX'
+import PageShell from '../components/PageShell'
+import YouTubeLinks from '../components/YouTubeLinks'
+import { youtubeLinkFrom } from '../lib/youtube.mjs'
 
 type MdxImageProps = React.ComponentPropsWithoutRef<'img'>
 
@@ -55,6 +55,9 @@ interface LightboxDialogProps {
 }
 
 const ExpandImageContext = createContext<OpenExpandedImage | null>(null)
+
+// The post being read, for the links in its body.
+const PostSlugContext = createContext<string | null>(null)
 
 function captionFrom(trigger: HTMLElement) {
   const caption = trigger.closest('figure')?.querySelector('figcaption')?.textContent?.replace(/\s+/g, ' ').trim()
@@ -86,6 +89,12 @@ function ExpandablePostImage({ alt = '', src: authored, ...props }: MdxImageProp
       <img loading="lazy" {...metadata} {...props} src={src} alt={alt} />
     </button>
   )
+}
+
+/* A YouTube link in a post says which post it was followed from (CRO-2). */
+function PostLink({ href, ...props }: React.ComponentPropsWithoutRef<'a'>) {
+  const slug = use(PostSlugContext)
+  return <a {...props} href={slug ? youtubeLinkFrom(slug, href) : href} />
 }
 
 /* A task-list item's text is the label of its (read-only) checkbox. */
@@ -124,6 +133,7 @@ function OrderedList({ start, style, ...props }: React.ComponentPropsWithoutRef<
 }
 
 const mdxComponents: MdxComponents = {
+  a: PostLink,
   ol: OrderedList,
   img: ExpandablePostImage,
   table: ScrollableTable,
@@ -243,9 +253,7 @@ export default function Post() {
 
   if (!postMeta || !PostContent) {
     return (
-      <main className="blog-shell">
-        <WallpaperStage />
-        <Topbar />
+      <PageShell>
         <div key="missing" className="content-panel reading-sheet glass-panel">
           <h1>Post Not Found</h1>
           <p className="hero-copy">
@@ -255,8 +263,7 @@ export default function Post() {
             <Link to="/">Back to home</Link>
           </p>
         </div>
-        <BackdropCredit />
-      </main>
+      </PageShell>
     )
   }
 
@@ -265,9 +272,7 @@ export default function Post() {
   const hasArticleHero = images.length === 1 && heroImage
 
   return (
-    <main className="blog-shell">
-      <WallpaperStage />
-      <Topbar />
+    <PageShell campaign={postMeta.slug}>
       <div
         key="progress"
         className="reading-progress"
@@ -300,7 +305,7 @@ export default function Post() {
           {postMeta.description && (
             <p className="hero-copy post__lede">{postMeta.description}</p>
           )}
-          <ArticleActions />
+          <ArticleActions watch={youtubeLinkFrom(postMeta.slug, postMeta.video)} />
         </header>
         {hasArticleHero && (
           <figure className="post-hero-figure">
@@ -327,11 +332,15 @@ export default function Post() {
             {heroImage.caption && <figcaption>{heroImage.caption}</figcaption>}
           </figure>
         )}
+        {isLongPost(postMeta.slug) && <NewsletterSignup surface="compact" />}
         <div className="post-content" ref={contentRef}>
-          <ExpandImageContext.Provider value={openExpandedImage}>
-            <PostContent components={mdxComponents} />
-          </ExpandImageContext.Provider>
+          <PostSlugContext.Provider value={postMeta.slug}>
+            <ExpandImageContext.Provider value={openExpandedImage}>
+              <PostContent components={mdxComponents} />
+            </ExpandImageContext.Provider>
+          </PostSlugContext.Provider>
         </div>
+        <YouTubeLinks slug={postMeta.slug} video={postMeta.video} />
         <ArticleActions showCopy={false} showBackToTop />
         <AuthorCard />
         {related.length > 0 && (
@@ -381,7 +390,6 @@ export default function Post() {
       {expandedImage && (
         <LightboxDialog image={expandedImage} onClose={closeExpandedImage} />
       )}
-      <BackdropCredit />
-    </main>
+    </PageShell>
   )
 }

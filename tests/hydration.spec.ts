@@ -58,11 +58,11 @@ for (const build of builds) {
           (url) => url.origin !== origin || url.pathname.startsWith('/_vercel/'),
           (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),
         )
-        // The page's <main> as the HTML parser inserted it (React writes image
-        // preloads ahead of it).
+        // The page's <main> as the HTML parser inserted it. It sits in the
+        // page's frame beside the header and the footer (A11Y-3).
         await page.addInitScript(() => {
           new MutationObserver((_records, observer) => {
-            const built = document.querySelector('#root > main')
+            const built = document.querySelector('#root main')
             if (!built) return
             Reflect.set(window, '__builtElement', built)
             observer.disconnect()
@@ -77,10 +77,10 @@ for (const build of builds) {
         // element the HTML carried. Rendering afresh, or recovering from a
         // mismatch, would have replaced it.
         await expect.poll(() => page.evaluate(() =>
-          Object.keys(document.querySelector('#root > main') ?? {}).some((key) => key.startsWith('__reactFiber$')),
+          Object.keys(document.querySelector('#root main') ?? {}).some((key) => key.startsWith('__reactFiber$')),
         )).toBe(true)
         await page.waitForLoadState('load')
-        const hydrated = await page.evaluate(() => Reflect.get(window, '__builtElement') === document.querySelector('#root > main'))
+        const hydrated = await page.evaluate(() => Reflect.get(window, '__builtElement') === document.querySelector('#root main'))
         expect({ hydrated, messages }).toEqual({ hydrated: true, messages: [] })
         await expect(page.locator('h1')).toHaveCount(1)
       })
@@ -100,7 +100,7 @@ test('a trailing slash opens the same page at its slash-free address', async ({ 
   await page.goto('http://127.0.0.1:4174/about/')
   await expect(page).toHaveURL('http://127.0.0.1:4174/about')
   await expect.poll(() => page.evaluate(() =>
-    Object.keys(document.querySelector('#root > main') ?? {}).some((key) => key.startsWith('__react')),
+    Object.keys(document.querySelector('#root main') ?? {}).some((key) => key.startsWith('__react')),
   )).toBe(true)
   await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page')
   expect(problems).toEqual([])

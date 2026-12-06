@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { ControlButton, ControlInput } from './Controls'
 
-type NewsletterSurface = 'panel' | 'inline'
+type NewsletterSurface = 'panel' | 'inline' | 'compact'
 type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error'
 
 interface NewsletterSignupProps {
@@ -11,6 +11,9 @@ interface NewsletterSignupProps {
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+// What a subscriber gets (CRO-3), in the words this form used to say it.
+const expectations = 'No spam. Just new posts when they ship.'
+
 export default function NewsletterSignup({
   surface = 'panel',
   onSuccess,
@@ -18,11 +21,13 @@ export default function NewsletterSignup({
   const emailId = useId()
   const messageId = useId()
   const honeypotId = useId()
+  const noteId = useId()
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<SubmitStatus>('idle')
   const [message, setMessage] = useState('')
   const isSubmitting = status === 'submitting'
   const isPanel = surface === 'panel'
+  const isCompact = surface === 'compact'
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -76,6 +81,71 @@ export default function NewsletterSignup({
     }
   }
 
+  // The form is in the built page before its handler is. `dialog` makes a
+  // submit without the handler do nothing, where the default would load the
+  // page again with the address in its URL.
+  const form = (
+    <form className="newsletter-signup__form" method="dialog" onSubmit={handleSubmit}>
+      <div className="newsletter-signup__field">
+        <label htmlFor={emailId}>Email address</label>
+        <div className="newsletter-signup__controls">
+          <ControlInput
+            id={emailId}
+            name="email"
+            type="email"
+            value={email}
+            onValueChange={setEmail}
+            placeholder="you@example.com"
+            autoComplete="email"
+            aria-describedby={`${noteId} ${messageId}`}
+            readOnly={isSubmitting}
+            required
+          />
+          <ControlButton
+            className="newsletter-signup__submit"
+            type="submit"
+            variant="filled"
+            loading={isSubmitting}
+          >
+            {isSubmitting ? 'Joining...' : 'Notify me'}
+          </ControlButton>
+        </div>
+      </div>
+      <label className="newsletter-signup__trap" htmlFor={honeypotId}>
+        Website
+      </label>
+      <input
+        className="newsletter-signup__trap"
+        id={honeypotId}
+        name="website"
+        type="text"
+        tabIndex={-1}
+        autoComplete="off"
+      />
+      <p
+        id={messageId}
+        className={`newsletter-signup__message newsletter-signup__message--${status}${message ? '' : ' visually-hidden'}`}
+        role="status"
+        aria-live="polite"
+      >
+        {message}
+      </p>
+    </form>
+  )
+
+  // Near the top of a long post: one line and the form, with no heading of
+  // its own, so it adds nothing to the article's outline.
+  if (isCompact) {
+    return (
+      <div className="newsletter-signup newsletter-signup--compact">
+        <p id={noteId} className="newsletter-signup__note">
+          <strong>Get new field notes.</strong>{` ${expectations}`}
+        </p>
+        {form}
+      </div>
+    )
+  }
+
   return (
     <section
       className={`newsletter-signup newsletter-signup--${surface}${isPanel ? ' glass-panel liquid-glass-surface' : ''}`}
@@ -83,56 +153,9 @@ export default function NewsletterSignup({
     >
       <div className="newsletter-signup__content">
         <h2 id={`${emailId}-heading`}>Get new field notes</h2>
+        <p id={noteId} className="newsletter-signup__note">{expectations}</p>
       </div>
-      {/* The form is in the built page before its handler is. `dialog` makes a
-          submit without the handler do nothing, where the default would load
-          the page again with the address in its URL. */}
-      <form className="newsletter-signup__form" method="dialog" onSubmit={handleSubmit}>
-        <div className="newsletter-signup__field">
-          <label htmlFor={emailId}>Email address</label>
-          <div className="newsletter-signup__controls">
-            <ControlInput
-              id={emailId}
-              name="email"
-              type="email"
-              value={email}
-              onValueChange={setEmail}
-              placeholder="you@example.com"
-              autoComplete="email"
-              aria-describedby={messageId}
-              readOnly={isSubmitting}
-              required
-            />
-            <ControlButton
-              className="newsletter-signup__submit"
-              type="submit"
-              variant="filled"
-              loading={isSubmitting}
-            >
-              {isSubmitting ? 'Joining...' : 'Notify me'}
-            </ControlButton>
-          </div>
-        </div>
-        <label className="newsletter-signup__trap" htmlFor={honeypotId}>
-          Website
-        </label>
-        <input
-          className="newsletter-signup__trap"
-          id={honeypotId}
-          name="website"
-          type="text"
-          tabIndex={-1}
-          autoComplete="off"
-        />
-        <p
-          id={messageId}
-          className={`newsletter-signup__message newsletter-signup__message--${status}${message ? '' : ' visually-hidden'}`}
-          role="status"
-          aria-live="polite"
-        >
-          {message}
-        </p>
-      </form>
+      {form}
     </section>
   )
 }

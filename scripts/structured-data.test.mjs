@@ -44,10 +44,13 @@ function nodesOf(value, found = []) {
 
 const typesOf = (node) => [node['@type']].flat().filter(Boolean)
 
+// Except a post marked noindex (CON-2, scripts/audit-phase-5.test.mjs).
 test('the sitemap lists every post', () => {
   assert.ok(entries.length > posts.size)
   const listed = new Set(entries.map(({ loc }) => loc))
-  for (const url of posts.keys()) assert.ok(listed.has(url), `${url} is missing from the sitemap`)
+  for (const [url, post] of posts) {
+    if (!post.noindex) assert.ok(listed.has(url), `${url} is missing from the sitemap`)
+  }
 })
 
 for (const { loc, lastmod } of entries) {

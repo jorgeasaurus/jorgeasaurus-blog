@@ -240,7 +240,8 @@ test('at a 200% root font size home and a post do not scroll sideways on phones'
     for (const path of ['/', post, '/learn-intune-powershell-automation']) {
       await page.goto(path)
       await page.addStyleTag({ content: 'html { font-size: 200% }' })
-      await expect(page.locator('main h1').first()).toBeVisible()
+      // The page's one h1: on the home page, the wordmark in the header (A11Y-3).
+      await expect(page.locator('h1')).toBeVisible()
       await page.waitForTimeout(100)
       expect(await pageOverflow(page), `${path} at ${width}`).toBeLessThanOrEqual(0)
     }

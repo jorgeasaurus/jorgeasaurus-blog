@@ -1,13 +1,10 @@
 import usePageMetadata from '../hooks/usePageMetadata'
 import { useScrollToTopOnArrival } from '../hooks/useArrivalScroll'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
-import Topbar from '../components/Topbar'
 import PostCard from '../components/PostCard'
 import PostArchive from '../components/PostArchive'
 import PostFilters from '../components/PostFilters'
 import NewsletterSignup from '../components/NewsletterSignup'
-import WallpaperStage from '../components/WallpaperStage'
-import BackdropCredit from '../components/BackdropCredit'
 import NotFound from './NotFound'
 import { sortPostsByDate } from '../lib/posts'
 import { legacyListingRedirect } from '../lib/postSearch.mjs'
@@ -16,6 +13,7 @@ import { topicBySlug } from '../lib/siteTopics'
 import type { Topic } from '../lib/topics.mjs'
 import posts from '../content/posts'
 import { siteTagline } from '../lib/pageMetadata.mjs'
+import PageShell from '../components/PageShell'
 
 const allPosts = sortPostsByDate(posts)
 
@@ -49,9 +47,7 @@ function Listing({ topic }: { topic?: Topic }) {
   useScrollToTopOnArrival()
 
   return (
-    <main className="blog-shell">
-      <WallpaperStage />
-      <Topbar />
+    <PageShell>
       <section className="content-area">
         <p className="site-tagline">{siteTagline}</p>
         {!topic && <h2 className="visually-hidden">Posts</h2>}
@@ -71,7 +67,6 @@ function Listing({ topic }: { topic?: Topic }) {
         </div>
         <NewsletterSignup />
       </section>
-      <BackdropCredit />
-    </main>
+    </PageShell>
   )
 }

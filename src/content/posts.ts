@@ -26,6 +26,7 @@ const posts: PostMeta[] = [
     description:
       'Know who your Graph call runs as, why an app-only script can do more than you expect, and how to pick the smallest Intune permission for each job.',
     tags: ['microsoft-graph', 'intune', 'entra-id', 'security', 'powershell'],
+    video: 'https://youtu.be/jxJ0LKlD_Vk',
     // TODO(Jorge): social card not generated. Add a 1200x630 card at
     // public/images/posts/microsoft-graph-delegated-vs-application-permissions/socialcard.png, then:
     // socialImage: {
@@ -43,6 +44,7 @@ const posts: PostMeta[] = [
     description:
       'Turn a one-off PowerShell command into a script, an advanced function, and a module that your Intune remediation scripts can call.',
     tags: ['powershell', 'scripting', 'intune', 'automation'],
+    video: 'https://youtu.be/lF-hv-ujQdw',
     socialImage: {
       src: '/images/posts/powershell-command-to-module/socialcard.png',
       width: 1200,
@@ -58,6 +60,7 @@ const posts: PostMeta[] = [
     description:
       'Follow one device from a failed Intune compliance check to a blocked sign-in, and learn where the grace period and the no-policy setting change the result.',
     tags: ['intune', 'conditional-access', 'entra-id', 'endpoint-management'],
+    video: 'https://youtu.be/1CUViS_PZ6M',
     socialImage: {
       src: '/images/posts/intune-compliance-to-conditional-access/socialcard.png',
       width: 1200,
@@ -73,6 +76,7 @@ const posts: PostMeta[] = [
     description:
       'Make try/catch catch cmdlet errors and native command failures, so that your Intune scripts stop reporting success when they fail.',
     tags: ['powershell', 'scripting', 'intune', 'automation'],
+    video: 'https://youtu.be/24xoY3WpSB8',
     socialImage: {
       src: '/images/posts/powershell-try-catch-misses-errors/socialcard.png',
       width: 1200,
@@ -120,6 +124,7 @@ const posts: PostMeta[] = [
     description:
       'Add a startup PIN to an encrypted Windows device with a full-screen PowerShell prompt, Intune policy settings, and desktop readiness checks.',
     tags: ['intune', 'powershell', 'windows', 'tutorial', 'bitlocker', 'autopilot'],
+    video: 'https://youtu.be/4sGKx-Hww3Y',
     socialImage: {
       src: '/images/posts/bitlocker-startup-pin-after-autopilot/socialcard.png',
       width: 1730,
@@ -135,6 +140,7 @@ const posts: PostMeta[] = [
     description:
       'Choose user or device assignments, set the correct context, and avoid common filter, exclusion, and uninstall mistakes in Intune.',
     tags: ['intune', 'windows', 'endpoint-management', 'assignments'],
+    video: 'https://youtu.be/1aIXhR2d8Pk',
     socialImage: {
       src: '/images/posts/intune-assignments-dos-and-donts/socialcard.png',
       width: 1200,
@@ -272,8 +278,8 @@ const posts: PostMeta[] = [
     tags: ['career', 'engineering', 'automation', 'growth'],
     socialImage: {
       src: '/images/posts/make-yourself-obsolete/socialcard.png',
-      width: 1200,
-      height: 630,
+      width: 1729,
+      height: 910,
       type: 'image/png',
     },
   },
@@ -377,6 +383,9 @@ const posts: PostMeta[] = [
     date: '2026-05-01',
     description: 'Welcome to my new blog. Built with React, Vite, and MDX.',
     tags: ['react', 'vite', 'mdx'],
+    // TODO(jorge): kept out of search results, the sitemap and the feed
+    // (CON-2). Delete the post instead?
+    noindex: true,
   },
   {
     slug: 'powershell-summit-2026-we-are-all-insane-and-that-is-the-opportunity',
