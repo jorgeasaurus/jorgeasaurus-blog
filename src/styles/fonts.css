@@ -3,7 +3,7 @@
    render-blocking comes from another origin. Instrument Sans is one variable
    file declared at the four weights the stylesheet used to request, which
    keeps in-between weights resolving the way they did. Both families are
-   under the SIL Open Font License 1.1 (see src/assets/fonts/LICENSE.txt). */
+   under the SIL Open Font License 1.1 (full text in public/fonts-license.txt, served at /fonts-license.txt). */
 
 @font-face {
   font-family: 'Instrument Sans';
