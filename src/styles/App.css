@@ -1925,6 +1925,62 @@ html:has(.reading-status) {
   max-width: 60ch;
 }
 
+/* Under the title: the author and the article's dates (CON-1). The photo's
+   box is fixed, so the line does not move when the image arrives. */
+.post-byline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.post-byline__photo {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--well);
+  object-fit: cover;
+}
+
+.post-byline__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.post-byline__author {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.post-byline__author a,
+.author-card__name a {
+  color: var(--ink-1);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--link-underline);
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--t-light) var(--ease-light);
+}
+
+.post-byline__author a:hover,
+.author-card__name a:hover {
+  text-decoration-color: var(--sprout-bright);
+}
+
+.post-byline__author a:focus-visible,
+.author-card__name a:focus-visible {
+  outline: 2px solid var(--sprout-bright);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 .content-panel > h1 + .hero-copy {
   margin-top: var(--s-1);
 }
@@ -2692,6 +2748,55 @@ html:has(.reading-status) {
 .post-content .post-warning p {
   margin: 0;
   color: var(--warning-ink);
+}
+
+/* The author, at the end of the article (CON-1): the same quiet section as
+   the related notes under it. */
+.author-card {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+  max-width: 44rem;
+  padding-top: var(--s-6);
+  box-shadow: inset 0 1px 0 var(--hairline);
+}
+
+.author-card__body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s-4);
+}
+
+.author-card__photo {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: var(--well);
+  object-fit: cover;
+}
+
+.author-card__text {
+  display: grid;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.author-card__text p {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.author-card__text .author-card__name {
+  color: var(--ink-1);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 /* End of article: the sheet continues; rows replace boxes. */
