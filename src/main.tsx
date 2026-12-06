@@ -41,11 +41,14 @@ if (slashless !== window.location.pathname) {
   window.history.replaceState(window.history.state, '', `${slashless}${window.location.search}${window.location.hash}`)
 }
 
-const { pathname, search, hash } = window.location
+const { origin, pathname, search, hash } = window.location
 const legacy = legacyListingRedirect(pathname, search)
-if (legacy && new URL(legacy, window.location.origin).pathname !== pathname) {
-  window.location.replace(`${legacy}${hash}`)
+// The replacement is spelled out with this origin: a path that begins with
+// two slashes would otherwise be read as another site's address.
+const replacement = `${origin}${legacy}${hash}`
+if (legacy && legacy.split('?')[0] !== pathname) {
+  window.location.replace(replacement)
 } else {
-  if (legacy) window.history.replaceState(window.history.state, '', `${legacy}${hash}`)
+  if (legacy) window.history.replaceState(window.history.state, '', replacement)
   start()
 }
