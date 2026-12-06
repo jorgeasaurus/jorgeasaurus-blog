@@ -70,3 +70,29 @@ export function formatPostRssDate(dateStr) {
 
   return date.toUTCString()
 }
+
+/*
+  The day a post last changed, and where that date comes from (SCH-4, CON-3).
+  An `updated` date on the post wins. Otherwise it is the post's last edit in
+  `edits` (src/content/postEdits.json, kept by scripts/update-post-dates.mjs),
+  when that is a later day than publication. Otherwise the post has not
+  changed and the date is its publication date.
+*/
+export function resolvePostModified(post, edits = {}) {
+  const published = formatPostDateIso(post.date)
+  if (post.updated) {
+    return { date: post.updated, source: 'frontmatter' }
+  }
+
+  const edited = edits[post.slug]?.date
+  if (edited && edited > published) {
+    return { date: edited, source: 'git' }
+  }
+
+  return { date: post.date, source: 'none' }
+}
+
+/* Whether a post shows an "Updated" date: only when it is a different day. */
+export function isUpdatedLater(published, modified) {
+  return formatPostDateIso(modified) > formatPostDateIso(published)
+}
