@@ -85,11 +85,11 @@ test('an old address reached inside the app is replaced the same way', async ({ 
 
 test('an old parameter on a path that starts with two slashes stays on this site', async ({ page, baseURL }) => {
   const local = new URL(baseURL!)
-  for (const query of ['page=1', 'tag=windows', 'category=intune']) {
-    await page.goto(`${local.origin}//elsewhere.example?${query}`)
-    await expect(page.getByRole('heading', { level: 1, name: 'Page Not Found' }), query).toBeVisible()
+  for (const address of ['?page=1', '?tag=windows', '?category=intune', '/?page=1', '/']) {
+    await page.goto(`${local.origin}//elsewhere.example${address}`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Page Not Found' }), address).toBeVisible()
     const url = new URL(page.url())
-    expect(url.origin, query).toBe(local.origin)
-    expect(url.search, query).toBe('')
+    expect(url.origin, address).toBe(local.origin)
+    expect(url.search, address).toBe('')
   }
 })

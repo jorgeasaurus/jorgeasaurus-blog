@@ -36,15 +36,15 @@ function start() {
 // A built page answers with or without a trailing slash. The app knows each
 // page by the slash-free path it was built for, so the address is made that
 // before the router reads it.
+// Each address written here is spelled out with this origin: a path that
+// begins with two slashes would otherwise be read as another site's address.
 const slashless = window.location.pathname.replace(/\/+$/, '') || '/'
 if (slashless !== window.location.pathname) {
-  window.history.replaceState(window.history.state, '', `${slashless}${window.location.search}${window.location.hash}`)
+  window.history.replaceState(window.history.state, '', `${window.location.origin}${slashless}${window.location.search}${window.location.hash}`)
 }
 
 const { origin, pathname, search, hash } = window.location
 const legacy = legacyListingRedirect(pathname, search)
-// The replacement is spelled out with this origin: a path that begins with
-// two slashes would otherwise be read as another site's address.
 const replacement = `${origin}${legacy}${hash}`
 if (legacy && legacy.split('?')[0] !== pathname) {
   window.location.replace(replacement)
