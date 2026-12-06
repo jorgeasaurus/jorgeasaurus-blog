@@ -1,19 +1,9 @@
+import { resolveAnchor, slugifyHeading } from './anchors.mjs'
+
 export interface ArticleHeading {
   id: string
   text: string
   level: 2 | 3
-}
-
-export function slugifyHeading(value: string) {
-  const slug = value
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/['’]/g, '')
-    .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-  return slug || 'section'
 }
 
 export function scrollHeadingIntoView(target: HTMLElement, behavior: ScrollBehavior = 'auto') {
@@ -42,4 +32,21 @@ export function collectHeadings(root: ParentNode): ArticleHeading[] {
       level: heading.tagName === 'H3' ? 3 : 2,
     }
   })
+}
+
+/*
+  Points each in-page link at the heading it names. A link written in another
+  slug style (`#powershell-51` for `powershell-5-1`) gets the heading's real id.
+*/
+export function resolveInPageLinks(root: ParentNode, ids: string[]) {
+  for (const link of root.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+    let fragment: string
+    try {
+      fragment = decodeURIComponent(link.getAttribute('href')!.slice(1))
+    } catch {
+      continue
+    }
+    const id = resolveAnchor(fragment, ids)
+    if (id && id !== fragment) link.setAttribute('href', `#${id}`)
+  }
 }
