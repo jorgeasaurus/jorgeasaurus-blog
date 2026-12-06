@@ -1,4 +1,8 @@
 {
+  "ai-agents-changed-how-i-build-things": {
+    "date": "2026-05-06",
+    "commit": "2b2634d"
+  },
   "manage-vs-code-extensions-with-intune-remediations": {
     "date": "2026-07-20",
     "commit": "81ce144"
