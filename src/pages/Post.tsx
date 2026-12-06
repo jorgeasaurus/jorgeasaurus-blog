@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react'
 import Topbar from '../components/Topbar'
+import RouteLoading from '../components/RouteLoading'
 import NewsletterSignup from '../components/NewsletterSignup'
 import WallpaperStage from '../components/WallpaperStage'
 import BackdropCredit from '../components/BackdropCredit'
@@ -252,21 +253,7 @@ export default function Post() {
     target.focus()
   }, [expandedImage])
 
-  if (postLoad.status === 'loading') {
-    return (
-      <main className="blog-shell">
-        <WallpaperStage />
-        <Topbar />
-        <div key="loading" className="content-panel reading-sheet glass-panel">
-          <div className="loading-inline">
-            <div className="spinner" />
-            Loading&hellip;
-          </div>
-        </div>
-        <BackdropCredit />
-      </main>
-    )
-  }
+  if (postLoad.status === 'loading') return <RouteLoading />
 
   if (!postMeta || !PostContent) {
     return (

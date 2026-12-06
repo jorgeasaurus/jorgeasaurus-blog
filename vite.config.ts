@@ -43,6 +43,9 @@ export default defineConfig({
     },
     react(),
   ],
+  // scripts/generate-post-html.mjs reads the manifest to module-preload each
+  // page's chunk, then removes it from dist.
+  build: { manifest: true },
   preview: { port: 3000 },
   server: { port: 4000, strictPort: true },
 })

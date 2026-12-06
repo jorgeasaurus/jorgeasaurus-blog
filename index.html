@@ -1,16 +1,30 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MMLB6G5S"></script>
+    <meta charset="UTF-8" />
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
+      // Tag Manager loads once the page has loaded and the browser is idle, so
+      // it stays out of the first paint. The queue above exists from the
+      // start, so nothing pushed before then is lost.
+      (function () {
+        function load() {
+          var script = document.createElement('script');
+          script.async = true;
+          script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-MMLB6G5S';
+          document.head.appendChild(script);
+        }
+        function whenIdle() {
+          if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 2000 });
+          else setTimeout(load, 200);
+        }
+        if (document.readyState === 'complete') whenIdle();
+        else window.addEventListener('load', whenIdle, { once: true });
+      })();
     </script>
-    <meta charset="UTF-8" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" />
+    <link rel="preload" href="/src/assets/fonts/instrument-sans-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate" type="application/rss+xml" title="Jorgeasaurus RSS Feed" href="/rss.xml" />
     <link rel="canonical" href="https://www.jorgeasaur.us/" />
