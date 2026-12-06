@@ -1,4 +1,5 @@
 import { person, personSameAs } from './person.mjs'
+import { categories, categoryLabel, listingCategory, topicPath } from './postSearch.mjs'
 
 export const siteUrl = 'https://www.jorgeasaur.us'
 export const siteName = 'Jorgeasaurus'
@@ -71,7 +72,30 @@ const pageTypes = {
   topic: { '@type': 'CollectionPage' },
 }
 
-function siteGraph(kind, page, url) {
+// Where a page sits below the home page (SCH-2): a post under its
+// category's hub, a hub under home. Pages with no trail get no BreadcrumbList.
+function breadcrumbTrail(kind, page, { post, topic }) {
+  const home = { name: 'Home', path: '/' }
+  if (kind === 'post') {
+    const shelf = listingCategory(post.category)
+    const hub = categories.some(({ slug }) => slug === shelf) ? [{ name: categoryLabel(shelf), path: topicPath(shelf) }] : []
+    return [home, ...hub, { name: post.title, path: page.path }]
+  }
+  if (kind === 'topic') return [home, { name: topic.label, path: topic.path }]
+  return null
+}
+
+function breadcrumbNode(url, trail) {
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': `${url}#breadcrumb`,
+    itemListElement: trail.map(({ name, path }, index) => ({
+      '@type': 'ListItem', position: index + 1, name, item: `${siteUrl}${path}`,
+    })),
+  }
+}
+
+function siteGraph(kind, page, url, trail) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -85,12 +109,14 @@ function siteGraph(kind, page, url) {
         '@type': 'WebPage', '@id': url, url, name: page.title, description: page.description,
         isPartOf: { '@id': `${siteUrl}/#website` },
         ...pageTypes[kind],
+        ...(trail ? { breadcrumb: { '@id': `${url}#breadcrumb` } } : {}),
       },
+      ...(trail ? [breadcrumbNode(url, trail)] : []),
     ],
   }
 }
 
-function articleGraph(post, url, imageUrl, tags, modified) {
+function articleGraph(post, url, imageUrl, tags, modified, trail) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -105,7 +131,7 @@ function articleGraph(post, url, imageUrl, tags, modified) {
         dateModified: modified,
         author: { '@id': personId },
         publisher: { '@id': personId },
-        mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': url, breadcrumb: { '@id': `${url}#breadcrumb` } },
         url,
         ...(tags.length > 0 ? { keywords: tags.join(', ') } : {}),
         ...(post.faq?.length ? {
@@ -120,6 +146,7 @@ function articleGraph(post, url, imageUrl, tags, modified) {
           },
         } : {}),
       },
+      breadcrumbNode(url, trail),
     ],
   }
 }
@@ -169,9 +196,10 @@ export function getPageMetadata(kind, { post, topic, modified } = {}) {
     ] : []),
   ]
 
+  const trail = breadcrumbTrail(kind, page, { post, topic })
   const jsonLd = isUtility ? null
-    : isArticle ? articleGraph(post, url, imageUrl, tags, dateModified)
-    : siteGraph(kind, page, url)
+    : isArticle ? articleGraph(post, url, imageUrl, tags, dateModified, trail)
+    : siteGraph(kind, page, url, trail)
 
   return {
     title: kind === 'home' ? page.title : `${page.title} | ${siteName}`,

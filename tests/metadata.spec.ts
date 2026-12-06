@@ -44,12 +44,21 @@ async function postHead(page: Page, post: typeof firstPost) {
   await meta(page, 'name="twitter:image"', `${origin}${post.socialImage?.src || '/images/social-card.png'}`)
   expect(await page.locator('head meta[property="article:tag"]').evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute('content')))).toEqual(post.tags || [])
-  // SCH-1: the article's schema is a graph holding the Person node and the Article that points at it.
+  // SCH-1: the article's schema is a graph holding the Person node and the Article that points at it,
+  // and (SCH-2) the trail from home through the category's hub to the article.
   expect((await head(page)).schema).toEqual([
     expect.objectContaining({
       '@graph': [
         expect.objectContaining({ '@type': 'Person', '@id': `${origin}/#person` }),
         expect.objectContaining({ '@type': 'Article', headline: post.title, url: `${origin}/${post.slug}` }),
+        expect.objectContaining({
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            expect.objectContaining({ position: 1, item: `${origin}/` }),
+            expect.objectContaining({ position: 2, item: expect.stringMatching(new RegExp(`^${origin}/topics/[a-z-]+$`)) }),
+            expect.objectContaining({ position: 3, name: post.title, item: `${origin}/${post.slug}` }),
+          ],
+        }),
       ],
     }),
   ])
