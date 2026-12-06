@@ -61,8 +61,19 @@ for (const colorScheme of ['dark', 'light'] as const) {
         await page.keyboard.press('Enter')
         await expect(page.locator('main#main'), path).toBeFocused()
         expect(new URL(page.url()).hash, path).toBe('')
+        // The content shows that focus is on it: a line along its top edge, in view.
+        const line = await page.evaluate(() => {
+          const main = document.querySelector('main#main')!
+          const style = getComputedStyle(main, '::before')
+          return { content: style.content, height: style.height, top: main.getBoundingClientRect().top }
+        })
+        expect(line.content, `${path}: focus line`).toBe('""')
+        expect(line.height, `${path}: focus line`).toBe('2px')
+        expect(line.top, `${path}: focus line in view`).toBeGreaterThanOrEqual(0)
+        expect(line.top, `${path}: focus line in view`).toBeLessThan(page.viewportSize()!.height)
         await page.keyboard.press('Tab')
         expect(await page.evaluate(() => Boolean(document.activeElement?.closest('main#main'))), `${path}: next stop`).toBe(true)
+        expect(await page.evaluate(() => getComputedStyle(document.querySelector('main#main')!, '::before').content), `${path}: line gone`).toBe('none')
       }
     })
   }

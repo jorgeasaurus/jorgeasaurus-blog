@@ -267,12 +267,32 @@
 /* The page's own content, in the column the shell's grid gives it. It takes
    focus from the skip link; the content, not the frame, then shows focus. */
 .page-main {
+  position: relative;
   grid-area: content;
   min-width: 0;
 }
 
 .page-main:focus {
   outline: none;
+}
+
+/* Reached by keyboard through the skip link, the content shows where focus
+   went with a line along its top edge, not a ring around all of it. */
+.page-main:focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--sprout-bright);
+  z-index: 2;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .page-main:focus-visible::before {
+    background: Highlight;
+  }
 }
 
 /* The first stop on every page (A11Y-3): out of sight until it has focus,
