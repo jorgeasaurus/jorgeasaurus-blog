@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { comparePostDatesDesc, formatPostRssDate } from '../src/lib/postDates.mjs'
-import { escapeXml, loadPosts, siteUrl } from './lib/site.mjs'
+import { escapeXml, loadPosts, siteDescription, siteUrl } from './lib/site.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const rootDir = resolve(__dirname, '..')
@@ -10,8 +10,8 @@ const outputPath = resolve(rootDir, 'public/rss.xml')
 // Keep published item IDs stable when the canonical hostname changes.
 const itemIdPrefix = 'https://jorgeasaur.us'
 const feedTitle = 'Jorgeasaurus'
-const feedDescription =
-  'Field notes on PowerShell, endpoint management, Microsoft Graph, and automation.'
+// The same line as the home page's meta descriptions (SEO-2).
+const feedDescription = siteDescription
 
 function buildRss(posts) {
   const sortedPosts = [...posts].sort(comparePostDatesDesc)

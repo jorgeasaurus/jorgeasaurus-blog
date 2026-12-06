@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { escapeXml, loadPosts } from './lib/site.mjs'
+import { escapeXml, loadPostsWithModified } from './lib/site.mjs'
 import { getPageMetadata, serializeJsonLd } from '../src/lib/pageMetadata.mjs'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -61,7 +61,7 @@ const routeSources = {
   projects: ['src/pages/Projects.tsx'],
 }
 
-const [template, posts] = await Promise.all([readFile(indexPath, 'utf8'), loadPosts()])
+const [template, posts] = await Promise.all([readFile(indexPath, 'utf8'), loadPostsWithModified()])
 const pages = [
   { path: 'index.html', metadata: getPageMetadata('home') },
   ...['about', 'projects', 'social-card'].map((kind) => ({
@@ -71,7 +71,7 @@ const pages = [
   ...posts.map((post) => ({
     path: `${post.slug}/index.html`,
     metadata: {
-      ...getPageMetadata('post', { post }),
+      ...getPageMetadata('post', { post, modified: post.modified }),
       modulePreloads: modulePreloads('src/pages/Post.tsx', `src/content/${post.slug}.mdx`),
     },
   })),

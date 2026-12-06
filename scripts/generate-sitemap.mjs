@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { comparePostDatesDesc, formatPostDateIso } from '../src/lib/postDates.mjs'
-import { escapeXml, loadPosts, siteUrl } from './lib/site.mjs'
+import { escapeXml, loadPostsWithModified, siteUrl } from './lib/site.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const rootDir = resolve(__dirname, '..')
@@ -33,7 +33,7 @@ function buildSitemap(posts) {
   </url>`,
     ...sortedPosts.map((post) => `  <url>
     <loc>${escapeXml(`${siteUrl}/${post.slug}`)}</loc>
-    <lastmod>${formatPostDateIso(post.date)}</lastmod>
+    <lastmod>${formatPostDateIso(post.modified)}</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.8</priority>
   </url>`),
@@ -46,7 +46,8 @@ ${entries}
 `
 }
 
-const posts = await loadPosts()
+// A post's <lastmod> is the day it last changed (SCH-4).
+const posts = await loadPostsWithModified()
 const sitemap = buildSitemap(posts)
 
 await mkdir(dirname(outputPath), { recursive: true })

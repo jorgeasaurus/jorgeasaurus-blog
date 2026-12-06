@@ -3,6 +3,7 @@ import Topbar from '../components/Topbar'
 import WallpaperStage from '../components/WallpaperStage'
 import BackdropCredit from '../components/BackdropCredit'
 import SocialIcon from '../components/SocialIcon'
+import { person } from '../lib/person.mjs'
 
 export default function About() {
   usePageMetadata('about')
@@ -14,20 +15,16 @@ export default function About() {
       <article className="about-panel glass-panel liquid-glass-surface">
         <div className="about-header">
           <div className="about-heading">
-            <h1>Jorge Suarez</h1>
-            <p className="about-lede">
-              Client platforms engineer, Microsoft MVP, and automation builder
-              focused on PowerShell, Microsoft Graph, Intune, and durable
-              endpoint systems.
-            </p>
+            <h1>{person.name}</h1>
+            <p className="about-lede">{person.description}</p>
           </div>
           <div className="about-portrait-stack">
             <figure className="about-portrait">
-              <img src="/images/me.jpeg" alt="Jorge Suarez" />
+              <img src={person.image.src} alt={person.name} />
             </figure>
             <a
               className="mvp-badge-link"
-              href="https://mvp.microsoft.com/en-US/MVP/profile/79a79af0-1218-4504-b4ee-082ae4ff75f6"
+              href={person.credentialUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Microsoft MVP profile"
@@ -65,9 +62,7 @@ export default function About() {
             of the tools we build.
           </p>
           <p>
-            This site is my field notebook: scripts, architecture notes,
-            implementation lessons, and the occasional hard-earned opinion from
-            endpoint and automation work. The blog itself is built with React,
+            {person.siteNote} The blog itself is built with React,
             Vite, and MDX, and deployed on Vercel.
           </p>
           <p>
@@ -81,15 +76,15 @@ export default function About() {
             </a>
           </p>
           <div className="profile-links" aria-label="Profile links">
-            <a href="https://github.com/jorgeasaurus" target="_blank" rel="noopener noreferrer">
+            <a href={person.profiles.github} target="_blank" rel="noopener noreferrer">
               <SocialIcon name="github" />
               GitHub
             </a>
-            <a href="https://www.linkedin.com/in/jorgeasaurus/" target="_blank" rel="noopener noreferrer">
+            <a href={person.profiles.linkedin} target="_blank" rel="noopener noreferrer">
               <SocialIcon name="linkedin" />
               LinkedIn
             </a>
-            <a href="https://www.youtube.com/@jorgeasaurus" target="_blank" rel="noopener noreferrer">
+            <a href={person.profiles.youtube} target="_blank" rel="noopener noreferrer">
               <SocialIcon name="youtube" />
               YouTube
             </a>

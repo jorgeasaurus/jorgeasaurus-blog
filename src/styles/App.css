@@ -791,6 +791,25 @@ code {
   font-weight: 500;
 }
 
+/* Home: what the site is, in one line under the top bar (SEO-2). It sits on
+   the photograph, so it carries the footer's plate. */
+.site-tagline {
+  justify-self: start;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(var(--glass-tint), 0.72);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet));
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
 /* ── Content column ── */
 .content-area {
   grid-area: content;
@@ -3180,7 +3199,8 @@ html:has(.reading-status) {
 
   .image-lightbox,
   .reading-status,
-  .site-footer {
+  .site-footer,
+  .site-tagline {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -3190,6 +3210,7 @@ html:has(.reading-status) {
   }
 
   .site-footer,
+  .site-tagline,
   .reading-status {
     background: var(--chrome-solid);
   }
@@ -3209,6 +3230,7 @@ html:has(.reading-status) {
   .code-block__copy,
   .reading-status,
   .site-footer,
+  .site-tagline,
   .related-notes a {
     border: 1px solid var(--contrast-edge);
   }
@@ -3404,6 +3426,11 @@ html:has(.reading-status) {
   .blog-shell:has(.reading-status) .site-footer {
     max-width: 100%;
     border-radius: 22px;
+  }
+
+  /* The tagline may take two lines here. */
+  .site-tagline {
+    border-radius: 18px;
   }
 
   .blog-shell:has(.reading-status) {

@@ -1,0 +1,93 @@
+// The structured data of every page in the sitemap, as built in dist/ (SCH-1,
+// SCH-3, SCH-4). Runs at the end of `npm run build`, after the prerendered
+// pages are written.
+//
+// For each sitemap URL: the page's JSON-LD parses; it holds exactly one
+// Person node, the one at /#person; every author, publisher and profile
+// subject points at it by @id; a post has one Article whose dates are the
+// post's, and the sitemap's <lastmod> is its dateModified; /about is a
+// ProfilePage and /projects is a CollectionPage.
+
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { personId, siteUrl } from '../src/lib/pageMetadata.mjs'
+import { person } from '../src/lib/person.mjs'
+import { loadPostsWithModified } from './lib/site.mjs'
+
+const dist = new URL('../dist/', import.meta.url)
+const sitemap = readFileSync(new URL('sitemap.xml', dist), 'utf8')
+const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/gu)].map(([, body]) => ({
+  loc: body.match(/<loc>([^<]+)<\/loc>/u)?.[1],
+  lastmod: body.match(/<lastmod>([^<]+)<\/lastmod>/u)?.[1],
+}))
+const posts = new Map((await loadPostsWithModified()).map((post) => [`${siteUrl}/${post.slug}`, post]))
+const pageTypes = { '': 'WebPage', about: 'ProfilePage', projects: 'CollectionPage' }
+const reference = { '@id': personId }
+
+function nodesOf(value, found = []) {
+  if (Array.isArray(value)) {
+    for (const item of value) nodesOf(item, found)
+  } else if (value && typeof value === 'object') {
+    found.push(value)
+    for (const item of Object.values(value)) nodesOf(item, found)
+  }
+  return found
+}
+
+const typesOf = (node) => [node['@type']].flat().filter(Boolean)
+
+test('the sitemap lists every post', () => {
+  assert.ok(entries.length > posts.size)
+  const listed = new Set(entries.map(({ loc }) => loc))
+  for (const url of posts.keys()) assert.ok(listed.has(url), `${url} is missing from the sitemap`)
+})
+
+for (const { loc, lastmod } of entries) {
+  test(`structured data: ${loc}`, () => {
+    assert.ok(loc.startsWith(`${siteUrl}/`), 'a URL on this site')
+    const path = loc.slice(siteUrl.length + 1)
+    const html = readFileSync(new URL(path ? `${path}/index.html` : 'index.html', dist), 'utf8')
+
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gu)]
+    assert.equal(blocks.length, 1, 'JSON-LD blocks')
+    const nodes = nodesOf(JSON.parse(blocks[0][1]))
+
+    const people = nodes.filter((node) => typesOf(node).includes('Person'))
+    assert.equal(people.length, 1, 'Person nodes')
+    const [author] = people
+    assert.equal(author['@id'], personId)
+    assert.equal(author.name, person.name)
+    for (const key of ['alternateName', 'image', 'jobTitle', 'description', 'knowsAbout', 'sameAs']) {
+      assert.ok(author[key]?.length > 0, `the Person node has a ${key}`)
+    }
+
+    for (const node of nodes) {
+      for (const key of ['author', 'publisher']) {
+        if (key in node) assert.deepEqual(node[key], reference, `${typesOf(node)} ${key}`)
+      }
+    }
+
+    const articles = nodes.filter((node) => typesOf(node).includes('Article'))
+    const post = posts.get(loc)
+    if (!post) {
+      assert.equal(articles.length, 0, 'Article nodes on a page that is not a post')
+      const type = pageTypes[path]
+      if (type) {
+        const page = nodes.find((node) => node['@id'] === loc)
+        assert.deepEqual(typesOf(page ?? {}), [type], 'page type')
+        if (type === 'ProfilePage') assert.deepEqual(page.mainEntity, reference)
+      }
+      return
+    }
+
+    assert.equal(articles.length, 1, 'Article nodes')
+    const [article] = articles
+    assert.deepEqual(article.author, reference)
+    assert.deepEqual(article.publisher, reference)
+    assert.equal(article.datePublished, post.date)
+    assert.equal(article.dateModified, post.modified)
+    assert.ok(article.dateModified >= article.datePublished, 'modified on or after publication')
+    assert.equal(lastmod, article.dateModified, 'sitemap lastmod')
+  })
+}

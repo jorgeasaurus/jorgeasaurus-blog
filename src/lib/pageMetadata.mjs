@@ -1,6 +1,16 @@
+import { person, personSameAs } from './person.mjs'
+
 export const siteUrl = 'https://www.jorgeasaur.us'
 export const siteName = 'Jorgeasaurus'
-export const authorName = 'Jorgeasaurus'
+export const authorName = person.name
+// One line for the site, used everywhere it is described: the RSS channel,
+// and the home page's meta, Open Graph and Twitter descriptions (SEO-2).
+export const siteDescription =
+  'Field notes on PowerShell, endpoint management, Microsoft Graph, and automation.'
+// The home page's visible tagline, and the terms its title carries.
+export const siteTagline = 'PowerShell, Intune and Microsoft Graph field notes'
+export const homeTitle = `${siteName}: PowerShell, Intune and Microsoft Graph notes`
+export const personId = `${siteUrl}/#person`
 
 const defaultImage = {
   src: '/images/social-card.png',
@@ -11,8 +21,8 @@ const defaultImage = {
 
 const pages = {
   home: {
-    title: siteName,
-    description: 'Personal blog of Jorge Suarez - PowerShell, automation, and engineering.',
+    title: homeTitle,
+    description: siteDescription,
     path: '/',
   },
   about: {
@@ -37,32 +47,85 @@ const pages = {
   },
 }
 
-function siteGraph(page, url) {
+// The author, as the one Person node every page's graph carries (SCH-1).
+// Articles, the site and the profile page point at it by @id.
+function personNode() {
+  return {
+    '@type': 'Person',
+    '@id': personId,
+    name: person.name,
+    alternateName: person.alternateName,
+    url: `${siteUrl}${person.path}`,
+    image: `${siteUrl}${person.image.src}`,
+    jobTitle: person.jobTitle,
+    description: person.description,
+    knowsAbout: person.knowsAbout,
+    sameAs: personSameAs,
+  }
+}
+
+// What each listed page is, beyond a plain WebPage (SCH-3).
+const pageTypes = {
+  about: { '@type': 'ProfilePage', mainEntity: { '@id': personId } },
+  projects: { '@type': 'CollectionPage' },
+}
+
+function siteGraph(kind, page, url) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'WebSite', '@id': `${siteUrl}/#website`, url: `${siteUrl}/`,
-        name: siteName, description: pages.home.description, inLanguage: 'en-US',
-        publisher: { '@id': `${siteUrl}/#person` },
+        name: siteName, description: siteDescription, inLanguage: 'en-US',
+        publisher: { '@id': personId },
       },
-      {
-        '@type': 'Person', '@id': `${siteUrl}/#person`, name: authorName, url: `${siteUrl}/`,
-        sameAs: [
-          'https://github.com/jorgeasaurus',
-          'https://mvp.microsoft.com/en-US/MVP/profile/79a79af0-1218-4504-b4ee-082ae4ff75f6',
-          'https://www.youtube.com/@jorgeasaurus',
-        ],
-      },
+      personNode(),
       {
         '@type': 'WebPage', '@id': url, url, name: page.title, description: page.description,
         isPartOf: { '@id': `${siteUrl}/#website` },
+        ...pageTypes[kind],
       },
     ],
   }
 }
 
-export function getPageMetadata(kind, { post, filtered = false } = {}) {
+function articleGraph(post, url, imageUrl, tags, modified) {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      personNode(),
+      {
+        '@type': 'Article',
+        '@id': `${url}#article`,
+        headline: post.title,
+        description: post.description,
+        image: [imageUrl],
+        datePublished: post.date,
+        dateModified: modified,
+        author: { '@id': personId },
+        publisher: { '@id': personId },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+        url,
+        ...(tags.length > 0 ? { keywords: tags.join(', ') } : {}),
+        ...(post.faq?.length ? {
+          hasPart: {
+            '@type': 'FAQPage',
+            '@id': `${url}#faq`,
+            mainEntity: post.faq.map(({ question, answer }) => ({
+              '@type': 'Question',
+              name: question,
+              acceptedAnswer: { '@type': 'Answer', text: answer },
+            })),
+          },
+        } : {}),
+      },
+    ],
+  }
+}
+
+// `modified` is the day a post last changed (resolvePostModified in
+// postDates.mjs); without it a post's own `updated` or publication date stands.
+export function getPageMetadata(kind, { post, filtered = false, modified } = {}) {
   if (kind === 'post' && !post) throw new Error('Post metadata is required')
   const page = kind === 'post' ? { ...post, path: `/${post.slug}` } : pages[kind]
   if (!page) throw new Error(`Unknown page metadata kind: ${kind}`)
@@ -73,6 +136,7 @@ export function getPageMetadata(kind, { post, filtered = false } = {}) {
   const image = (isArticle && post.socialImage) || defaultImage
   const imageUrl = `${siteUrl}${image.src}`
   const tags = isArticle ? post.tags ?? [] : []
+  const dateModified = isArticle ? modified ?? post.updated ?? post.date : null
   const meta = [
     { name: 'description', content: page.description },
     { name: 'robots', content: isUtility ? 'noindex,nofollow' : kind === 'home' && filtered ? 'noindex,follow' : 'index,follow' },
@@ -94,39 +158,18 @@ export function getPageMetadata(kind, { post, filtered = false } = {}) {
     { name: 'twitter:image', content: imageUrl },
     ...(isArticle ? [
       { property: 'article:published_time', content: post.date },
+      ...(dateModified !== post.date ? [{ property: 'article:modified_time', content: dateModified }] : []),
       { property: 'article:author', content: authorName },
       ...tags.map((tag) => ({ property: 'article:tag', content: tag })),
     ] : []),
   ]
 
-  const jsonLd = isUtility ? null : isArticle ? {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: post.title,
-    description: post.description,
-    image: [imageUrl],
-    datePublished: post.date,
-    dateModified: post.date,
-    author: { '@type': 'Person', name: authorName, url: `${siteUrl}/` },
-    publisher: { '@type': 'Person', name: siteName, url: `${siteUrl}/` },
-    mainEntityOfPage: { '@type': 'WebPage', '@id': url },
-    url,
-    ...(tags.length > 0 ? { keywords: tags.join(', ') } : {}),
-    ...(post.faq?.length ? {
-      hasPart: {
-        '@type': 'FAQPage',
-        '@id': `${url}#faq`,
-        mainEntity: post.faq.map(({ question, answer }) => ({
-          '@type': 'Question',
-          name: question,
-          acceptedAnswer: { '@type': 'Answer', text: answer },
-        })),
-      },
-    } : {}),
-  } : siteGraph(page, url)
+  const jsonLd = isUtility ? null
+    : isArticle ? articleGraph(post, url, imageUrl, tags, dateModified)
+    : siteGraph(kind, page, url)
 
   return {
-    title: kind === 'home' ? siteName : `${page.title} | ${siteName}`,
+    title: kind === 'home' ? page.title : `${page.title} | ${siteName}`,
     canonical: isUtility ? null : url,
     meta,
     jsonLd,
