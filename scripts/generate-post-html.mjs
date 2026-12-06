@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { escapeXml, loadPostsWithModified } from './lib/site.mjs'
 import { getPageMetadata, serializeJsonLd } from '../src/lib/pageMetadata.mjs'
+import { buildTopics } from '../src/lib/topics.mjs'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const distDir = resolve(rootDir, 'dist')
@@ -74,6 +75,11 @@ const pages = [
       ...getPageMetadata('post', { post, modified: post.modified }),
       modulePreloads: modulePreloads('src/pages/Post.tsx', `src/content/${post.slug}.mdx`),
     },
+  })),
+  // Every topic hub, indexed or not, so each tag link has a page (SEO-3).
+  ...buildTopics(posts).map((topic) => ({
+    path: `${topic.path.slice(1)}/index.html`,
+    metadata: getPageMetadata('topic', { topic }),
   })),
   { path: '404.html', metadata: getPageMetadata('not-found') },
 ]

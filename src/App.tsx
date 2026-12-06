@@ -14,6 +14,7 @@ function App() {
         <Suspense fallback={<RouteLoading />}>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/topics/:topic" element={<Home />} />
             <Route path="/social-card" element={<SocialCard />} />
             <Route path="/post/:slug" element={<Post />} />
             <Route path="/about" element={<About />} />

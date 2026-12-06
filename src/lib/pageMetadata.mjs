@@ -68,6 +68,7 @@ function personNode() {
 const pageTypes = {
   about: { '@type': 'ProfilePage', mainEntity: { '@id': personId } },
   projects: { '@type': 'CollectionPage' },
+  topic: { '@type': 'CollectionPage' },
 }
 
 function siteGraph(kind, page, url) {
@@ -125,9 +126,13 @@ function articleGraph(post, url, imageUrl, tags, modified) {
 
 // `modified` is the day a post last changed (resolvePostModified in
 // postDates.mjs); without it a post's own `updated` or publication date stands.
-export function getPageMetadata(kind, { post, filtered = false, modified } = {}) {
+// `topic` is a hub from buildTopics in topics.mjs (SEO-3).
+export function getPageMetadata(kind, { post, topic, modified } = {}) {
   if (kind === 'post' && !post) throw new Error('Post metadata is required')
-  const page = kind === 'post' ? { ...post, path: `/${post.slug}` } : pages[kind]
+  if (kind === 'topic' && !topic) throw new Error('Topic metadata is required')
+  const page = kind === 'post' ? { ...post, path: `/${post.slug}` }
+    : kind === 'topic' ? { title: topic.title, description: topic.description, path: topic.path }
+    : pages[kind]
   if (!page) throw new Error(`Unknown page metadata kind: ${kind}`)
 
   const url = `${siteUrl}${page.path}`
@@ -139,7 +144,7 @@ export function getPageMetadata(kind, { post, filtered = false, modified } = {})
   const dateModified = isArticle ? modified ?? post.updated ?? post.date : null
   const meta = [
     { name: 'description', content: page.description },
-    { name: 'robots', content: isUtility ? 'noindex,nofollow' : kind === 'home' && filtered ? 'noindex,follow' : 'index,follow' },
+    { name: 'robots', content: isUtility ? 'noindex,nofollow' : kind === 'topic' && !topic.indexed ? 'noindex,follow' : 'index,follow' },
     { property: 'og:title', content: page.title },
     { property: 'og:description', content: page.description },
     { property: 'og:site_name', content: siteName },

@@ -6,7 +6,7 @@ interface PostTagsProps {
   className?: string
 }
 
-/* A note's tags: quiet links, each to the listing filtered by it (`/?tag=`). */
+/* A note's tags: quiet links, each to its topic hub (`/topics/<tag>`). */
 export default function PostTags({ tags, className }: PostTagsProps) {
   if (!tags?.length) return null
   return (

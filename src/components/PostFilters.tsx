@@ -1,13 +1,9 @@
-import { useEffect, useRef, type FocusEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import {
-  categories,
-  categoryLabel,
-  filterPosts,
-  listingCategory,
-} from '../lib/postSearch.mjs'
-import type { PostMeta } from '../lib/posts'
-import { ControlButton } from './Controls'
+import { useEffect, useRef, type CSSProperties, type FocusEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { categories, topicPath } from '../lib/postSearch.mjs'
+import { topicBySlug } from '../lib/siteTopics'
+import type { Topic } from '../lib/topics.mjs'
+import posts from '../content/posts'
 
 /* Scrolls a row that scrolls sideways so the pill is wholly inside it. */
 function revealInRow(row: HTMLElement, pill: HTMLElement) {
@@ -19,30 +15,26 @@ function revealInRow(row: HTMLElement, pill: HTMLElement) {
   else if (end > row.scrollLeft + row.clientWidth) row.scrollLeft = end - row.clientWidth
 }
 
-interface PostFiltersProps {
-  posts: PostMeta[]
-  matchCount: number
-}
+// All, then one pill per category, each a link to its listing (SEO-3).
+const pills = [
+  { slug: '', label: 'All', to: '/', count: posts.length },
+  ...categories.map(({ slug, label }) => ({ slug, label, to: topicPath(slug), count: topicBySlug.get(slug)?.posts.length ?? 0 })),
+]
+
+const pressedTint = { '--control-tint': 'var(--sprout-bright)' } as CSSProperties
 
 /*
-  One filter system: the category pills. A keyword (`?tag=`) has no control of
-  its own; a link that carries one still filters, and the filter names it
-  beside `Clear filter`.
+  The category pills, as links to the listing of every note and to each
+  category's hub; the current one is lit. On a tag's hub no pill is current,
+  and the tag is named beside `Clear filter`.
 */
-export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const category = listingCategory(searchParams.get('category'))
-  const tag = searchParams.get('tag') ?? ''
-  const categoryChoices: ReadonlyArray<{ slug: string; label: string }> =
-    category && !categories.some((item) => item.slug === category)
-      ? [...categories, { slug: category, label: categoryLabel(category) }]
-      : categories
-
+export default function PostFilters({ topic }: { topic?: Topic }) {
+  const current = topic?.slug ?? ''
   const pillsRef = useRef<HTMLDivElement>(null)
   const pressedRef = useRef(false)
 
   // On a narrow screen the pills are one row that scrolls sideways. The
-  // pressed pill is brought into that row's view when the filter arrives from
+  // current pill is brought into that row's view when the page arrives from
   // a link or history; a pill pressed here is already in view and stays put.
   useEffect(() => {
     if (pressedRef.current) {
@@ -50,12 +42,12 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
       return
     }
     const row = pillsRef.current
-    const pill = row?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    const pill = row?.querySelector<HTMLElement>('[aria-current="page"]')
     if (row && pill) revealInRow(row, pill)
-  }, [category])
+  }, [current])
 
   // A narrower window can turn the wrapped pills into the scrolling row, so
-  // the pressed pill is brought back into view when the row's width changes.
+  // the current pill is brought back into view when the row's width changes.
   useEffect(() => {
     const row = pillsRef.current
     if (!row || typeof ResizeObserver === 'undefined') return
@@ -63,7 +55,7 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
     const observer = new ResizeObserver(() => {
       if (row.clientWidth === width) return
       width = row.clientWidth
-      const pill = row.querySelector<HTMLElement>('[aria-pressed="true"]')
+      const pill = row.querySelector<HTMLElement>('[aria-current="page"]')
       if (pill) revealInRow(row, pill)
     })
     observer.observe(row)
@@ -77,35 +69,16 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
     if (pill instanceof HTMLElement && pill.matches(':focus-visible')) revealInRow(event.currentTarget, pill)
   }
 
-  function selectCategory(value: string) {
-    pressedRef.current = value !== category
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current)
-      next.delete('q')
-      next.delete('page')
-      if (value) next.set('category', value)
-      else next.delete('category')
-      return next
-    })
-  }
-
-  // `Clear filter` leaves the page with the filter; focus moves to the `All`
-  // pill instead of falling back to the document.
+  // `Clear filter` leaves the hub; focus moves to the `All` pill instead of
+  // falling back to the document.
   function focusAllPill() {
     requestAnimationFrame(() => {
-      pillsRef.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+      pillsRef.current?.querySelector<HTMLElement>('a')?.focus({ preventScroll: true })
     })
   }
 
-  const pills = [{ slug: '', label: 'All' }, ...categoryChoices]
-
   return (
-    <form
-      className="post-filters"
-      role="search"
-      aria-label="Filter posts"
-      onSubmit={(event) => event.preventDefault()}
-    >
+    <div className="post-filters" role="search" aria-label="Filter posts">
       <div
         className="category-pills"
         role="group"
@@ -114,26 +87,29 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
         onFocus={revealFocused}
       >
         {pills.map((item) => {
-          const active = category === item.slug
+          const active = current === item.slug
           return (
-            <ControlButton
+            <Link
               key={item.slug || 'all'}
-              className={`category-pill${active ? ' category-pill--active' : ''}`}
-              tint={active ? 'var(--sprout-bright)' : undefined}
-              aria-pressed={active}
-              onClick={() => selectCategory(item.slug)}
+              to={item.to}
+              className={`control category-pill${active ? ' category-pill--active' : ''}`}
+              data-size="lg"
+              data-tint={active ? '' : undefined}
+              style={active ? pressedTint : undefined}
+              aria-current={active ? 'page' : undefined}
+              onClick={() => { pressedRef.current = !active }}
             >
               <span>{item.label}</span>
-              <span className="category-pill__count">{filterPosts(posts, { category: item.slug, tag }).length}</span>
-            </ControlButton>
+              <span className="category-pill__count">{item.count}</span>
+            </Link>
           )
         })}
       </div>
-      {(category || tag) && (
+      {topic && (
         <div className="post-filters__active">
-          {tag && (
+          {topic.kind === 'tag' && (
             <p className="post-filters__keyword">
-              Keyword <span>{tag}</span>
+              Keyword <span>{topic.slug}</span>
             </p>
           )}
           <Link className="tag-filter-clear" to="/" onClick={focusAllPill}>
@@ -141,16 +117,9 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
           </Link>
         </div>
       )}
-      <p
-        className={`post-filter-status${matchCount === 0 ? ' post-filter-status--empty' : ' visually-hidden'}`}
-        role="status"
-      >
-        {matchCount === 0
-          ? 'No posts match these filters.'
-          : category || tag
-            ? `${matchCount} ${matchCount === 1 ? 'post' : 'posts'} shown.`
-            : ''}
+      <p className="post-filter-status visually-hidden" role="status">
+        {topic ? `${topic.posts.length} ${topic.posts.length === 1 ? 'post' : 'posts'} shown.` : ''}
       </p>
-    </form>
+    </div>
   )
 }

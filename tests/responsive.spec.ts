@@ -102,7 +102,8 @@ for (const width of [320, 390]) {
       await expect(page).toHaveURL(/\/about$/)
       await page.getByRole('link', { name: 'Jorgeasaurus', exact: true }).tap()
       await expect(page.getByRole('heading', { level: 1, name: 'Jorgeasaurus' })).toBeVisible()
-      const intune = page.getByRole('button', { name: /^Intune\b/ })
+      // The category pills are links to the topic hubs (SEO-3).
+      const intune = page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ })
       await intune.scrollIntoViewIfNeeded()
       let pillTop = null
       await expect.poll(async () => {
@@ -112,16 +113,17 @@ for (const width of [320, 390]) {
         return stable
       }).toBe(true)
       await intune.tap()
-      await expect(intune).toHaveAttribute('aria-pressed', 'true')
-      await expect(page).toHaveURL(/category=intune/)
+      await expect(intune).toHaveAttribute('aria-current', 'page')
+      await expect(page).toHaveURL(/\/topics\/intune$/)
       const row = page.locator('.archive-row__link').nth(2)
       const title = (await row.textContent())!.trim()
       await row.scrollIntoViewIfNeeded()
       await row.tap()
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
       await page.goBack()
-      await expect(page).toHaveURL(/category=intune/)
+      await expect(page).toHaveURL(/\/topics\/intune$/)
       await page.goto('/?tag=windows')
+      await expect(page).toHaveURL(/\/topics\/windows$/)
       await expect(page.locator('.post-filters__keyword')).toHaveText('Keyword windows')
       await page.getByRole('link', { name: 'Clear filter ×' }).tap()
       await expect(page).toHaveURL(/\/$/)

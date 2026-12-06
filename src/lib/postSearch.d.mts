@@ -42,4 +42,10 @@ export interface ListingPathInput {
   tag?: string | null
 }
 
+export const topicsPath: string
+
+export function topicPath(slug: string): string
+
 export function listingPath(filters?: ListingPathInput): string
+
+export function legacyListingRedirect(pathname: string, search: string): string | null

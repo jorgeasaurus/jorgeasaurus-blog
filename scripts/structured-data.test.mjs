@@ -6,7 +6,7 @@
 // Person node, the one at /#person; every author, publisher and profile
 // subject points at it by @id; a post has one Article whose dates are the
 // post's, and the sitemap's <lastmod> is its dateModified; /about is a
-// ProfilePage and /projects is a CollectionPage.
+// ProfilePage; /projects and every topic hub are CollectionPages.
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -72,7 +72,7 @@ for (const { loc, lastmod } of entries) {
     const post = posts.get(loc)
     if (!post) {
       assert.equal(articles.length, 0, 'Article nodes on a page that is not a post')
-      const type = pageTypes[path]
+      const type = pageTypes[path] ?? (path.startsWith('topics/') ? 'CollectionPage' : undefined)
       if (type) {
         const page = nodes.find((node) => node['@id'] === loc)
         assert.deepEqual(typesOf(page ?? {}), [type], 'page type')

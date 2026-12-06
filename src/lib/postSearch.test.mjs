@@ -6,6 +6,7 @@ import {
   categoryLabel,
   filterPosts,
   groupPostsByYear,
+  legacyListingRedirect,
   listingCategory,
   listingPath,
 } from './postSearch.mjs'
@@ -40,15 +41,31 @@ test('category and keyword filters combine', () => {
   assert.equal(filterPosts(posts, { category: 'intune' }).length, 2)
 })
 
-test('listing paths keep category and keyword shareable and drop the page', () => {
+test('listing paths name the topic hub of a category or a tag, the tag when both are given', () => {
   assert.equal(listingPath({}), '/')
   assert.equal(
     listingPath({ category: 'intune', tag: 'windows', page: 2 }),
-    '/?category=intune&tag=windows',
+    '/topics/windows',
   )
   assert.equal(listingPath({ category: '', tag: null }), '/')
-  assert.equal(listingPath({ category: 'ai' }), '/?category=career')
-  assert.equal(listingPath({ category: 'microsoft-graph' }), '/?category=powershell')
+  assert.equal(listingPath({ category: 'intune' }), '/topics/intune')
+  assert.equal(listingPath({ category: 'ai' }), '/topics/career')
+  assert.equal(listingPath({ category: 'microsoft-graph' }), '/topics/powershell')
+  assert.equal(listingPath({ tag: 'microsoft-graph' }), '/topics/microsoft-graph')
+})
+
+test('listing addresses from before the hubs move to the hub, or drop the old parameters', () => {
+  assert.equal(legacyListingRedirect('/', '?category=intune'), '/topics/intune')
+  assert.equal(legacyListingRedirect('/', '?category=endpoint-management'), '/topics/intune')
+  assert.equal(legacyListingRedirect('/', '?tag=jamf'), '/topics/jamf')
+  assert.equal(legacyListingRedirect('/', '?category=career&tag=jamf&page=3'), '/topics/jamf')
+  assert.equal(legacyListingRedirect('/', '?page=2'), '/')
+  assert.equal(legacyListingRedirect('/', '?theme=admin&category=intune'), '/topics/intune?theme=admin')
+  // After a server redirect, which keeps the query string.
+  assert.equal(legacyListingRedirect('/topics/intune', '?category=intune'), '/topics/intune')
+  assert.equal(legacyListingRedirect('/', ''), null)
+  assert.equal(legacyListingRedirect('/', '?theme=admin'), null)
+  assert.equal(legacyListingRedirect('/topics/windows', ''), null)
 })
 
 test('small categories fold into three shelves', () => {

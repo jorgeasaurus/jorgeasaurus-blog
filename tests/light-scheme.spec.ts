@@ -263,7 +263,7 @@ test('more contrast, reduced transparency and forced colours hold in light', asy
   await page.goto('/')
   await expect(pill).toBeVisible()
   expect(await pill.evaluate((element) => Number.parseFloat(getComputedStyle(element).borderTopWidth))).toBeGreaterThanOrEqual(1)
-  const all = page.getByRole('button', { name: /^All\b/ })
+  const all = page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^All\b/ })
   await all.focus()
   expect(await all.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none')
 })

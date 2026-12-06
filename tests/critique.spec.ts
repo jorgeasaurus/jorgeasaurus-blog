@@ -33,7 +33,7 @@ test('subscribe modal stays closed and the inline form remains', async ({ page }
 })
 
 test('posts carry at most one quiet category label, quiet tag links on the lead, and no tag chips', async ({ page }) => {
-  for (const path of ['/', '/?page=2', '/?category=intune']) {
+  for (const path of ['/', '/?page=2', '/topics/intune']) {
     await page.goto(path)
     await expect(page.locator('main .post-card-tags, main .post-card-tags a')).toHaveCount(0)
     const lead = page.locator('.post-card--featured')
@@ -55,7 +55,7 @@ test('posts carry at most one quiet category label, quiet tag links on the lead,
     expect(await lead.locator('a').count()).toBe(2 + tagCount)
     for (const tag of await tags.all()) {
       const href = await tag.getAttribute('href')
-      expect(href).toBe(`/?tag=${encodeURIComponent((await tag.textContent())!.trim())}`)
+      expect(href).toBe(`/topics/${encodeURIComponent((await tag.textContent())!.trim())}`)
       const chip = await tag.evaluate((element) => {
         const computed = getComputedStyle(element)
         return { transform: computed.textTransform, size: Number.parseFloat(computed.fontSize), background: computed.backgroundColor, border: computed.borderTopWidth }
@@ -110,7 +110,7 @@ test('one archive replaces the pager', async ({ page }) => {
     await expect(page.getByText('← Newer', { exact: true })).toHaveCount(0)
     await expect(page.getByText('Older →', { exact: true })).toHaveCount(0)
     await expect(page.locator('.pagination, .pagination-link, .pagination-link--disabled')).toHaveCount(0)
-    const all = Number((await page.getByRole('button', { name: /^All\b/ }).textContent())?.match(/\d+/)?.[0])
+    const all = Number((await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^All\b/ }).textContent())?.match(/\d+/)?.[0])
     await expect(page.locator('.post-card')).toHaveCount(1)
     await expect(page.locator('.archive-row')).toHaveCount(all - 1)
   }
@@ -277,8 +277,8 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
   await page.goto('/')
   const compact = page.getByRole('navigation', { name: 'Primary navigation' })
   const compactMenu = compact.getByRole('button', { name: 'Menu' })
-  await page.getByRole('button', { name: /^Intune\b/ }).click()
-  await expect(page).toHaveURL(/category=intune/)
+  await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
+  await expect(page).toHaveURL(/\/topics\/intune$/)
   await compactMenu.click()
   await compact.getByRole('link', { name: 'Home', exact: true }).focus()
   await page.goBack()

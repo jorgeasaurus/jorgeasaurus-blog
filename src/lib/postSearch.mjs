@@ -45,12 +45,37 @@ export function groupPostsByYear(posts) {
   return groups
 }
 
-// The listing is one page: a legacy `page` is not carried into new links.
+export const topicsPath = '/topics'
+
+export function topicPath(slug) {
+  return `${topicsPath}/${encodeURIComponent(slug)}`
+}
+
+// Where a category or a tag is listed: its topic hub (SEO-3), a category's
+// being its shelf's. A tag is the narrower of the two, so it wins when both
+// are given. With neither, the listing of every post.
 export function listingPath({ category, tag } = {}) {
-  const params = new URLSearchParams()
+  if (tag) return topicPath(tag)
   const shelf = listingCategory(category)
-  if (shelf) params.set('category', shelf)
-  if (tag) params.set('tag', tag)
-  const search = params.toString()
-  return search ? `/?${search}` : '/'
+  return shelf ? topicPath(shelf) : '/'
+}
+
+const legacyParams = ['category', 'tag', 'page']
+
+/*
+  A listing URL from before the hubs, as the URL that replaces it, or null
+  for any other URL (SEO-3). `/?category=` and `/?tag=` are the hub of that
+  category or tag; `/?page=N` is the listing itself, which is one page. The
+  parameters are dropped wherever they appear, since a server redirect keeps
+  the query string; other parameters stay.
+*/
+export function legacyListingRedirect(pathname, search) {
+  const params = new URLSearchParams(search)
+  if (!legacyParams.some((key) => params.has(key))) return null
+  const path = pathname === '/'
+    ? listingPath({ category: params.get('category'), tag: params.get('tag') })
+    : pathname
+  for (const key of legacyParams) params.delete(key)
+  const rest = params.toString()
+  return rest ? `${path}?${rest}` : path
 }

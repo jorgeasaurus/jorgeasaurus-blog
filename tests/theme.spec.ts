@@ -36,7 +36,7 @@ test('a legacy admin query renders the reader and keeps the canonical url', asyn
   expect(await page.evaluate(() => document.cookie)).not.toContain('blog-theme')
 
   await page.locator('.post-card--featured .post-card__category').click()
-  await expect(page).toHaveURL(/category=/)
+  await expect(page).toHaveURL(/\/topics\/[a-z-]+$/)
   await expect(page).not.toHaveURL(/theme=/)
   await expectReader(page)
 })
@@ -69,8 +69,9 @@ test('blocked storage still renders the reader', async ({ page }) => {
   })
 
   await page.goto('/?theme=admin&category=intune')
+  await expect(page).toHaveURL(/\/topics\/intune\?theme=admin$/)
   await expectReader(page)
-  await expect(page.getByRole('button', { name: /^Intune\b/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ })).toHaveAttribute('aria-current', 'page')
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'About', exact: true }).click()
   await expect(page).toHaveURL(/\/about$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Jorge Suarez' })).toBeVisible()
@@ -78,11 +79,12 @@ test('blocked storage still renders the reader', async ({ page }) => {
   expect(messages.filter((message) => /hydrat|SecurityError|storage blocked/i.test(message))).toEqual([])
 })
 
-test('a classic theme query still filters on the reader', async ({ page }) => {
+test('a classic theme query with an old category filter opens the hub on the reader', async ({ page }) => {
   await page.goto('/?theme=classic&category=intune')
+  await expect(page).toHaveURL(/\/topics\/intune\?theme=classic$/)
   await expectReader(page)
-  await expect(page.getByRole('button', { name: /^Intune\b/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/')
+  await expect(page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ })).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/topics/intune')
 })
 
 test('the wordmark is fully visible on a narrow screen', async ({ page }) => {

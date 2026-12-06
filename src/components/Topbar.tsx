@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import SocialIcon from './SocialIcon'
+import { topicsPath } from '../lib/postSearch.mjs'
 
 const menuId = 'primary-menu'
 const primaryLinks = [
@@ -108,9 +109,11 @@ export default function Topbar() {
     }
   }, [open])
 
+  // Home and a topic hub are one listing that is not remounted between them,
+  // so the listing's own scroll to the top on arrival does not run.
   function scrollListingToTop(event: MouseEvent<HTMLAnchorElement>) {
     if (
-      pathname !== '/' ||
+      (pathname !== '/' && !pathname.startsWith(`${topicsPath}/`)) ||
       event.button !== 0 ||
       event.metaKey ||
       event.ctrlKey ||
