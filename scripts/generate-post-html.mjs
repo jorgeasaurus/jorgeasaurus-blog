@@ -80,7 +80,7 @@ const routeSources = {
 const [template, posts] = await Promise.all([readFile(indexPath, 'utf8'), loadPostsWithModified()])
 const pages = [
   { path: 'index.html', route: '/', metadata: getPageMetadata('home') },
-  ...['about', 'projects', 'social-card'].map((kind) => ({
+  ...['about', 'projects', 'topics', 'social-card'].map((kind) => ({
     path: `${kind}/index.html`,
     route: `/${kind}`,
     metadata: { ...getPageMetadata(kind), modulePreloads: modulePreloads(...(routeSources[kind] ?? [])) },

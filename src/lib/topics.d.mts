@@ -15,4 +15,6 @@ export interface Topic<P = PostMeta> {
 }
 
 export const minIndexedPosts: number
+/** The intro of /topics, the page listing every hub. */
+export const topicsIntro: string
 export function buildTopics<P extends Pick<PostMeta, 'date' | 'category' | 'tags'>>(posts: readonly P[]): Topic<P>[]

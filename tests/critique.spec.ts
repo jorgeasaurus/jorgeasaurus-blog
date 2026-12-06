@@ -116,19 +116,20 @@ test('one archive replaces the pager', async ({ page }) => {
   }
 })
 
-test('the top bar holds the wordmark, three destinations and RSS just above 840px', async ({ page }) => {
+test('the top bar holds the wordmark, five destinations and RSS just above 840px', async ({ page }) => {
   await page.setViewportSize({ width: 841, height: 800 })
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: 'Primary navigation' })
   const navBox = await nav.boundingBox()
   expect(navBox).not.toBeNull()
-  expect(await nav.getByRole('link').allTextContents()).toEqual(['>Jorgeasaurus', 'Home', 'Projects', 'About', 'RSS'])
+  // CRO-4: Start here and Topics sit beside the pages every visit uses.
+  expect(await nav.getByRole('link').allTextContents()).toEqual(['>Jorgeasaurus', 'Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS'])
   await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(nav.locator('[aria-current="page"]')).toHaveCount(1)
   for (const name of ['GitHub', 'LinkedIn', 'YouTube']) {
     await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0)
   }
-  for (const name of ['Home', 'Projects', 'About', 'RSS']) {
+  for (const name of ['Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS']) {
     const link = nav.getByRole('link', { name, exact: true })
     await expect(link).toBeVisible()
     const box = await link.boundingBox()
@@ -166,13 +167,13 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await page.keyboard.press('Tab')
     await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeFocused()
-    expect(await menu.getByRole('link').allTextContents()).toEqual(['Home', 'Projects', 'About', 'RSS'])
+    expect(await menu.getByRole('link').allTextContents()).toEqual(['Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS'])
     await expect(menu.getByRole('link', { name: 'RSS', exact: true })).toHaveAttribute('href', '/rss.xml')
     await expect(menu.getByRole('link', { name: 'RSS', exact: true })).toHaveAttribute('type', 'application/rss+xml')
     for (const name of ['GitHub', 'LinkedIn', 'YouTube']) {
       await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0)
     }
-    for (const name of ['Home', 'Projects', 'About', 'RSS']) {
+    for (const name of ['Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS']) {
       const link = nav.getByRole('link', { name, exact: true })
       await expect(link).toBeVisible()
       const box = await link.boundingBox()
@@ -246,8 +247,9 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
     bottom: element.getBoundingClientRect().bottom,
     view: window.innerHeight,
   }))
-  // Three destinations fit a landscape phone whole; were the list ever taller
-  // than the space under the bar, it would scroll inside the menu.
+  // Five destinations and RSS fit a landscape phone whole (in two columns);
+  // were the list ever taller than the space under the bar, it would scroll
+  // inside the menu.
   expect(bounds.scroll).toBeLessThanOrEqual(bounds.client + 1)
   expect(bounds.overflowY).toBe('auto')
   expect(bounds.maxHeight).toBeLessThanOrEqual(bounds.view)

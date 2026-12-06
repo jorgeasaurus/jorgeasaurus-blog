@@ -3511,6 +3511,17 @@ html:has(.reading-status) {
     display: none !important;
   }
 
+  /* On a landscape phone the six links in one column outrun the space under
+     the bar; in two columns every one stays in view without scrolling the
+     menu, in the same reading order. */
+  @media (max-height: 480px) {
+    .topbar-links {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+    }
+  }
+
   .topbar-links > * {
     flex-shrink: 0;
   }

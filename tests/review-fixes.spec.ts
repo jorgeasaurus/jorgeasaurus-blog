@@ -405,7 +405,7 @@ test('scrollable code takes keyboard focus with a name; the active top-bar link 
   await page.keyboard.press('ArrowRight')
   await expect.poll(() => pre.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
 
-  for (const [path, name] of [['/', 'Home'], ['/projects', 'Projects'], ['/about', 'About']] as const) {
+  for (const [path, name] of [['/', 'Home'], ['/learn-intune-powershell-automation', 'Start here'], ['/topics', 'Topics'], ['/projects', 'Projects'], ['/about', 'About']] as const) {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto(path)
     const nav = page.getByRole('navigation', { name: 'Primary navigation' })

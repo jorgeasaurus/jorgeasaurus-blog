@@ -6,11 +6,11 @@
 // Person node, the one at /#person; every author, publisher and profile
 // subject points at it by @id; a post has one Article whose dates are the
 // post's, and the sitemap's <lastmod> is its dateModified; /about is a
-// ProfilePage; /projects and every topic hub are CollectionPages. A post's
-// graph holds a BreadcrumbList from home through its category's hub to the
-// post, and a hub's one from home to the hub, each named by the page it
-// describes and each step a page the sitemap lists (SCH-2); no other page has
-// one.
+// ProfilePage; /projects, /topics and every topic hub are CollectionPages. A
+// post's graph holds a BreadcrumbList from home through its category's hub to
+// the post, and a hub's (and /topics') one from home to the hub, each named by
+// the page it describes and each step a page the sitemap lists (SCH-2); no
+// other page has one.
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -28,7 +28,7 @@ const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/gu)].map(([, body])
   lastmod: body.match(/<lastmod>([^<]+)<\/lastmod>/u)?.[1],
 }))
 const posts = new Map((await loadPostsWithModified()).map((post) => [`${siteUrl}/${post.slug}`, post]))
-const pageTypes = { '': 'WebPage', about: 'ProfilePage', projects: 'CollectionPage' }
+const pageTypes = { '': 'WebPage', about: 'ProfilePage', projects: 'CollectionPage', topics: 'CollectionPage' }
 const hubs = new Map(buildTopics([...posts.values()]).map((topic) => [`${siteUrl}${topic.path}`, topic]))
 const reference = { '@id': personId }
 
@@ -81,7 +81,8 @@ for (const { loc, lastmod } of entries) {
     const hub = hubs.get(loc)
     const trail = post
       ? [['Home', `${siteUrl}/`], [categoryLabel(post.category), `${siteUrl}/topics/${listingCategory(post.category)}`], [post.title, loc]]
-      : hub ? [['Home', `${siteUrl}/`], [hub.label, loc]] : null
+      : hub ? [['Home', `${siteUrl}/`], [hub.label, loc]]
+        : loc === `${siteUrl}/topics` ? [['Home', `${siteUrl}/`], ['Topics', loc]] : null
     if (!trail) {
       assert.equal(crumbs.length, 0, 'BreadcrumbList nodes on a page with no trail')
     } else {

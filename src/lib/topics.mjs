@@ -1,4 +1,6 @@
 import { placeholderIntro, topicCopy } from '../content/topics.mjs'
+
+export { topicsIntro } from '../content/topics.mjs'
 import { comparePostDatesDesc } from './postDates.mjs'
 import { categories, filterPosts, topicPath } from './postSearch.mjs'
 

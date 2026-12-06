@@ -96,7 +96,7 @@ test('static HTML matches hydrated metadata on public and utility pages', async 
   await blockExternalRequests(crawler, baseURL!)
   const rawPage = await crawler.newPage()
   try {
-    for (const path of ['/', '/about', '/projects', `/${firstPost.slug}`, '/social-card', '/404.html']) {
+    for (const path of ['/', '/about', '/projects', '/topics', '/topics/intune', `/${firstPost.slug}`, '/social-card', '/404.html']) {
       // Vite preview uses the SPA fallback for extensionless URLs, unlike production.
       const htmlPath = path === '/' || path.endsWith('.html') ? path : `${path}/index.html`
       await rawPage.goto(htmlPath, { waitUntil: 'domcontentloaded' })

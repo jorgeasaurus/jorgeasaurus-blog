@@ -42,6 +42,9 @@ export const topicCopy = {
   windows: { label: 'Windows' },
 }
 
+// TODO(jorge): intro for /topics, the page listing every hub (CRO-4).
+export const topicsIntro = 'Every field note, by category and by keyword.'
+
 // TODO(jorge): the placeholder intro every hub shows until its entry above
 // has an `intro`; smaller tag hubs (not indexed) keep it.
 export function placeholderIntro({ kind, label, posts }) {

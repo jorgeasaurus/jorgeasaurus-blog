@@ -7,7 +7,8 @@
 // the MDX rather than from the render; with two headings or more it holds its
 // outline, each h2 and h3 by the id the outline links to. A topic hub's HTML
 // (SEO-3) holds its name, its intro and a link to each of its posts; so do
-// the hubs left out of the sitemap, which are noindex.
+// the hubs left out of the sitemap, which are noindex. /topics (CRO-4) links
+// to every hub.
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -108,6 +109,9 @@ for (const url of urls) {
     if (topic) {
       assert.equal(topic.indexed, true, 'only indexed hubs are in the sitemap')
       assertHub(html, topic)
+    }
+    if (url === `${siteUrl}/topics`) {
+      for (const { path } of topics) assert.ok(html.includes(`href="${path}"`), `link to ${path}`)
     }
     const post = posts.get(url)
     if (!post) return

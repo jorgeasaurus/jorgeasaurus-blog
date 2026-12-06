@@ -5,6 +5,7 @@ import Home from './pages/Home.tsx'
 import NotFound from './pages/NotFound.tsx'
 import RouteLoading from './components/RouteLoading.tsx'
 import SocialCard from './pages/SocialCard.tsx'
+import Topics from './pages/Topics.tsx'
 import { About, Post, Projects } from './routes.ts'
 import { useAppOpened } from './hooks/useArrivalScroll.ts'
 
@@ -17,6 +18,7 @@ function App() {
       <Suspense fallback={<RouteLoading />}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/topics" element={<Topics />} />
           <Route path="/topics/:topic" element={<Home />} />
           <Route path="/social-card" element={<SocialCard />} />
           <Route path="/post/:slug" element={<Post />} />

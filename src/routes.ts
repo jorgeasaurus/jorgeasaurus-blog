@@ -80,6 +80,7 @@ export const Projects = lazyRoute(() => import('./pages/Projects.tsx'))
 const pages: Record<string, LazyRoute | undefined> = {
   '': undefined,
   '/social-card': undefined,
+  '/topics': undefined,
   '/about': About,
   '/projects': Projects,
 }

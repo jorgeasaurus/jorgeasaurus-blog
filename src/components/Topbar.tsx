@@ -4,8 +4,12 @@ import SocialIcon from './SocialIcon'
 import { topicsPath } from '../lib/postSearch.mjs'
 
 const menuId = 'primary-menu'
+// A first-time reader's way in, and the list of topics, sit beside the
+// pages every visit uses (CRO-4).
 const primaryLinks = [
   { to: '/', label: 'Home' },
+  { to: '/learn-intune-powershell-automation', label: 'Start here' },
+  { to: topicsPath, label: 'Topics' },
   { to: '/projects', label: 'Projects' },
   { to: '/about', label: 'About' },
 ] as const

@@ -32,8 +32,14 @@ function buildSitemap(posts) {
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>`,
-    // The topic hubs search engines index (SEO-3); a hub last changed when
-    // its newest post was published.
+    // The list of hubs (CRO-4) and the hubs search engines index (SEO-3); a
+    // hub last changed when its newest post was published.
+    `  <url>
+    <loc>${siteUrl}/topics</loc>
+    <lastmod>${latestDate}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>`,
     ...buildTopics(posts).filter((topic) => topic.indexed).map((topic) => `  <url>
     <loc>${escapeXml(`${siteUrl}${topic.path}`)}</loc>
     <lastmod>${formatPostDateIso(topic.posts[0].date)}</lastmod>

@@ -8,10 +8,10 @@ export const siteDescription: string
 export const siteTagline: string
 export const homeTitle: string
 export const personId: string
-export type PageKind = 'home' | 'about' | 'projects' | 'social-card' | 'not-found' | 'post' | 'topic'
+export type PageKind = 'home' | 'about' | 'projects' | 'topics' | 'social-card' | 'not-found' | 'post' | 'topic'
 export interface PageMetadataOptions {
   post?: PostMeta
-  topic?: Pick<Topic<unknown>, 'title' | 'description' | 'path' | 'indexed'>
+  topic?: Pick<Topic<unknown>, 'label' | 'title' | 'description' | 'path' | 'indexed'>
   modified?: string
 }
 export interface PageMetadata {

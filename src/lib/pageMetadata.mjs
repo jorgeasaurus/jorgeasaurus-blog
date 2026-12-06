@@ -1,5 +1,5 @@
 import { person, personSameAs } from './person.mjs'
-import { categories, categoryLabel, listingCategory, topicPath } from './postSearch.mjs'
+import { categories, categoryLabel, listingCategory, topicPath, topicsPath } from './postSearch.mjs'
 
 export const siteUrl = 'https://www.jorgeasaur.us'
 export const siteName = 'Jorgeasaurus'
@@ -36,6 +36,12 @@ const pages = {
     description: 'Projects by Jorgeasaurus: endpoint engineering tools, Microsoft Graph apps, PowerShell modules, and automation projects.',
     path: '/projects',
   },
+  // Every topic hub (CRO-4).
+  topics: {
+    title: 'Topics',
+    description: 'Every Jorgeasaurus field note by topic: Intune, PowerShell and Microsoft Graph, career and AI, and each keyword with its post count.',
+    path: topicsPath,
+  },
   'social-card': {
     title: 'Social Card',
     description: 'Internal tool for generating post social card images.',
@@ -69,11 +75,13 @@ function personNode() {
 const pageTypes = {
   about: { '@type': 'ProfilePage', mainEntity: { '@id': personId } },
   projects: { '@type': 'CollectionPage' },
+  topics: { '@type': 'CollectionPage' },
   topic: { '@type': 'CollectionPage' },
 }
 
 // Where a page sits below the home page (SCH-2): a post under its
-// category's hub, a hub under home. Pages with no trail get no BreadcrumbList.
+// category's hub, a hub and the list of hubs under home. Pages with no trail
+// get no BreadcrumbList.
 function breadcrumbTrail(kind, page, { post, topic }) {
   const home = { name: 'Home', path: '/' }
   if (kind === 'post') {
@@ -82,6 +90,7 @@ function breadcrumbTrail(kind, page, { post, topic }) {
     return [home, ...hub, { name: post.title, path: page.path }]
   }
   if (kind === 'topic') return [home, { name: topic.label, path: topic.path }]
+  if (kind === 'topics') return [home, { name: pages.topics.title, path: topicsPath }]
   return null
 }
 
