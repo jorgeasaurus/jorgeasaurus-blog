@@ -25,8 +25,7 @@ const app = (
 */
 function start() {
   void preloadRoute(window.location.pathname).then((ready) => {
-    const path = window.location.pathname.replace(/\/+$/, '') || '/'
-    if (ready && container.dataset.prerendered === path) hydrateRoot(container, app)
+    if (ready && container.dataset.prerendered === window.location.pathname) hydrateRoot(container, app)
     else createRoot(container).render(app)
   })
 }
@@ -34,6 +33,14 @@ function start() {
 // An address from before the topic hubs (SEO-3) is replaced before anything
 // renders: by the hub it named, loaded the way Vercel's redirect loads it, or,
 // when it named none, by the same page without the old parameters.
+// A built page answers with or without a trailing slash. The app knows each
+// page by the slash-free path it was built for, so the address is made that
+// before the router reads it.
+const slashless = window.location.pathname.replace(/\/+$/, '') || '/'
+if (slashless !== window.location.pathname) {
+  window.history.replaceState(window.history.state, '', `${slashless}${window.location.search}${window.location.hash}`)
+}
+
 const { pathname, search, hash } = window.location
 const legacy = legacyListingRedirect(pathname, search)
 if (legacy && new URL(legacy, window.location.origin).pathname !== pathname) {

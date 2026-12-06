@@ -87,3 +87,21 @@ for (const build of builds) {
     }
   })
 }
+
+// A built page is also served at its path with a trailing slash. The app
+// takes the slash-free address before it hydrates, so the page it draws is
+// the one that was built (the current link in the navigation included).
+test('a trailing slash opens the same page at its slash-free address', async ({ page }) => {
+  const problems: string[] = []
+  page.on('console', (message) => {
+    if (['error', 'warning'].includes(message.type()) && !/_vercel|Failed to load resource/.test(message.text())) problems.push(message.text())
+  })
+  page.on('pageerror', (error) => problems.push(error.message))
+  await page.goto('http://127.0.0.1:4174/about/')
+  await expect(page).toHaveURL('http://127.0.0.1:4174/about')
+  await expect.poll(() => page.evaluate(() =>
+    Object.keys(document.querySelector('#root > main') ?? {}).some((key) => key.startsWith('__react')),
+  )).toBe(true)
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page')
+  expect(problems).toEqual([])
+})
