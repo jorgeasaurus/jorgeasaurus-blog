@@ -1,4 +1,5 @@
 import { Children, isValidElement, useEffect, useRef, useState } from 'react'
+import { useOverflowsX } from '../lib/useOverflowsX'
 import { IconCheck, IconCopy } from './Icons'
 import { copyText } from '../lib/copyText'
 
@@ -44,6 +45,10 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
   const timer = useRef(0)
   const language = languageFromChildren(children)
 
+  // A block wider than its well scrolls sideways; it takes focus then, so a
+  // keyboard can scroll it too.
+  const scrollable = useOverflowsX(preRef)
+
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   async function copyCode() {
@@ -68,7 +73,14 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
-      <pre ref={preRef}>{children}</pre>
+      <pre
+        ref={preRef}
+        tabIndex={scrollable ? 0 : undefined}
+        role={scrollable ? 'group' : undefined}
+        aria-label={scrollable ? `${language} code, scrollable` : undefined}
+      >
+        {children}
+      </pre>
       <span className="visually-hidden" aria-live="polite">{copied ? 'Copied' : ''}</span>
     </div>
   )

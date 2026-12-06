@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
+import { ControlButton, ControlInput } from './Controls'
 
 type NewsletterSurface = 'panel' | 'inline'
 type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error'
@@ -18,10 +18,6 @@ export default function NewsletterSignup({
   const emailId = useId()
   const messageId = useId()
   const honeypotId = useId()
-  const panelRef = useLiquidGlassSurface<HTMLElement>({
-    borderRadius: 30,
-    type: 'rounded',
-  })
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<SubmitStatus>('idle')
   const [message, setMessage] = useState('')
@@ -30,6 +26,7 @@ export default function NewsletterSignup({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (isSubmitting) return
 
     const formData = new FormData(event.currentTarget)
     const website = String(formData.get('website') ?? '').trim()
@@ -81,8 +78,7 @@ export default function NewsletterSignup({
 
   return (
     <section
-      className={`newsletter-signup newsletter-signup--${surface}${isPanel ? ' glass-panel' : ''}`}
-      ref={isPanel ? panelRef : undefined}
+      className={`newsletter-signup newsletter-signup--${surface}${isPanel ? ' glass-panel liquid-glass-surface' : ''}`}
       aria-labelledby={`${emailId}-heading`}
     >
       <div className="newsletter-signup__content">
@@ -92,21 +88,26 @@ export default function NewsletterSignup({
         <div className="newsletter-signup__field">
           <label htmlFor={emailId}>Email address</label>
           <div className="newsletter-signup__controls">
-            <input
+            <ControlInput
               id={emailId}
               name="email"
               type="email"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onValueChange={setEmail}
               placeholder="you@example.com"
               autoComplete="email"
               aria-describedby={messageId}
-              disabled={isSubmitting}
+              readOnly={isSubmitting}
               required
             />
-            <button className="action action--primary" type="submit" disabled={isSubmitting}>
+            <ControlButton
+              className="newsletter-signup__submit"
+              type="submit"
+              variant="filled"
+              loading={isSubmitting}
+            >
               {isSubmitting ? 'Joining...' : 'Notify me'}
-            </button>
+            </ControlButton>
           </div>
         </div>
         <label className="newsletter-signup__trap" htmlFor={honeypotId}>

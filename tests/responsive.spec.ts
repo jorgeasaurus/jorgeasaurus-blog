@@ -101,24 +101,30 @@ for (const width of [320, 390]) {
       await expect(page).toHaveURL(/\/about$/)
       await page.getByRole('link', { name: 'Jorgeasaurus', exact: true }).tap()
       await expect(page.getByRole('heading', { level: 1, name: 'Jorgeasaurus' })).toBeVisible()
-      const older = page.getByRole('link', { name: 'Older →', exact: true })
-      await older.scrollIntoViewIfNeeded()
-      let olderTop = null
+      const intune = page.getByRole('button', { name: /^Intune\b/ })
+      await intune.scrollIntoViewIfNeeded()
+      let pillTop = null
       await expect.poll(async () => {
-        const top = await older.evaluate((element) => Math.round(element.getBoundingClientRect().top))
-        const stable = top === olderTop
-        olderTop = top
+        const top = await intune.evaluate((element) => Math.round(element.getBoundingClientRect().top))
+        const stable = top === pillTop
+        pillTop = top
         return stable
       }).toBe(true)
-      await older.tap()
-      await expect(page.locator('.pagination [aria-current="page"]')).toHaveText('2')
-      await page.getByRole('link', { name: '← Newer', exact: true }).tap()
-      await expect(page.locator('.pagination [aria-current="page"]')).toHaveText('1')
-      await page.locator('a[href*="?tag="]').first().tap()
-      await expect(page).toHaveURL(/[?&]tag=/)
-      await expect(page.getByLabel('Keyword', { exact: true })).not.toHaveValue('')
+      await intune.tap()
+      await expect(intune).toHaveAttribute('aria-pressed', 'true')
+      await expect(page).toHaveURL(/category=intune/)
+      const row = page.locator('.archive-row__link').nth(2)
+      const title = (await row.textContent())!.trim()
+      await row.scrollIntoViewIfNeeded()
+      await row.tap()
+      await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+      await page.goBack()
+      await expect(page).toHaveURL(/category=intune/)
+      await page.goto('/?tag=windows')
+      await expect(page.locator('.post-filters__keyword')).toHaveText('Keyword windows')
       await page.getByRole('link', { name: 'Clear filter ×' }).tap()
-      await expect(page.getByLabel('Keyword', { exact: true })).toHaveValue('')
+      await expect(page).toHaveURL(/\/$/)
+      await expect(page.locator('.post-filters__keyword')).toHaveCount(0)
       const email = page.getByRole('textbox', { name: 'Email address', exact: true })
       await email.fill('invalid')
       await page.getByRole('button', { name: 'Notify me', exact: true }).tap()

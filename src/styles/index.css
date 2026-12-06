@@ -1,12 +1,17 @@
 :root {
+  /* Ink: luminance follows attention. Reading text is the brightest thing on
+     the page; secondary copy steps down; chrome steps down again. */
   --ink: #ffffff;
-  --ink-soft: rgba(238, 255, 244, 0.78);
-  --ink-muted: rgba(225, 255, 235, 0.58);
-  --glass-line: rgba(211, 255, 225, 0.18);
-  --glass-line-strong: rgba(229, 255, 237, 0.34);
+  --ink-1: #f7fdf9;
+  --ink-2: rgba(232, 246, 237, 0.86);
+  --ink-3: rgba(222, 240, 229, 0.78);
+  --ink-4: rgba(222, 240, 229, 0.5);
   --sprout: #9df0b6;
   --sprout-bright: #d7ffe3;
   --deep-forest: #06100b;
+  /* System colours (Canvas, form controls, scrollbars) follow the scheme. */
+  --scheme: dark;
+  color-scheme: var(--scheme);
   font-family: 'Instrument Sans', sans-serif;
   line-height: 1.5;
   font-weight: 500;
@@ -17,6 +22,26 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/*
+  Light: chosen by the reader's system alone (no preference, or dark, keeps
+  the dark interface). The same photograph and the same one light source;
+  the sheets are bright frost and the ink is the forest's shade. The social
+  card keeps its published look in both.
+*/
+@media (prefers-color-scheme: light) {
+  :root:not(:has(.social-card-page)) {
+    --ink: #04100a;
+    --ink-1: #0b1a12;
+    --ink-2: #26382e;
+    --ink-3: #34473c;
+    --ink-4: rgba(11, 26, 18, 0.5);
+    --sprout: #237347;
+    --sprout-bright: #135533;
+    --deep-forest: #dde6e0;
+    --scheme: light;
+  }
 }
 
 *,
@@ -32,11 +57,7 @@ html {
 body {
   min-height: 100vh;
   margin: 0;
-  background:
-    radial-gradient(circle at 78% 6%, rgba(157, 240, 182, 0.14), transparent 24%),
-    radial-gradient(circle at 10% 18%, rgba(255, 255, 255, 0.08), transparent 20%),
-    linear-gradient(180deg, rgba(3, 8, 5, 0.02), rgba(3, 8, 5, 0.42)),
-    var(--deep-forest);
+  background: var(--deep-forest);
 }
 
 button,

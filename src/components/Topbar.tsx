@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import SocialIcon from './SocialIcon'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 
 const menuId = 'primary-menu'
+const primaryLinks = [
+  { to: '/', label: 'Home' },
+  { to: '/projects', label: 'Projects' },
+  { to: '/about', label: 'About' },
+] as const
 const compactQuery = '(max-width: 840px)'
 let focusMenuAfterNavigation = false
 
@@ -23,14 +27,6 @@ export default function Topbar() {
     if (shouldRestore) setFocusGeneration(focusGeneration + 1)
   }
   const navRef = useRef<HTMLElement | null>(null)
-  const glassRef = useLiquidGlassSurface<HTMLElement>({
-    borderRadius: 999,
-    type: 'pill',
-  })
-  const setNav = useCallback((node: HTMLElement | null) => {
-    navRef.current = node
-    if (typeof glassRef === 'function') glassRef(node)
-  }, [glassRef])
 
   useEffect(() => {
     if (!focusMenuAfterNavigation) return
@@ -150,7 +146,11 @@ export default function Topbar() {
     : <span className="brand-name">Jorgeasaurus</span>
 
   return (
-    <nav className="topbar glass-panel" aria-label="Primary navigation" ref={setNav}>
+    <nav
+      className="topbar glass-panel"
+      aria-label="Primary navigation"
+      ref={navRef}
+    >
       <Link to="/" className="brand-link" onClick={scrollListingToTop}>
         <span className="brand-prompt" aria-hidden="true">&gt;</span>
         {name}
@@ -164,68 +164,28 @@ export default function Topbar() {
       >
         Menu
       </button>
-      <div
-        id={menuId}
-        className="topbar-links"
-        hidden={compact && !open}
-        onClickCapture={closeFromLink}
-      >
-        <Link
-          to="/"
-          className={`nav-link nav-link--home ${pathname === '/' ? 'nav-link--active' : ''}`}
-          onClick={scrollListingToTop}
+      <div className="topbar-menu">
+        <div
+          id={menuId}
+          className="topbar-links"
+          hidden={compact && !open}
+          onClickCapture={closeFromLink}
         >
-          Home
-        </Link>
-        <Link
-          to="/projects"
-          className={`nav-link ${pathname === '/projects' ? 'nav-link--active' : ''}`}
-        >
-          Projects
-        </Link>
-        <Link
-          to="/about"
-          className={`nav-link ${pathname === '/about' ? 'nav-link--active' : ''}`}
-        >
-          About
-        </Link>
-        <div className="topbar-social">
-          <a
-            href="https://github.com/jorgeasaurus"
-            className="nav-link nav-link--icon nav-link--social"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub"
-          >
-            <SocialIcon name="github" />
-            <span>GitHub</span>
-          </a>
-          <a
-            href="https://www.linkedin.com/in/jorgeasaurus/"
-            className="nav-link nav-link--icon nav-link--social"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="LinkedIn"
-          >
-            <SocialIcon name="linkedin" />
-            <span>LinkedIn</span>
-          </a>
-          <a
-            href="https://www.youtube.com/@jorgeasaurus"
-            className="nav-link nav-link--icon nav-link--social"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="YouTube"
-          >
-            <SocialIcon name="youtube" />
-            <span>YouTube</span>
-          </a>
-          <a
-            href="/rss.xml"
-            className="nav-link nav-link--icon nav-link--social"
-            type="application/rss+xml"
-            aria-label="RSS"
-          >
+          {primaryLinks.map((link) => {
+            const current = pathname === link.to
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                className={`nav-link${link.to === '/' ? ' nav-link--home' : ''}${current ? ' nav-link--active' : ''}`}
+                aria-current={current ? 'page' : undefined}
+                onClick={link.to === '/' ? scrollListingToTop : undefined}
+              >
+                {link.label}
+              </Link>
+            )
+          })}
+          <a href="/rss.xml" className="nav-link nav-link--feed" type="application/rss+xml">
             <SocialIcon name="rss" />
             <span>RSS</span>
           </a>

@@ -117,6 +117,14 @@ function composite(foreground, background) {
 }
 
 export function brightestWindow(image, windowWidth, windowHeight) {
+  return luminanceWindow(image, windowWidth, windowHeight, 1)
+}
+
+export function darkestWindow(image, windowWidth, windowHeight) {
+  return luminanceWindow(image, windowWidth, windowHeight, -1)
+}
+
+function luminanceWindow(image, windowWidth, windowHeight, sign) {
   const { width, height, pixels } = image
   const integral = new Float64Array((width + 1) * (height + 1))
   for (let y = 0; y < height; y += 1) {
@@ -145,7 +153,7 @@ export function brightestWindow(image, windowWidth, windowHeight) {
   for (let y = 0; y + windowHeight <= height; y += step) {
     for (let x = 0; x + windowWidth <= width; x += step) {
       const luminance = sum(x, y, windowWidth, windowHeight) / (windowWidth * windowHeight)
-      if (luminance > best.luminance) best = { x, y, luminance }
+      if (best.luminance < 0 || sign * luminance > sign * best.luminance) best = { x, y, luminance }
     }
   }
   return best
@@ -198,7 +206,7 @@ export function maxChannelDelta(before, after, point, radius) {
 
 async function hideGlass(page) {
   await page.evaluate(() => {
-    document.querySelectorAll('.glass-panel, .backdrop-credit').forEach((element) => {
+    document.querySelectorAll('.glass-panel, .site-footer').forEach((element) => {
       if (element.id === 'contrast-probe') return
       element.setAttribute('data-contrast-hidden', 'true')
       element.style.setProperty('visibility', 'hidden', 'important')
@@ -219,9 +227,13 @@ const probeMarkup = {
   card: `
     <p class="post-card-date" data-sample="date"><time>October 22, 2026</time><span>5 min read</span></p>
     <ul class="post-card-tags"><li><a data-sample="tag" href="/">Intune</a></li></ul>
+    <p class="post-card__meta"><time data-sample="lead-date">November 21, 2026</time></p>
+    <p class="post-card__meta"><a class="post-card__category" data-sample="lead-category" href="/">Intune</a></p>
+    <p><time class="archive-row__date" data-sample="row-date">Nov 21</time></p>
   `,
   hero: `
     <button class="category-pill" type="button" data-sample="pill">Intune</button>
+    <p class="post-filters__keyword" data-sample="keyword">Keyword</p>
   `,
 }
 
@@ -281,13 +293,13 @@ export async function measureSurface(page, kind, bright) {
   })
 }
 
-export async function measureBrightestGlass(page) {
+export async function measureBrightestGlass(page, pick = brightestWindow) {
   await page.addStyleTag({
     content: '*,*::before,*::after{animation:none !important;transition:none !important}',
   })
   await hideGlass(page)
   const backdrop = decodePng(await page.screenshot({ type: 'png' }))
-  const bright = brightestWindow(backdrop, 520, 210)
+  const bright = pick(backdrop, 520, 210)
   await showGlass(page)
   const card = await measureSurface(page, 'card', bright)
   const hero = await measureSurface(page, 'hero', bright)

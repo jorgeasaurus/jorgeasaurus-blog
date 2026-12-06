@@ -35,8 +35,8 @@ test('a legacy admin query renders the reader and keeps the canonical url', asyn
   expect(await page.evaluate(() => localStorage.getItem('blog-theme'))).toBeNull()
   expect(await page.evaluate(() => document.cookie)).not.toContain('blog-theme')
 
-  await page.getByRole('link', { name: 'Older →', exact: true }).click()
-  await expect(page).toHaveURL(/page=2/)
+  await page.locator('.post-card--featured .post-card__category').click()
+  await expect(page).toHaveURL(/category=/)
   await expect(page).not.toHaveURL(/theme=/)
   await expectReader(page)
 })
@@ -101,7 +101,8 @@ test('primary navigation stays inside the pill from 901 to 1080px', async ({ pag
     const nav = page.getByRole('navigation', { name: 'Primary navigation' })
     const navBox = await nav.boundingBox()
     expect(navBox, `nav at ${width}`).not.toBeNull()
-    for (const name of ['Home', 'Projects', 'About', 'GitHub', 'LinkedIn', 'YouTube', 'RSS']) {
+    expect(await nav.getByRole('link').allTextContents(), `links at ${width}`).toEqual(['>Jorgeasaurus', 'Home', 'Projects', 'About', 'RSS'])
+    for (const name of ['Home', 'Projects', 'About', 'RSS']) {
       const link = nav.getByRole('link', { name, exact: true })
       await expect(link).toBeVisible()
       const box = await link.boundingBox()
@@ -117,6 +118,8 @@ test('primary navigation stays inside the pill from 901 to 1080px', async ({ pag
     expect(brandBox!.x).toBeGreaterThanOrEqual(navBox!.x - 1)
     expect(brandBox!.x + brandBox!.width).toBeLessThanOrEqual(navBox!.x + navBox!.width + 1)
     expect(await nav.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
-    await expect.poll(() => nav.getByRole('link', { name: 'GitHub', exact: true }).locator('span').evaluate((element) => getComputedStyle(element).position)).toBe('absolute')
+    for (const name of ['GitHub', 'LinkedIn', 'YouTube']) {
+      await expect(nav.getByRole('link', { name, exact: true }), `${name} at ${width}`).toHaveCount(0)
+    }
   }
 })

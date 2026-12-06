@@ -3,13 +3,8 @@ import { Link } from 'react-router-dom'
 import Topbar from '../components/Topbar'
 import WallpaperStage from '../components/WallpaperStage'
 import BackdropCredit from '../components/BackdropCredit'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 
 export default function NotFound() {
-  const glassRef = useLiquidGlassSurface<HTMLDivElement>({
-    borderRadius: 30,
-    type: 'rounded',
-  })
 
   usePageMetadata('not-found')
 
@@ -17,7 +12,7 @@ export default function NotFound() {
     <main className="blog-shell">
       <WallpaperStage />
       <Topbar />
-      <div className="content-panel glass-panel" ref={glassRef}>
+      <div className="content-panel glass-panel liquid-glass-surface">
         <h1>Page Not Found</h1>
         <p className="hero-copy">
           The page you're looking for doesn't exist.

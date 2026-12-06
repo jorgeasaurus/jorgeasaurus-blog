@@ -17,6 +17,7 @@ import BackdropCredit from '../components/BackdropCredit'
 import ArticleActions from '../components/ArticleActions'
 import ArticleWayfinder from '../components/ArticleWayfinder'
 import CodeBlock from '../components/CodeBlock'
+import PostTags from '../components/PostTags'
 import { IconClose } from '../components/Icons'
 import useReadingProgress from '../components/ReadingProgress'
 import { formatDate, sortPostsByDate } from '../lib/posts'
@@ -27,8 +28,9 @@ import { relatedFieldNotes } from '../lib/relatedPosts'
 import postImages from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
 import posts from '../content/posts'
-import useLiquidGlassSurface from '../hooks/useLiquidGlassSurface'
 import useModalDialog from '../hooks/useModalDialog'
+import { ControlButton } from '../components/Controls'
+import { useOverflowsX } from '../lib/useOverflowsX'
 
 type MdxImageProps = React.ComponentPropsWithoutRef<'img'>
 
@@ -89,9 +91,18 @@ function ExpandablePostImage({ alt = '', src, ...props }: MdxImageProps) {
   )
 }
 
+/* A table wider than the column scrolls sideways; only then is it a tab stop. */
 function ScrollableTable(props: React.ComponentPropsWithoutRef<'table'>) {
+  const ref = useRef<HTMLDivElement>(null)
+  const scrollable = useOverflowsX(ref)
   return (
-    <div className="post-table-scroll" role="group" aria-label="Scrollable table" tabIndex={0}>
+    <div
+      ref={ref}
+      className="post-table-scroll"
+      role={scrollable ? 'group' : undefined}
+      aria-label={scrollable ? 'Scrollable table' : undefined}
+      tabIndex={scrollable ? 0 : undefined}
+    >
       <table {...props} />
     </div>
   )
@@ -114,14 +125,12 @@ function LightboxDialog({ image, onClose }: LightboxDialogProps) {
       aria-modal="true"
       aria-label="Expanded image preview"
     >
-      <button
-        className="glass-dialog__close image-lightbox__close"
-        type="button"
+      <ControlButton
+        className="image-lightbox__close"
         onClick={onClose}
         aria-label="Close expanded image"
-      >
-        <IconClose />
-      </button>
+        icon={<IconClose />}
+      />
       <figure className="image-lightbox__figure">
         <img
           className="image-lightbox__image"
@@ -159,7 +168,7 @@ export default function Post() {
   const contentRef = useRef<HTMLDivElement>(null)
   const focusReturnRef = useRef<HTMLElement | null>(null)
   const progressRef = useRef<HTMLDivElement>(null)
-  const statusRef = useRef<HTMLParagraphElement>(null)
+  const statusRef = useRef<HTMLSpanElement>(null)
   const PostContent = postLoad.status === 'loaded' ? postLoad.content : null
   const minutes = readingMinutes(slug ?? '')
   useReadingProgress(
@@ -176,18 +185,6 @@ export default function Post() {
   const closeExpandedImage = useCallback(() => {
     setExpandedImage(null)
   }, [])
-  const loadingGlassRef = useLiquidGlassSurface<HTMLDivElement>({
-    borderRadius: 30,
-    type: 'rounded',
-  })
-  const errorGlassRef = useLiquidGlassSurface<HTMLDivElement>({
-    borderRadius: 30,
-    type: 'rounded',
-  })
-  const articleGlassRef = useLiquidGlassSurface<HTMLElement>({
-    borderRadius: 30,
-    type: 'rounded',
-  })
   const related = postMeta ? relatedFieldNotes(postMeta, posts) : []
 
   usePageMetadata(!postMeta || postLoad.status === 'failed' ? 'not-found' : 'post', { post: postMeta })
@@ -234,7 +231,7 @@ export default function Post() {
       <main className="blog-shell">
         <WallpaperStage />
         <Topbar />
-        <div key="loading" className="content-panel glass-panel" ref={loadingGlassRef}>
+        <div key="loading" className="content-panel reading-sheet glass-panel">
           <div className="loading-inline">
             <div className="spinner" />
             Loading&hellip;
@@ -250,7 +247,7 @@ export default function Post() {
       <main className="blog-shell">
         <WallpaperStage />
         <Topbar />
-        <div key="missing" className="content-panel glass-panel" ref={errorGlassRef}>
+        <div key="missing" className="content-panel reading-sheet glass-panel">
           <h1>Post Not Found</h1>
           <p className="hero-copy">
             The post you're looking for doesn't exist.
@@ -278,12 +275,16 @@ export default function Post() {
         ref={progressRef}
         aria-hidden="true"
       />
-      <p className="reading-status" ref={statusRef}>
-        {readingStatus(minutes, 0)}
-      </p>
-      <div className={outline.length >= 2 ? 'post-frame post-frame--with-wayfinder' : 'post-frame'}>
+      <div className="reading-status">
+        <span className="reading-status__text" ref={statusRef}>
+          {readingStatus(minutes, 0)}
+        </span>
+      </div>
+      <div
+        className={`post-frame reading-sheet glass-panel${outline.length >= 2 ? ' post-frame--with-wayfinder' : ''}`}
+      >
       <ArticleWayfinder key={slug} outline={outline} />
-      <article key="article" className="content-panel glass-panel" ref={articleGlassRef}>
+      <article key="article" className="content-panel">
         <header className="post__header">
           <div className="post__kicker">
             <p className="post-card-date">{formatDate(postMeta.date)}</p>
@@ -294,6 +295,7 @@ export default function Post() {
                 </Link>
               </li>
             </ul>
+            <PostTags tags={postMeta.tags} className="post__tags" />
           </div>
           <h1 tabIndex={-1}>{postMeta.title}</h1>
           {postMeta.description && (
