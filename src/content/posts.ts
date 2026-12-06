@@ -272,8 +272,8 @@ const posts: PostMeta[] = [
     tags: ['career', 'engineering', 'automation', 'growth'],
     socialImage: {
       src: '/images/posts/make-yourself-obsolete/socialcard.png',
-      width: 1200,
-      height: 630,
+      width: 1729,
+      height: 910,
       type: 'image/png',
     },
   },

@@ -42,8 +42,9 @@ async function postHead(page: Page, post: typeof firstPost) {
   await meta(page, 'name="robots"', 'index,follow')
   await meta(page, 'property="og:type"', 'article')
   await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', `${origin}/${post.slug}`)
-  await meta(page, 'property="og:image"', `${origin}${post.socialImage?.src || '/images/social-card.png'}`)
-  await meta(page, 'name="twitter:image"', `${origin}${post.socialImage?.src || '/images/social-card.png'}`)
+  // SEO-5: a post without a card of its own has a generated one.
+  await meta(page, 'property="og:image"', `${origin}${post.socialImage?.src || `/images/og/${post.slug}.jpg`}`)
+  await meta(page, 'name="twitter:image"', `${origin}${post.socialImage?.src || `/images/og/${post.slug}.jpg`}`)
   expect(await page.locator('head meta[property="article:tag"]').evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute('content')))).toEqual(post.tags || [])
   // SCH-1: the article's schema is a graph holding the Person node and the Article that points at it,
@@ -71,7 +72,7 @@ async function homeHead(page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Jorgeasaurus')
   await meta(page, 'name="robots"', 'index,follow')
   await meta(page, 'property="og:type"', 'website')
-  await meta(page, 'property="og:image"', `${origin}/images/social-card.png`)
+  await meta(page, 'property="og:image"', `${origin}/images/social-card.jpg`)
   await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', `${origin}/`)
   await expect(page.locator('head meta[property^="article:"]')).toHaveCount(0)
   const schema = JSON.stringify((await head(page)).schema)

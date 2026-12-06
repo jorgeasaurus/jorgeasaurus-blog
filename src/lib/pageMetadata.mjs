@@ -16,11 +16,18 @@ export const personId = `${siteUrl}/#person`
 export const titleLimit = 60
 export const descriptionLimit = 160
 
-const defaultImage = {
-  src: '/images/social-card.png',
+// The cards a link preview shows (SEO-5), written by
+// scripts/generate-og-cards.mjs: the site's card, for every page but a post,
+// and one per post that has no `socialImage` of its own.
+export const siteCardImage = {
+  src: '/images/social-card.jpg',
   width: 1200,
   height: 630,
-  type: 'image/png',
+  type: 'image/jpeg',
+}
+
+export function postCardImage(slug) {
+  return { ...siteCardImage, src: `/images/og/${slug}.jpg` }
 }
 
 const pages = {
@@ -184,7 +191,7 @@ export function getPageMetadata(kind, { post, topic, modified } = {}) {
   const url = `${siteUrl}${page.path}`
   const isArticle = kind === 'post'
   const isUtility = kind === 'social-card' || kind === 'not-found'
-  const image = (isArticle && post.socialImage) || defaultImage
+  const image = isArticle ? post.socialImage ?? postCardImage(post.slug) : siteCardImage
   const imageUrl = `${siteUrl}${image.src}`
   const tags = isArticle ? post.tags ?? [] : []
   const dateModified = isArticle ? modified ?? post.updated ?? post.date : null
@@ -199,7 +206,7 @@ export function getPageMetadata(kind, { post, topic, modified } = {}) {
     { property: 'og:url', content: url },
     { property: 'og:image', content: imageUrl },
     { property: 'og:image:secure_url', content: imageUrl },
-    { property: 'og:image:type', content: image.type ?? defaultImage.type },
+    { property: 'og:image:type', content: image.type ?? 'image/png' },
     { property: 'og:image:width', content: String(image.width) },
     { property: 'og:image:height', content: String(image.height) },
     { name: 'twitter:card', content: 'summary_large_image' },

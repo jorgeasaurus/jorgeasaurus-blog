@@ -1,13 +1,15 @@
 // Audit phase 5, over the sources and the pages the build wrote to dist/:
-// noindex posts (CON-2) and title and description lengths (SEO-4). Runs at
-// the end of `npm run build`.
+// noindex posts (CON-2), title and description lengths (SEO-4), and the
+// sitemap's dates and each page's link-preview card (SEO-5). Runs at the end
+// of `npm run build`.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { descriptionLimit, getPageMetadata, lengthWarnings, siteName, siteUrl, titleLimit } from '../src/lib/pageMetadata.mjs'
+import sharp from 'sharp'
+import { descriptionLimit, getPageMetadata, lengthWarnings, postCardImage, siteCardImage, siteName, siteUrl, titleLimit } from '../src/lib/pageMetadata.mjs'
 import { loadPosts } from './lib/site.mjs'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -81,3 +83,76 @@ test('SEO-4: the build warns of each title over 60 and each description over 160
   assert.doesNotMatch(read('./generate-post-html.mjs'), /process\.exit|exitCode/u)
 })
 
+test('SEO-5: every sitemap URL has a <lastmod>, /about and /projects included', () => {
+  run('./generate-sitemap.mjs')
+  const entries = [...read('../public/sitemap.xml').matchAll(/<url>([\s\S]*?)<\/url>/gu)].map(([, body]) => ({
+    loc: body.match(/<loc>([^<]+)<\/loc>/u)?.[1],
+    lastmod: body.match(/<lastmod>([^<]+)<\/lastmod>/u)?.[1],
+  }))
+  const today = new Date().toISOString().slice(0, 10)
+  for (const { loc, lastmod } of entries) {
+    assert.match(lastmod ?? '', /^\d{4}-\d{2}-\d{2}$/u, `${loc}: lastmod`)
+    assert.ok(lastmod <= today, `${loc}: ${lastmod} is in the future`)
+  }
+  for (const path of ['/about', '/projects']) assert.ok(entries.some(({ loc }) => loc === `${siteUrl}${path}`), path)
+})
+
+const metaContent = (html, key) => html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`, 'u'))?.[1]
+
+// The card a built page points at, read from dist/, against its meta tags.
+async function assertCard(html, label) {
+  const url = metaContent(html, 'og:image')
+  assert.ok(url?.startsWith(`${siteUrl}/images/`), `${label}: og:image ${url}`)
+  assert.equal(metaContent(html, 'og:image:secure_url'), url, `${label}: og:image:secure_url`)
+  assert.equal(metaContent(html, 'twitter:image'), url, `${label}: twitter:image`)
+  const file = new URL(`../dist${url.slice(siteUrl.length)}`, import.meta.url)
+  const { width, height, format } = await sharp(fileURLToPath(file)).metadata()
+  const { size } = statSync(file)
+  assert.equal(metaContent(html, 'og:image:width'), String(width), `${label}: og:image:width`)
+  assert.equal(metaContent(html, 'og:image:height'), String(height), `${label}: og:image:height`)
+  assert.equal(metaContent(html, 'og:image:type'), `image/${format}`, `${label}: og:image:type`)
+  return { path: url.slice(siteUrl.length), width, height, size }
+}
+
+test('SEO-5: each post without a card of its own points at its own 1200x630 card, well under 300 KB', async () => {
+  const generated = posts.filter((post) => !post.socialImage)
+  assert.equal(generated.length, 23)
+  const seen = new Set()
+  for (const post of posts) {
+    const card = await assertCard(builtPage(`/${post.slug}`), post.slug)
+    if (post.socialImage) {
+      assert.equal(card.path, post.socialImage.src, post.slug)
+      continue
+    }
+    assert.equal(card.path, postCardImage(post.slug).src, post.slug)
+    assert.deepEqual([card.width, card.height], [1200, 630], post.slug)
+    assert.ok(card.size < 150_000, `${post.slug}: ${card.size} bytes`)
+    seen.add(card.path)
+  }
+  assert.equal(seen.size, generated.length, 'one card per post')
+  // Each card is drawn from the post's current title (scripts/generate-og-cards.mjs).
+  const manifest = JSON.parse(read('./og-card-manifest.json'))
+  for (const post of generated) assert.equal(manifest[postCardImage(post.slug).src]?.title, post.title, post.slug)
+})
+
+test('SEO-5: every other page points at the compressed site card', async () => {
+  for (const file of builtFiles().filter((file) => !posts.some((post) => file === `${post.slug}/index.html`))) {
+    const card = await assertCard(read(`../dist/${file}`), file)
+    assert.equal(card.path, siteCardImage.src, file)
+    assert.deepEqual([card.width, card.height], [1200, 630], file)
+    assert.ok(card.size < 100_000, `${file}: ${card.size} bytes`)
+  }
+  assert.match(read('../index.html'), new RegExp(`<meta property="og:image" content="${siteUrl}${siteCardImage.src}" />`, 'u'))
+})
+
+test('SEO-5: the cards are served with the image cache rule and allowed by the CSP', () => {
+  const { headers } = JSON.parse(read('../vercel.json'))
+  // Vercel's sources here are path patterns: (.*) matches any rest of the path.
+  const matching = (path) => headers.filter(({ source }) => new RegExp(`^${source}$`, 'u').test(path))
+  for (const path of [siteCardImage.src, postCardImage('powershell-command-to-module').src]) {
+    const rules = matching(path).flatMap(({ headers: list }) => list)
+    assert.equal(rules.find(({ key }) => key === 'Cache-Control')?.value, 'public, max-age=2592000', path)
+    const policy = rules.find(({ key }) => key === 'Content-Security-Policy-Report-Only')?.value ?? ''
+    assert.match(policy, /img-src 'self'/u, path)
+  }
+})
