@@ -259,8 +259,14 @@
   gap: var(--s-5) 8px;
 }
 
+/* The photograph comes in five widths, each as AVIF and as WebP, written by
+   scripts/optimize-images.mjs from public/images/site/wallpaper.webp. The
+   rules below pick the width from the viewport and its pixel density, so the
+   3840px master is never downloaded. */
 .wallpaper-stage {
-  --wallpaper-image: url('/images/site/wallpaper.webp');
+  --wallpaper-avif: url('/images/site/wallpaper-1080w.avif');
+  --wallpaper-webp: url('/images/site/wallpaper-1080w.webp');
+  --wallpaper-image: var(--wallpaper-webp);
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -272,12 +278,40 @@
   transform: translateZ(0);
 }
 
-/* The 1920px photograph on a 1x screen up to its size, and on any phone or
-   small tablet whatever its pixel density: a 900px-wide view of a fixed,
-   veiled backdrop gains nothing from the full-size file. */
-@media (max-width: 1920px) and (max-height: 1080px) and (max-resolution: 1dppx), (max-width: 900px) {
+/* AVIF where the browser can choose a format by type; one file is fetched. */
+@supports (background-image: image-set(url('wallpaper.avif') type('image/avif'))) {
   .wallpaper-stage {
-    --wallpaper-image: url('/images/site/wallpaper-1920.webp');
+    --wallpaper-image: image-set(var(--wallpaper-avif) type('image/avif'), var(--wallpaper-webp) type('image/webp'));
+  }
+}
+
+/* Phones and small tablets keep the 1080px file whatever their density: a
+   fixed, veiled backdrop behind a narrow page gains nothing from more. */
+@media (min-width: 901px) {
+  .wallpaper-stage {
+    --wallpaper-avif: url('/images/site/wallpaper-1440w.avif');
+    --wallpaper-webp: url('/images/site/wallpaper-1440w.webp');
+  }
+}
+
+@media (min-width: 1441px), (min-width: 901px) and (min-resolution: 1.5dppx) {
+  .wallpaper-stage {
+    --wallpaper-avif: url('/images/site/wallpaper-1920w.avif');
+    --wallpaper-webp: url('/images/site/wallpaper-1920w.webp');
+  }
+}
+
+@media (min-width: 1921px), (min-width: 1101px) and (min-resolution: 1.5dppx) {
+  .wallpaper-stage {
+    --wallpaper-avif: url('/images/site/wallpaper-2560w.avif');
+    --wallpaper-webp: url('/images/site/wallpaper-2560w.webp');
+  }
+}
+
+@media (min-width: 2561px), (min-width: 1921px) and (min-resolution: 1.5dppx) {
+  .wallpaper-stage {
+    --wallpaper-avif: url('/images/site/wallpaper-3840w.avif');
+    --wallpaper-webp: url('/images/site/wallpaper-3840w.webp');
   }
 }
 

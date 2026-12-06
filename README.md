@@ -94,7 +94,7 @@ GitHub Actions uses the same three values as repository secrets. On pushes to `m
 - `src/pages/` contains the home, about, and post routes.
 - `src/components/` contains shared UI components.
 - `src/styles/` contains the global and app-level styling.
-- `public/images/` contains site and post assets.
+- `public/images/` contains site and post assets. Post images are authored as PNG, JPEG, or GIF; `npm run build` (or `npm run optimize:images`) writes the WebP copy each article serves next to it, and the backdrop's AVIF/WebP sizes. Commit the generated files together with `scripts/image-manifest.json`.
 
 ## Notes
 
