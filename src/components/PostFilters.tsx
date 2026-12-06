@@ -89,6 +89,14 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
     })
   }
 
+  // `Clear filter` leaves the page with the filter; focus moves to the `All`
+  // pill instead of falling back to the document.
+  function focusAllPill() {
+    requestAnimationFrame(() => {
+      pillsRef.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+    })
+  }
+
   const pills = [{ slug: '', label: 'All' }, ...categoryChoices]
 
   return (
@@ -128,7 +136,7 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
               Keyword <span>{tag}</span>
             </p>
           )}
-          <Link className="tag-filter-clear" to="/">
+          <Link className="tag-filter-clear" to="/" onClick={focusAllPill}>
             Clear filter ×
           </Link>
         </div>
@@ -137,7 +145,11 @@ export default function PostFilters({ posts, matchCount }: PostFiltersProps) {
         className={`post-filter-status${matchCount === 0 ? ' post-filter-status--empty' : ' visually-hidden'}`}
         role="status"
       >
-        {matchCount === 0 ? 'No posts match these filters.' : ''}
+        {matchCount === 0
+          ? 'No posts match these filters.'
+          : category || tag
+            ? `${matchCount} ${matchCount === 1 ? 'post' : 'posts'} shown.`
+            : ''}
       </p>
     </form>
   )

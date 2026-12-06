@@ -25,6 +25,10 @@
   --hero-glass-scrim: 0.66;
   --reading-glass-scrim: 0.7;
   --topbar-glass-scrim: 0.86;
+  /* The bar floats over sheets of its own colour: an edge and a soft shadow
+     keep it a separate plate. */
+  --topbar-edge: 0 0 0 1px rgba(225, 255, 235, 0.16), 0 10px 28px rgba(0, 0, 0, 0.4);
+  --nav-current-edge: rgba(225, 255, 235, 0.22);
   --menu-glass-scrim: 0.97;
   /* The article is not glass: long text sits on one calm, solid colour, the
      shade the reading glass settles to over the valley, so nothing behind a
@@ -158,10 +162,12 @@
   :root:not(:has(.social-card-page)) {
     --glass-tint: 243, 247, 244;
     --glass-filter: blur(24px) saturate(1.15) brightness(1.3);
-    --post-card-glass-scrim: 0.76;
-    --hero-glass-scrim: 0.76;
+    --post-card-glass-scrim: 0.85;
+    --hero-glass-scrim: 0.85;
     --reading-glass-scrim: 0.8;
     --topbar-glass-scrim: 0.84;
+    --topbar-edge: 0 0 0 1px rgba(11, 40, 24, 0.18), 0 8px 24px rgba(11, 40, 24, 0.14);
+    --nav-current-edge: rgba(11, 40, 24, 0.3);
     --menu-glass-scrim: 0.95;
     --reading-sheet: rgb(239, 244, 241);
 
@@ -183,7 +189,7 @@
     --hairline-strong: rgba(11, 40, 24, 0.24);
     --pill-lit-rim: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(19, 85, 51, 0.24);
     --pill-active-edge: rgba(19, 85, 51, 0.8);
-    --well-rim: inset 0 1px 0 rgba(11, 40, 24, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.9);
+    --well-rim: inset 0 0 0 1px rgba(11, 40, 24, 0.14);
     --well-divider: rgba(11, 40, 24, 0.08);
     --kbd-lip: rgba(11, 40, 24, 0.2);
     --control-rim:
@@ -457,6 +463,7 @@
 
 .topbar.glass-panel {
   background: rgba(var(--glass-tint), var(--topbar-glass-scrim));
+  box-shadow: var(--topbar-edge);
 }
 
 .topbar.glass-panel::before {
@@ -565,7 +572,7 @@
 .nav-link--active:hover {
   color: var(--ink-1);
   background: var(--wash-hover);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-lit));
+  box-shadow: inset 0 0 0 1px var(--nav-current-edge);
 }
 
 /* The feed sits after the destinations: the same quiet link, its mark first. */
@@ -930,6 +937,21 @@ code {
     outline-offset: 2px;
   }
 
+  /* Sheets sit on the system canvas, not on the photograph. */
+  .glass-panel,
+  .post-sheet > .glass-panel.glass-panel,
+  .post-card {
+    background: Canvas;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .post-sheet,
+  .code-block,
+  .post-content :not(pre) > code {
+    border: 1px solid CanvasText;
+  }
+
   /* The chrome keeps a plate and an edge over the page. */
   .topbar.glass-panel,
   .topbar.glass-panel > .topbar-menu,
@@ -1015,6 +1037,11 @@ code {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s-4);
   min-width: 0;
+}
+
+/* The measure belongs to the text; the body spans the lead so the stretched
+   title link covers all of it, as its focus ring shows. */
+.post-card-body > * {
   max-width: 46rem;
 }
 
@@ -1179,7 +1206,7 @@ code {
 
 .category-pill--active .category-pill__count {
   color: inherit;
-  opacity: 0.8;
+  opacity: 0.92;
 }
 
 /* On the narrowest phones the pills are one row that scrolls sideways (the
@@ -1371,8 +1398,8 @@ code {
   white-space: nowrap;
 }
 
-/* One quiet line of the note's excerpt under its title, clamped, from 700px
-   wide; on a phone the row stays a title and a date. */
+/* The note's excerpt under its title, quiet and clamped to two lines, from
+   700px wide; on a phone the row stays a title and a date. */
 .archive-row__excerpt {
   grid-column: 1;
   min-width: 0;
@@ -1382,8 +1409,10 @@ code {
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.45;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 @media (max-width: 699.98px) {
@@ -1749,6 +1778,11 @@ code {
   background: linear-gradient(90deg, var(--progress-start), var(--sprout-bright));
   pointer-events: none;
   transition: transform 120ms linear;
+}
+
+/* A control focused at the foot of the window stops clear of the status. */
+html:has(.reading-status) {
+  scroll-padding-bottom: 4rem;
 }
 
 .reading-status {

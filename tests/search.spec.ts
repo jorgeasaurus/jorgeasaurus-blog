@@ -58,7 +58,7 @@ test('category pills and a keyword link combine, share, and restore with history
   await expect(page.locator('.post-filters__keyword')).toHaveText('Keyword jamf')
   await expect(page.getByRole('heading', { name: 'Tagged: jamf' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Back Up or Restore Jamf Pro Objects with PowerShell' })).toBeVisible()
-  await expect(resultStatus(page)).toHaveText('')
+  await expect(resultStatus(page)).toHaveText(/^1 post shown\.$/)
   await expect(resultStatus(page)).toHaveClass(/visually-hidden/)
   // The keyword stays while the category changes.
   await page.getByRole('button', { name: /^All\b/ }).click()
@@ -69,7 +69,7 @@ test('category pills and a keyword link combine, share, and restore with history
   await expect(page.getByRole('button', { name: /^Intune\b/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.post-filters__keyword')).toHaveText('Keyword reboot')
   await expect(page.getByRole('link', { name: 'Proactive Remediation to Remind Windows Users to Reboot' })).toBeVisible()
-  await expect(resultStatus(page)).toHaveText('')
+  await expect(resultStatus(page)).toHaveText(/^\d+ posts? shown\.$/)
   await expect(resultStatus(page)).toHaveClass(/visually-hidden/)
 
   // A legacy page number lists every matching note on one page.
@@ -113,7 +113,7 @@ test('the lead category label and legacy category links select the folded catego
   await expect(page.getByRole('heading', { name: 'Category: AI' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Use GitHub Copilot with Third-Party LLM Models' })).toBeVisible()
   await expect(page.getByRole('link', { name: "Intune assignments: Do's and don'ts" })).toHaveCount(0)
-  await expect(resultStatus(page)).toHaveText('')
+  await expect(resultStatus(page)).toHaveText(/^6 posts shown\.$/)
   await expect(resultStatus(page)).toHaveClass(/visually-hidden/)
 
   // Old category slugs land on the category they were folded into.

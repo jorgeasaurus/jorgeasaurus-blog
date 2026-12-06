@@ -94,7 +94,7 @@ test('at 320px the pills are one row that scrolls sideways and keeps the pressed
   expect(await pageOverflow(page)).toBeLessThanOrEqual(0)
 })
 
-test('archive rows carry one quiet excerpt line from 700px wide and none below', async ({ page }) => {
+test('archive rows carry a quiet excerpt of at most two lines from 700px wide and none below', async ({ page }) => {
   for (const width of [1440, 700]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
@@ -112,17 +112,17 @@ test('archive rows carry one quiet excerpt line from 700px wide and none below',
       return {
         count: excerpts.length,
         visible: excerpt.getBoundingClientRect().height > 0,
-        lines: Math.round(excerpt.getBoundingClientRect().height / Number.parseFloat(style.lineHeight)),
+        lines: Math.round(excerpt.getBoundingClientRect().height / Number.parseFloat(style.lineHeight)) <= 2,
         below: excerpt.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 1,
         smaller: Number.parseFloat(style.fontSize) < Number.parseFloat(getComputedStyle(title).fontSize),
         quiet: style.color === ink3,
-        clamped: style.textOverflow === 'ellipsis' && style.whiteSpace === 'nowrap',
+        clamped: style.webkitLineClamp === '2' && style.overflow === 'hidden',
         links: row.querySelectorAll('a').length,
       }
     }))
     expect(rows.length).toBeGreaterThan(30)
     for (const row of rows) {
-      expect(row, `row at ${width}`).toEqual({ count: 1, visible: true, lines: 1, below: true, smaller: true, quiet: true, clamped: true, links: 1 })
+      expect(row, `row at ${width}`).toEqual({ count: 1, visible: true, lines: true, below: true, smaller: true, quiet: true, clamped: true, links: 1 })
     }
   }
   for (const width of [699, 390, 320]) {
@@ -326,6 +326,9 @@ test('in forced colours the top bar keeps a Canvas plate and a CanvasText edge',
     expect(read.widths).toEqual(['1px', '1px', '1px', '1px'])
     expect(read.colors).toEqual([read.system.text])
     expect(read.styles).toEqual(['solid'])
+    // The home sheets sit on the canvas too, not on the photograph.
+    const sheets = await page.locator('.post-sheet > *').evaluateAll((nodes) => [...new Set(nodes.map((node) => getComputedStyle(node).backgroundColor))])
+    expect(sheets).toEqual([read.system.canvas])
     if (width === 390) {
       await page.getByRole('button', { name: 'Menu' }).click()
       const menu = await page.locator('.topbar-menu').evaluate((element) => [getComputedStyle(element).borderTopWidth, getComputedStyle(element).borderTopStyle])
@@ -436,5 +439,52 @@ test('wrapped tag links do not overlap, stay 24px tall, and the lists keep their
       return Math.min(...tops) - category.bottom
     })
     expect(gap, `lead tag gap at ${width}`).toBeGreaterThanOrEqual(-0.5)
+  }
+})
+
+test('the top bar is a separate plate over the sheets, and the current page is marked, in both schemes', async ({ browser, baseURL }) => {
+  for (const scheme of ['dark', 'light'] as const) {
+    const context = await browser.newContext({ baseURL, colorScheme: scheme, viewport: { width: 1440, height: 900 } })
+    await context.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
+    const page = await context.newPage()
+    await page.goto('/')
+    const bar = await page.locator('nav.topbar').evaluate((element) => getComputedStyle(element).boxShadow)
+    expect(bar, scheme).toMatch(/0px 0px 0px 1px/)
+    const current = await page.locator('.nav-link--active').evaluate((element) => getComputedStyle(element).boxShadow)
+    expect(current, scheme).toMatch(/0px 0px 0px 1px inset/)
+    await context.close()
+  }
+})
+
+test('the whole lead is its link, a filter change is announced, and Clear filter hands focus to All', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const lead = page.locator('.post-card--featured')
+  const href = await lead.locator('.post-card-link').getAttribute('href')
+  const box = (await lead.boundingBox())!
+  await page.mouse.click(box.x + box.width - 60, box.y + box.height / 2)
+  await expect(page).toHaveURL(new RegExp(`${href}$`))
+
+  await page.goto('/?category=career')
+  await expect(page.locator('.post-filter-status')).toHaveText(/^\d+ posts shown\.$/)
+  await page.getByRole('link', { name: 'Clear filter ×' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('button', { name: /^All\b/ })).toBeFocused()
+  await expect(page.locator('.post-filter-status')).toHaveText('')
+})
+
+test('a table is a tab stop only when it scrolls sideways', async ({ page }) => {
+  const path = '/microsoft-graph-delegated-vs-application-permissions'
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(path)
+    await expect(page.locator('.post-table-scroll').first()).toBeAttached()
+    const tables = await page.locator('.post-table-scroll').evaluateAll((nodes) => nodes.map((node) => ({
+      scrolls: node.scrollWidth > node.clientWidth + 1,
+      stop: node.getAttribute('tabindex') === '0',
+      named: node.getAttribute('aria-label') === 'Scrollable table',
+    })))
+    for (const table of tables) expect(table.stop && table.named, `${width}: ${JSON.stringify(table)}`).toBe(table.scrolls)
   }
 })

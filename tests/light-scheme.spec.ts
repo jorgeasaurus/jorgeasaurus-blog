@@ -232,8 +232,8 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(bar).toEqual({ tint: chromeTint[scheme].bar, blur: '24px', children: 0 })
     expect(menu).toEqual({ tint: chromeTint[scheme].menu, blur: '24px', children: 0 })
     expect(status).toEqual({ tint: chromeTint[scheme].status, blur: '24px', children: 0 })
-    // No drop shadow: the bar's only light is its 1px specular top edge.
-    expect(await page.locator('nav.topbar').evaluate((element) => getComputedStyle(element).boxShadow)).toBe('none')
+    // A hairline edge and a soft shadow keep the bar apart from the sheet under it.
+    expect(await page.locator('nav.topbar').evaluate((element) => getComputedStyle(element).boxShadow)).toMatch(/0px 0px 0px 1px/)
     expect(await page.locator('nav.topbar').evaluate((element) => getComputedStyle(element, '::before').height)).toBe('1px')
     await context.close()
   })

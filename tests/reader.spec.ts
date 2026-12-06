@@ -543,7 +543,10 @@ test('article tables align headers with cells and stay inside the page', async (
     await expect(header).toBeVisible()
     await expect(label).toBeVisible()
     const region = services.locator('xpath=..')
-    await expect(region).toHaveAttribute('aria-label', 'Scrollable table')
+    // Named and focusable only while it scrolls sideways.
+    const scrolls = await region.evaluate((element) => element.scrollWidth > element.clientWidth + 1)
+    if (scrolls) await expect(region).toHaveAttribute('aria-label', 'Scrollable table')
+    else await expect(region).not.toHaveAttribute('tabindex')
     const contained = await region.evaluate((element) => {
       const bounds = element.closest('.post-content')!.getBoundingClientRect()
       const rect = element.getBoundingClientRect()

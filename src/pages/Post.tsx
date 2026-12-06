@@ -30,6 +30,7 @@ import imageMetadata from '../content/imageMetadata'
 import posts from '../content/posts'
 import useModalDialog from '../hooks/useModalDialog'
 import { ControlButton } from '../components/Controls'
+import { useOverflowsX } from '../lib/useOverflowsX'
 
 type MdxImageProps = React.ComponentPropsWithoutRef<'img'>
 
@@ -90,9 +91,18 @@ function ExpandablePostImage({ alt = '', src, ...props }: MdxImageProps) {
   )
 }
 
+/* A table wider than the column scrolls sideways; only then is it a tab stop. */
 function ScrollableTable(props: React.ComponentPropsWithoutRef<'table'>) {
+  const ref = useRef<HTMLDivElement>(null)
+  const scrollable = useOverflowsX(ref)
   return (
-    <div className="post-table-scroll" role="group" aria-label="Scrollable table" tabIndex={0}>
+    <div
+      ref={ref}
+      className="post-table-scroll"
+      role={scrollable ? 'group' : undefined}
+      aria-label={scrollable ? 'Scrollable table' : undefined}
+      tabIndex={scrollable ? 0 : undefined}
+    >
       <table {...props} />
     </div>
   )

@@ -1,4 +1,5 @@
-import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Children, isValidElement, useEffect, useRef, useState } from 'react'
+import { useOverflowsX } from '../lib/useOverflowsX'
 import { IconCheck, IconCopy } from './Icons'
 import { copyText } from '../lib/copyText'
 
@@ -44,27 +45,11 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
   const timer = useRef(0)
   const language = languageFromChildren(children)
 
-  const [scrollable, setScrollable] = useState(false)
-
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-
   // A block wider than its well scrolls sideways; it takes focus then, so a
   // keyboard can scroll it too.
-  useLayoutEffect(() => {
-    const pre = preRef.current
-    if (!pre) return
-    const measure = () => setScrollable(pre.scrollWidth > pre.clientWidth + 1)
-    measure()
-    // A late font swap changes the glyph widths without resizing the well.
-    const fonts = document.fonts
-    fonts?.addEventListener?.('loadingdone', measure)
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
-    observer?.observe(pre)
-    return () => {
-      fonts?.removeEventListener?.('loadingdone', measure)
-      observer?.disconnect()
-    }
-  }, [])
+  const scrollable = useOverflowsX(preRef)
+
+  useEffect(() => () => window.clearTimeout(timer.current), [])
 
   async function copyCode() {
     const value = preRef.current?.innerText ?? ''
