@@ -549,3 +549,34 @@ for (const path of ['/', '/topics/intune', '/topics']) {
     expect(await page.evaluate(() => (window as unknown as { scrollCalls: unknown[][] }).scrollCalls)).toEqual([])
   })
 }
+
+const hydrated = (page: import('@playwright/test').Page) => expect.poll(() => page.evaluate(() =>
+  Object.keys(document.querySelector('#root > main') ?? {}).some((key) => key.startsWith('__react')),
+)).toBe(true)
+
+test('reloading a page reached inside the app keeps the scroll the browser restores', async ({ page }) => {
+  await page.goto('/about')
+  await hydrated(page)
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Topics' }).click()
+  await expect(page).toHaveURL(/\/topics$/)
+  await page.evaluate(() => window.scrollTo(0, 400))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400)
+  await page.reload()
+  await hydrated(page)
+  await page.waitForTimeout(200)
+  expect(await page.evaluate(() => window.scrollY)).toBe(400)
+})
+
+test('an article that has already loaded still opens at the top', async ({ page }) => {
+  await page.goto('/')
+  await hydrated(page)
+  const row = page.locator('.archive-row__link').nth(8)
+  await row.click()
+  await expect(page.locator('article h1')).toBeVisible()
+  await page.goBack()
+  await expect(row).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 900))
+  await row.click()
+  await expect(page.locator('article h1')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+})

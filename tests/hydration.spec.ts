@@ -105,3 +105,15 @@ test('a trailing slash opens the same page at its slash-free address', async ({ 
   await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page')
   expect(problems).toEqual([])
 })
+
+// A list that continues an earlier one is numbered from its `start` in the
+// built HTML, before any script runs.
+test('a continued list is numbered from its start without script', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto('http://127.0.0.1:4173/manage-vs-code-extensions-with-intune-remediations')
+  const lists = await page.locator('.post-content > ol[start]').evaluateAll((items) =>
+    items.map((list) => [list.getAttribute('start'), getComputedStyle(list).counterReset]))
+  expect(lists).toEqual([['6', 'post-step 5']])
+  await context.close()
+})

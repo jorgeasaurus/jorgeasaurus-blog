@@ -7,6 +7,7 @@ export interface MdxComponents {
   table?: React.ComponentType<React.ComponentPropsWithoutRef<'table'>>
   pre?: React.ComponentType<React.ComponentPropsWithoutRef<'pre'>>
   li?: React.ComponentType<React.ComponentPropsWithoutRef<'li'>>
+  ol?: React.ComponentType<React.ComponentPropsWithoutRef<'ol'>>
 }
 
 export interface MdxModule {

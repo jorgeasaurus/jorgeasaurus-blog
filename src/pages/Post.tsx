@@ -1,5 +1,6 @@
 import usePostContent from '../hooks/usePostContent'
 import usePageMetadata from '../hooks/usePageMetadata'
+import { useScrollToTopOnLink } from '../hooks/useArrivalScroll'
 import { Link, useParams } from 'react-router-dom'
 import {
   createContext,
@@ -114,7 +115,16 @@ function ScrollableTable(props: React.ComponentPropsWithoutRef<'table'>) {
   )
 }
 
+// A list that continues an earlier one starts its step numbers where its
+// `start` says, in the built HTML as on screen.
+function OrderedList({ start, style, ...props }: React.ComponentPropsWithoutRef<'ol'>) {
+  const from = Number(start)
+  const counter = start !== undefined && Number.isFinite(from) ? { counterReset: `post-step ${from - 1}` } : undefined
+  return <ol {...props} start={start} style={counter ? { ...counter, ...style } : style} />
+}
+
 const mdxComponents: MdxComponents = {
+  ol: OrderedList,
   img: ExpandablePostImage,
   table: ScrollableTable,
   pre: CodeBlock,
@@ -157,6 +167,7 @@ const noOutline: ArticleHeading[] = []
 
 export default function Post() {
   const { slug } = useParams<{ slug: string }>()
+  useScrollToTopOnLink()
   const postMeta = posts.find((post) => post.slug === slug)
   const sortedPosts = sortPostsByDate(posts)
   const postIndex = sortedPosts.findIndex((post) => post.slug === slug)
@@ -181,6 +192,7 @@ export default function Post() {
     contentRef,
     minutes,
     postLoad.status === 'loaded' && Boolean(PostContent),
+    slug,
   )
   const openExpandedImage = useCallback((image: ExpandedImage, trigger?: HTMLElement | null) => {
     focusReturnRef.current = trigger ?? null
@@ -198,12 +210,6 @@ export default function Post() {
     if (!root) return
     const ids = collectHeadings(root).map((heading) => heading.id)
     resolveInPageLinks(root, ids)
-    for (const list of root.querySelectorAll<HTMLOListElement>(':scope > ol')) {
-      const raw = list.getAttribute('start')
-      const start = raw === null ? 1 : Number(raw)
-      if (!Number.isFinite(start)) continue
-      list.style.counterReset = `post-step ${start - 1}`
-    }
     // The heading a URL fragment names, in whichever slug style it was written.
     const scrollToFragment = () => {
       let hash: string
