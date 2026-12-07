@@ -8,7 +8,7 @@ import {
 } from 'react'
 
 /*
-  The reader's controls: native elements drawn as glass in App.css
+  The reader's controls: native elements drawn as washes on the sheet in App.css
   (`.control`, `.email-field`): buttons, links and the fields. Each is 40px tall; App.css widens its
   pointer target to 44px without touching its height.
 */

@@ -10,12 +10,13 @@ const elsewhere = [
 ] as const
 
 /*
-  The site footer: where to find the author elsewhere, the feed, and the
-  photograph's credit, in one quiet strip under every page. It follows the
-  page's <main> (PageShell), so it is the page's contentinfo landmark. On a
-  post, the YouTube link is tagged with the post's slug (CRO-2).
+  The site footer: where to find the author elsewhere and the feed, in one
+  quiet strip under every page, and on the home page, where the photograph
+  shows, its credit. It follows the page's <main> (PageShell), so it is the
+  page's contentinfo landmark. On a post, the YouTube link is tagged with the
+  post's slug (CRO-2).
 */
-export default function BackdropCredit({ campaign }: { campaign?: string }) {
+export default function SiteFooter({ campaign, credit }: { campaign?: string, credit: boolean }) {
   const { pathname } = useLocation()
   if (pathname === '/social-card') return null
 
@@ -46,33 +47,35 @@ export default function BackdropCredit({ campaign }: { campaign?: string }) {
           </a>
         </li>
       </ul>
-      <p className="backdrop-credit">
-        Backdrop:{' '}
-        <a
-          href="https://commons.wikimedia.org/wiki/File:Colchuck_Lake_(11_October_2024)_10.jpg"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Colchuck Lake
-        </a>
-        {' '}by{' '}
-        <a
-          href="https://commons.wikimedia.org/wiki/User:Buidhe"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Buidhe
-        </a>
-        {', '}
-        <a
-          href="https://creativecommons.org/licenses/by-sa/4.0/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          CC BY-SA 4.0
-        </a>
-        {' '}(cropped to 16:9, WebP)
-      </p>
+      {credit && (
+        <p className="backdrop-credit">
+          Backdrop:{' '}
+          <a
+            href="https://commons.wikimedia.org/wiki/File:Colchuck_Lake_(11_October_2024)_10.jpg"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Colchuck Lake
+          </a>
+          {' '}by{' '}
+          <a
+            href="https://commons.wikimedia.org/wiki/User:Buidhe"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Buidhe
+          </a>
+          {', '}
+          <a
+            href="https://creativecommons.org/licenses/by-sa/4.0/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            CC BY-SA 4.0
+          </a>
+          {' '}(cropped to 16:9, WebP)
+        </p>
+      )}
     </footer>
   )
 }

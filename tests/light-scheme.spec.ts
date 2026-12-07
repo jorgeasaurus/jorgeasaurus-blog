@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { brightestWindow, darkestWindow, decodePng, maxChannelDelta, measureBrightestGlass } from './contrast.mjs'
+import { brightestWindow, darkestWindow, decodePng, maxChannelDelta, measureBrightestGlass, measureText } from './contrast.mjs'
 
 /*
   The light interface: chosen by the reader's system alone. Every check here
@@ -9,6 +9,7 @@ import { brightestWindow, darkestWindow, decodePng, maxChannelDelta, measureBrig
 
 const post = '/powershell-try-catch-misses-errors'
 const lightSheet = 'rgb(239, 244, 241)'
+const darkSheet = 'rgb(16, 24, 21)'
 
 test.use({ colorScheme: 'light' })
 
@@ -37,7 +38,7 @@ async function waitForWallpaper(page: Page) {
   })
 }
 
-test('small glass text clears WCAG AA over the brightest and the darkest backdrop in light', async ({ page }) => {
+test('small text on a sheet clears WCAG AA over the brightest and the darkest of the photograph in light', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
   await waitForWallpaper(page)
@@ -48,12 +49,13 @@ test('small glass text clears WCAG AA over the brightest and the darkest backdro
       .map((sample) => `${sample.name} ${sample.ratio.toFixed(2)}:1 on rgb(${sample.background.join(',')})`)
       .join('; ')
     console.log(`light ${label} window ${reading.bright.x},${reading.bright.y} L=${reading.bright.luminance.toFixed(3)}; ${described}`)
-    expect(reading.scrims.card).toBeLessThanOrEqual(0.85)
-    expect(reading.scrims.hero).toBeLessThanOrEqual(0.85)
     for (const sample of [...reading.card, ...reading.hero]) {
-      expect(sample.ratio, `${sample.name} over the ${label} backdrop`).toBeGreaterThanOrEqual(4.5)
+      expect(sample.ratio, `${sample.name} over the ${label} of the photograph`).toBeGreaterThanOrEqual(4.5)
     }
   }
+  // The tagline sits on the photograph itself, on its plate.
+  const tagline = await measureText(page, '.site-tagline')
+  expect(tagline.ratio, `the tagline on rgb(${tagline.background.join(',')})`).toBeGreaterThanOrEqual(4.5)
 })
 
 test('the light top bar hides card text scrolling underneath', async ({ page }) => {
@@ -78,7 +80,7 @@ test('the light top bar hides card text scrolling underneath', async ({ page }) 
 })
 
 for (const [width, height] of [[1440, 900], [390, 844]] as const) {
-  test(`the light article sheet is opaque paper and the chrome stays glass at ${width}px`, async ({ page }) => {
+  test(`the light article sheet is opaque paper and the chrome is solid at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto(post)
     await expect(page.locator('.post-content')).toBeVisible()
@@ -97,15 +99,17 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
         nav: { x: nav.left + nav.width / 2, y: nav.top + 6 },
       }
     })
+    // Paint the page a loud colour: the page around the sheet must change,
+    // and neither the sheet nor the top bar may.
     const before = decodePng(await page.screenshot({ type: 'png' }))
     await page.evaluate(() => {
-      document.querySelector<HTMLElement>('.wallpaper-stage')!.style.setProperty('background', 'rgb(255, 0, 200)', 'important')
+      for (const element of [document.documentElement, document.body]) element.style.setProperty('background', 'rgb(255, 0, 200)', 'important')
     })
     await page.waitForTimeout(100)
     const after = decodePng(await page.screenshot({ type: 'png' }))
     expect(maxChannelDelta(before, after, points.sheet, 4)).toBeLessThanOrEqual(1)
     expect(maxChannelDelta(before, after, points.outside, 2)).toBeGreaterThan(60)
-    expect(maxChannelDelta(before, after, points.nav, 2)).toBeGreaterThan(4)
+    expect(maxChannelDelta(before, after, points.nav, 2)).toBeLessThanOrEqual(1)
 
     const index = (Math.round(points.sheet.y) * after.width + Math.round(points.sheet.x)) * 4
     expect([...after.pixels.slice(index, index + 3)]).toEqual([239, 244, 241])
@@ -156,7 +160,7 @@ test('light reading text, links, code, syntax, tables and quotes clear contrast 
       const over = (top: number[], bottom: number[]) => [0, 1, 2].map((i) => top[i] * top[3] + bottom[i] * (1 - top[3]))
       const layers: number[][] = []
       let node: Element | null = element
-      while (node && !node.classList.contains('reading-sheet')) {
+      while (node && !node.classList.contains('glass-panel')) {
         layers.unshift(parse(getComputedStyle(node).backgroundColor))
         node = node.parentElement
       }
@@ -177,13 +181,13 @@ test('light reading text, links, code, syntax, tables and quotes clear contrast 
   }
 })
 
-/* The chrome's hand-written CSS glass: its tint, frost and edge in each scheme. */
+/* The chrome is the sheet: its colour and edge in each scheme. */
 const chromeTint = {
-  light: { bar: 'rgba(243, 247, 244, 0.84)', status: 'rgba(243, 247, 244, 0.9)', menu: 'rgba(243, 247, 244, 0.95)' },
-  dark: { bar: 'rgba(5, 13, 9, 0.86)', status: 'rgba(5, 13, 9, 0.9)', menu: 'rgba(5, 13, 9, 0.97)' },
+  light: { bar: lightSheet, status: lightSheet, menu: lightSheet },
+  dark: { bar: darkSheet, status: darkSheet, menu: darkSheet },
 } as const
 
-test('the chrome glass is drawn light from its first render and follows the system', async ({ page }) => {
+test('the chrome is drawn light from its first render and follows the system', async ({ page }) => {
   // The bar's tint at the first frame that draws it. The built page holds the
   // bar before its stylesheet has loaded (SEO-1), and nothing is drawn until
   // then, so the tint is read at the first rendering opportunity rather than
@@ -221,7 +225,7 @@ test('the chrome glass is drawn light from its first render and follows the syst
 })
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`the top bar, compact menu and reading status are the CSS glass in ${scheme}`, async ({ browser, baseURL }) => {
+  test(`the top bar, compact menu and reading status are solid sheets in ${scheme}`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, colorScheme: scheme, viewport: { width: 390, height: 844 } })
     await context.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
     const page = await context.newPage()
@@ -231,12 +235,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.locator('#primary-menu')).toBeVisible()
     const read = (selector: string) => page.locator(selector).evaluate((element) => {
       const style = getComputedStyle(element)
-      return { tint: style.backgroundColor, blur: style.backdropFilter.match(/blur\(([^)]+)\)/)?.[1], children: element.querySelectorAll(':scope > .glass-plate, :scope > .lg-glass').length }
+      return { tint: style.backgroundColor, backdrop: style.backdropFilter, children: element.querySelectorAll(':scope > .glass-plate, :scope > .lg-glass').length }
     })
     const [bar, menu, status] = [await read('nav.topbar'), await read('.topbar-menu'), await read('.reading-status')]
-    expect(bar).toEqual({ tint: chromeTint[scheme].bar, blur: '24px', children: 0 })
-    expect(menu).toEqual({ tint: chromeTint[scheme].menu, blur: '24px', children: 0 })
-    expect(status).toEqual({ tint: chromeTint[scheme].status, blur: '24px', children: 0 })
+    expect(bar).toEqual({ tint: chromeTint[scheme].bar, backdrop: 'none', children: 0 })
+    expect(menu).toEqual({ tint: chromeTint[scheme].menu, backdrop: 'none', children: 0 })
+    expect(status).toEqual({ tint: chromeTint[scheme].status, backdrop: 'none', children: 0 })
     // A hairline edge and a soft shadow keep the bar apart from the sheet under it.
     expect(await page.locator('nav.topbar').evaluate((element) => getComputedStyle(element).boxShadow)).toMatch(/0px 0px 0px 1px/)
     expect(await page.locator('nav.topbar').evaluate((element) => getComputedStyle(element, '::before').height)).toBe('1px')
@@ -289,13 +293,10 @@ async function readScheme(browser: Browser, baseURL: string, colorScheme: 'dark'
       probe.style.color = `var(${name})`
       return getComputedStyle(probe).color
     }
-    probe.style.filter = 'var(--glass-filter)'
-    const filter = getComputedStyle(probe).filter
-    const number = (name: string) => Number(root.getPropertyValue(name))
     const values = {
       scheme: root.colorScheme,
       ink: ['--ink', '--ink-1', '--ink-2', '--ink-3', '--sprout', '--sprout-bright', '--deep-forest'].map(color),
-      glass: [root.getPropertyValue('--glass-tint').trim(), filter, number('--post-card-glass-scrim'), number('--topbar-glass-scrim'), color('--reading-sheet')],
+      page: getComputedStyle(document.body).backgroundColor,
       washes: ['--wash-idle', '--wash-hover', '--wash-lit', '--well', '--hairline'].map(color),
       sheet: getComputedStyle(document.querySelector('.post-frame')!).backgroundColor,
       body: getComputedStyle(document.querySelector('.post-content > p')!).color,
@@ -314,12 +315,12 @@ async function readScheme(browser: Browser, baseURL: string, colorScheme: 'dark'
 test('dark keeps every dark value', async ({ browser, baseURL }) => {
   const expected = {
     scheme: 'dark',
-    // The values the dark interface has always had (index.css and App.css at
-    // the commit before the light scheme).
-    ink: ['rgb(255, 255, 255)', 'rgb(247, 253, 249)', 'rgba(232, 246, 237, 0.86)', 'rgba(222, 240, 229, 0.78)', 'rgb(157, 240, 182)', 'rgb(215, 255, 227)', 'rgb(6, 16, 11)'],
-    glass: ['5, 13, 9', 'blur(24px) saturate(1.3) brightness(0.8)', 0.66, 0.86, 'rgb(16, 24, 21)'],
+    // The dark interface's values (index.css and App.css): the ink it has
+    // had since before the light scheme, on the flat page tone.
+    ink: ['rgb(255, 255, 255)', 'rgb(247, 253, 249)', 'rgba(232, 246, 237, 0.86)', 'rgba(222, 240, 229, 0.78)', 'rgb(157, 240, 182)', 'rgb(215, 255, 227)', 'rgb(4, 8, 6)'],
+    page: 'rgb(4, 8, 6)',
     washes: ['rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.1)', 'rgba(157, 240, 182, 0.2)', 'rgba(1, 5, 3, 0.58)', 'rgba(225, 255, 235, 0.1)'],
-    sheet: 'rgb(16, 24, 21)',
+    sheet: darkSheet,
     body: 'rgb(247, 253, 249)',
     link: 'rgb(215, 255, 227)',
     code: 'rgb(232, 255, 240)',
@@ -332,7 +333,7 @@ test('dark keeps every dark value', async ({ browser, baseURL }) => {
 test('without a stated preference the chrome and the sheets agree on one scheme', async ({ browser, baseURL }) => {
   // prefers-color-scheme has only light and dark; a browser with no stated
   // preference reports one of them (Chromium reports light). Whatever it
-  // reports, the chrome's glass and the CSS tokens must agree.
+  // reports, the chrome and the CSS tokens must agree.
   const values = await readScheme(browser, baseURL!, 'no-preference')
   const scheme = values.scheme as keyof typeof chromeTint
   expect(Object.keys(chromeTint)).toContain(scheme)

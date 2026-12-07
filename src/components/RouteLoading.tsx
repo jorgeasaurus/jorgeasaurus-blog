@@ -4,7 +4,7 @@ import PageShell from './PageShell'
 export default function RouteLoading() {
   return (
     <PageShell>
-      <div key="loading" className="content-panel reading-sheet glass-panel">
+      <div key="loading" className="content-panel glass-panel">
         <div className="loading-inline">
           <div className="spinner" />
           Loading&hellip;

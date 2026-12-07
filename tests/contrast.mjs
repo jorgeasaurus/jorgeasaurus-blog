@@ -303,13 +303,22 @@ export async function measureBrightestGlass(page, pick = brightestWindow) {
   await showGlass(page)
   const card = await measureSurface(page, 'card', bright)
   const hero = await measureSurface(page, 'hero', bright)
-  const scrims = await page.evaluate(() => {
-    const style = getComputedStyle(document.documentElement)
-    return {
-      card: Number(style.getPropertyValue('--post-card-glass-scrim')),
-      hero: Number(style.getPropertyValue('--hero-glass-scrim')),
-      nav: Number(style.getPropertyValue('--topbar-glass-scrim')),
-    }
+  return { bright, card, hero }
+}
+
+/* The worst contrast of an element's text against what is drawn under it,
+   read from the screen with the text taken away, inside the box of the text
+   itself (not the element's, whose rounded corners show what is behind it). */
+export async function measureText(page, selector) {
+  const element = page.locator(selector).first()
+  const sample = await element.evaluate((node) => {
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    const rect = range.getBoundingClientRect()
+    return { color: getComputedStyle(node).color, box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } }
   })
-  return { bright, scrims, card, hero }
+  await element.evaluate((node) => node.style.setProperty('color', 'transparent', 'important'))
+  const image = decodePng(await page.screenshot({ type: 'png' }))
+  await element.evaluate((node) => node.style.removeProperty('color'))
+  return worstContrast(image, sample.box, sample.color)
 }

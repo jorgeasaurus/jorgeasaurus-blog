@@ -19,16 +19,16 @@ async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready)
 }
 
-async function swapWallpaper(page: Page, background: string) {
+// Paints the page under every sheet a colour ('' restores its own).
+async function paintPage(page: Page, background: string) {
   await page.evaluate((value) => {
-    const stage = document.querySelector<HTMLElement>('.wallpaper-stage')!
-    stage.style.setProperty('background', value, 'important')
+    for (const element of [document.documentElement, document.body]) element.style.setProperty('background', value, 'important')
   }, background)
   await page.waitForTimeout(100)
 }
 
 for (const [width, height] of [[1440, 900], [390, 844]] as const) {
-  test(`the article sheet is solid and the chrome stays glass at ${width}px`, async ({ page }) => {
+  test(`the article sheet and the chrome are solid at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto(post)
     await expect(page.locator('.post-content')).toBeVisible()
@@ -56,8 +56,8 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     expect(style.rimHeight).toBe('1px')
     expect(style.rimImage).toContain('linear-gradient')
 
-    // Paint the wallpaper a loud colour: the sheet must not change, the
-    // wallpaper around it and the glass top bar must.
+    // Paint the page a loud colour: the page around the sheet must change,
+    // and neither the sheet nor the top bar may.
     const points = await page.evaluate(() => {
       const frame = document.querySelector('.post-frame')!.getBoundingClientRect()
       const nav = document.querySelector('.topbar')!.getBoundingClientRect()
@@ -68,14 +68,14 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
       }
     })
     const before = decodePng(await page.screenshot({ type: 'png' }))
-    await swapWallpaper(page, 'rgb(255, 0, 200)')
+    await paintPage(page, 'rgb(255, 0, 200)')
     const after = decodePng(await page.screenshot({ type: 'png' }))
     expect(maxChannelDelta(before, after, points.sheet, 4)).toBeLessThanOrEqual(1)
     expect(maxChannelDelta(before, after, points.outside, 2)).toBeGreaterThan(60)
-    expect(maxChannelDelta(before, after, points.nav, 2)).toBeGreaterThan(4)
+    expect(maxChannelDelta(before, after, points.nav, 2)).toBeLessThanOrEqual(1)
 
     // A long scroll leaves the colour under the text where it was.
-    await swapWallpaper(page, '')
+    await paintPage(page, '')
     await page.evaluate(() => window.scrollBy(0, 2400))
     await page.waitForTimeout(100)
     const frameRight = await page.locator('.post-frame').evaluate((element) => element.getBoundingClientRect().right)
@@ -118,7 +118,7 @@ test('reading text, code, tables and quotes clear contrast on the solid sheet', 
       // Composite every background from the sheet down to the element.
       const layers: number[][] = []
       let node: Element | null = element
-      while (node && !node.classList.contains('reading-sheet')) {
+      while (node && !node.classList.contains('glass-panel')) {
         layers.unshift(parse(getComputedStyle(node).backgroundColor))
         node = node.parentElement
       }
@@ -189,8 +189,10 @@ test('the footer carries the social links and the feed on every page', async ({ 
         })
         expect(clear, `footer clear of the reading status at ${width}`).toBe(true)
       }
-      await expect(footer.locator('.backdrop-credit')).toHaveCount(1)
-      await expect(page.locator('.site-footer, .backdrop-credit').filter({ visible: true })).toHaveCount(2)
+      // The photograph's credit is in the footer where the photograph shows.
+      const credited = path === '/' ? 1 : 0
+      await expect(footer.locator('.backdrop-credit'), `${path} at ${width}`).toHaveCount(credited)
+      await expect(page.locator('.site-footer, .backdrop-credit').filter({ visible: true })).toHaveCount(1 + credited)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
     }
   }

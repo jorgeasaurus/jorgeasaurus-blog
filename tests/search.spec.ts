@@ -321,7 +321,7 @@ test('a topic hub is its own canonical page, and a tag hub with few notes is noi
   await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/topics/reboot')
 })
 
-test('filter panel shares the lead and archive glass surface and sits quietly above the lead', async ({ page }) => {
+test('filter panel shares the lead and archive sheet and sits quietly above the lead', async ({ page }) => {
   async function readSurfaces() {
     return page.evaluate(() => {
       const read = (selector: string) => {
@@ -384,7 +384,7 @@ test('filter panel shares the lead and archive glass surface and sits quietly ab
   expectSharedSurface(desktop.panel, desktop.featured)
   expectSharedSurface(desktop.panel, desktop.archive)
   expect(desktop.panel.borderRadius).toBe(desktop.featured.borderRadius)
-  expect(desktop.panel.backdropFilter).toContain('blur')
+  expect(desktop.panel.backdropFilter).toBe('none')
   // Idle pills hold the faint idle wash inside a hairline, so they read as
   // buttons, with no frost and no border; the pressed one is lit inside a
   // sprout edge (its 3:1 is measured in tests/review-fixes.spec.ts).
@@ -446,7 +446,7 @@ test('filter panel shares the lead and archive glass surface and sits quietly ab
   await page.reload()
   await expect(panel).toBeVisible()
   const contrast = await readSurfaces()
-  expect(contrast.panel.backdropFilter).toContain('blur')
+  expect(contrast.panel.backdropFilter).toBe('none')
   expectSharedSurface(contrast.panel, contrast.featured)
   expect(contrast.pill.borderTopColor).toBe('rgba(215, 255, 227, 0.9)')
   expect(contrast.active.borderTopColor).toBe('rgba(215, 255, 227, 0.9)')
