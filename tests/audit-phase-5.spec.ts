@@ -3,7 +3,7 @@ import posts from '../src/content/posts'
 import { youtubeChannel, youtubeLinkFrom } from '../src/lib/youtube.mjs'
 
 /*
-  Audit baseline 2026-12-05, phase 5: CON-2 (a noindex post), A11Y-3
+  Audit baseline 2026-12-05, phase 5: CON-2 (a deleted post), A11Y-3
   (skip link and landmarks), CRO-3 (what the newsletter promises, and a
   signup near the top of a long post) and CRO-2 (each post's YouTube links). The checks on the sources and on the built HTML
   of every page are in scripts/audit-phase-5.test.mjs, which runs in the
@@ -18,14 +18,12 @@ test.beforeEach(async ({ context, page, baseURL }) => {
   await page.addInitScript(() => localStorage.setItem('newsletter-popup-subscribed', 'true'))
 })
 
-test('CON-2: /hello-world still answers 200, noindex, and is in neither the sitemap nor the feed', async ({ page, request }) => {
-  const hidden = posts.filter((post) => post.noindex)
-  expect(hidden.map((post) => post.slug)).toEqual(['hello-world'])
-  const response = await page.goto('/hello-world')
-  expect(response?.status()).toBe(200)
-  await expect(page.getByRole('heading', { level: 1, name: 'Hello, World' })).toBeVisible()
-  await expect(page.locator('head meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow')
-  await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', `${origin}/hello-world`)
+test('CON-2: /hello-world is deleted: the not-found page, and in neither the sitemap nor the feed', async ({ page, request }) => {
+  expect(posts.some((post) => post.slug === 'hello-world')).toBe(false)
+  await page.goto('/hello-world')
+  await expect(page.getByRole('heading', { level: 1, name: 'Post Not Found' })).toBeVisible()
+  await expect(page.locator('head meta[name="robots"]')).toHaveAttribute('content', 'noindex,nofollow')
+  await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0)
   for (const file of ['/sitemap.xml', '/rss.xml']) {
     const body = await (await request.get(file)).text()
     expect(body, file).not.toContain('/hello-world')
@@ -33,7 +31,7 @@ test('CON-2: /hello-world still answers 200, noindex, and is in neither the site
   }
 })
 
-const landmarkPages = ['/', '/powershell-try-catch-misses-errors', '/about', '/projects', '/topics/intune', '/missing/route']
+const landmarkPages = ['/', '/powershell-try-catch-misses-errors', '/about', '/projects', '/topics', '/topics/intune', '/missing/route']
 
 // Once React owns the page: before that, the skip link is a plain link to #main.
 async function hydrated(page: Page) {
@@ -43,7 +41,7 @@ async function hydrated(page: Page) {
 }
 
 for (const colorScheme of ['dark', 'light'] as const) {
-  for (const width of [320, 1280]) {
+  for (const width of [320, 390, 1280]) {
     test(`A11Y-3: the skip link is the first stop, shows on focus and moves focus to main (${colorScheme}, ${width}px)`, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
       await page.setViewportSize({ width, height: 800 })
@@ -61,16 +59,18 @@ for (const colorScheme of ['dark', 'light'] as const) {
         await page.keyboard.press('Enter')
         await expect(page.locator('main#main'), path).toBeFocused()
         expect(new URL(page.url()).hash, path).toBe('')
-        // The content shows that focus is on it: a line along its top edge, in view.
+        // The content shows that focus is on it: a line along its top edge,
+        // in view, below the fixed top bar rather than above or behind it.
         const line = await page.evaluate(() => {
           const main = document.querySelector('main#main')!
           const style = getComputedStyle(main, '::before')
-          return { content: style.content, height: style.height, top: main.getBoundingClientRect().top }
+          return { content: style.content, height: style.height, top: main.getBoundingClientRect().top + parseFloat(style.top) }
         })
+        const nav = (await page.getByRole('banner').getByRole('navigation', { name: 'Primary navigation' }).boundingBox())!
         expect(line.content, `${path}: focus line`).toBe('""')
         expect(line.height, `${path}: focus line`).toBe('2px')
-        expect(line.top, `${path}: focus line in view`).toBeGreaterThanOrEqual(0)
-        expect(line.top, `${path}: focus line in view`).toBeLessThan(page.viewportSize()!.height)
+        expect(line.top, `${path}: focus line below the top bar`).toBeGreaterThanOrEqual(nav.y + nav.height)
+        expect(line.top + 2, `${path}: focus line in view`).toBeLessThanOrEqual(page.viewportSize()!.height)
         await page.keyboard.press('Tab')
         expect(await page.evaluate(() => Boolean(document.activeElement?.closest('main#main'))), `${path}: next stop`).toBe(true)
         expect(await page.evaluate(() => getComputedStyle(document.querySelector('main#main')!, '::before').content), `${path}: line gone`).toBe('none')

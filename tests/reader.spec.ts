@@ -195,7 +195,7 @@ test('wayfinder tracks the section reached by scrolling', async ({ page }) => {
 test('a malformed fragment still renders the article', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/hello-world#100%')
+  await page.goto('/find-registry-uninstall-keys-with-powershell#100%')
   await expect(page.locator('.post-content')).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Post Not Found')
   expect(errors.join('\n')).not.toMatch(/URIError|URI malformed/)

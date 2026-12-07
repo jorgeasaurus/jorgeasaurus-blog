@@ -277,7 +277,7 @@ test('tags are quiet links to the keyword hub on the article and on the lead', a
     await page.goto('/export-bitlocker-keys-before-deleting-stale-entra-devices')
     await expect(page.locator('.post-content')).toBeVisible()
     const tags = page.locator('.post__header').getByRole('list', { name: 'Tags' }).getByRole('link')
-    expect(await tags.allTextContents()).toEqual(['intune', 'microsoft-graph', 'powershell', 'windows', 'endpoint-management'])
+    expect(await tags.allTextContents()).toEqual(['intune', 'microsoft-graph', 'powershell', 'windows', 'bitlocker', 'endpoint-management'])
     for (const tag of await tags.all()) {
       const text = (await tag.textContent())!.trim()
       await expect(tag).toHaveAttribute('href', `/topics/${text}`)
@@ -383,6 +383,9 @@ test('scrollable code takes keyboard focus with a name; the active top-bar link 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/using-net-methods-in-powershell-with-practical-examples-youll-actually-reuse')
   await expect(page.locator('.post-content')).toBeVisible()
+  // The built page's blocks carry no tab stop; React gives each scrollable
+  // one its tab stop, all in one render, once it has hydrated the page.
+  await expect(page.locator('.post-content pre[tabindex="0"]').first()).toBeAttached()
   const blocks = await page.locator('.post-content pre').evaluateAll((nodes) => nodes.map((node) => ({
     scrollable: node.scrollWidth > node.clientWidth + 1,
     tabIndex: node.getAttribute('tabindex'),

@@ -13,7 +13,7 @@ const feedTitle = 'Jorgeasaurus'
 // The same line as the home page's meta descriptions (SEO-2).
 const feedDescription = siteDescription
 
-function buildRss(posts) {
+export function buildRss(posts) {
   const sortedPosts = [...posts].sort(comparePostDatesDesc)
   const latestPost = sortedPosts[0]
   const lastBuildDate = latestPost
@@ -55,8 +55,10 @@ ${items}
 `
 }
 
-const posts = await loadPosts()
-const rss = buildRss(posts)
+async function main() {
+  const posts = await loadPosts()
+  await mkdir(dirname(outputPath), { recursive: true })
+  await writeFile(outputPath, buildRss(posts), 'utf8')
+}
 
-await mkdir(dirname(outputPath), { recursive: true })
-await writeFile(outputPath, rss, 'utf8')
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main()

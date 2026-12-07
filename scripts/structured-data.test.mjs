@@ -71,6 +71,7 @@ for (const { loc, lastmod } of entries) {
     for (const key of ['alternateName', 'image', 'jobTitle', 'description', 'knowsAbout', 'sameAs']) {
       assert.ok(author[key]?.length > 0, `the Person node has a ${key}`)
     }
+    assert.ok(author.sameAs.includes('https://x.com/jorgeasaurus'), 'sameAs lists the X profile')
 
     for (const node of nodes) {
       for (const key of ['author', 'publisher']) {
