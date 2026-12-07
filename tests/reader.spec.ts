@@ -92,8 +92,11 @@ test('homepage leads with the name and the latest note', async ({ page }) => {
 
 test('article wayfinder, progress, code copy, and continuity controls', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  // Wide enough for the reading status to show beside the column.
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/ai-agents-changed-how-i-build-things')
   await expect(page.locator('.reading-progress')).toHaveCount(1)
+  await expect(page.locator('.reading-status')).toBeVisible()
   await expect(page.locator('.reading-status')).toContainText(/min read|% read/)
   const toc = page.getByRole('navigation', { name: 'On this page' })
   await expect(page.locator('.wayfinder__label')).toHaveCount(0)
@@ -494,6 +497,8 @@ test('publishes the Colchuck Lake backdrop credit', async ({ page }) => {
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   }
 
+  // The reading status shows where the window leaves room beside the column.
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/ai-agents-changed-how-i-build-things')
   await expect(page.locator('.reading-status')).toBeVisible()
   await credit.scrollIntoViewIfNeeded()

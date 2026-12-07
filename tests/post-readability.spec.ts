@@ -18,3 +18,29 @@ test('on a phone the opening of the article is on the first screen', async ({ pa
   // The one signup waits at the end.
   await expect(page.locator('.newsletter-signup')).toHaveCount(1)
 })
+
+test('the reading status never covers the article column, and shows where there is room beside it', async ({ page }) => {
+  await page.goto(post)
+  await expect(page.locator('.post-content')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const status = page.locator('.reading-status')
+  for (let width = 320; width <= 1920; width += 20) {
+    await page.setViewportSize({ width, height: 900 })
+    // Halfway through the body, where the status counts the minutes left.
+    const covers = await page.evaluate(async () => {
+      const body = document.querySelector('.post-content')!
+      window.scrollTo(0, body.getBoundingClientRect().top + window.scrollY + body.scrollHeight / 2)
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const meter = document.querySelector('.reading-status')!
+      if (!meter.checkVisibility()) return false
+      const [a, b] = [meter.getBoundingClientRect(), body.getBoundingClientRect()]
+      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+    })
+    expect(covers, `at ${width}px`).toBe(false)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(status).toBeHidden()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(status).toBeVisible()
+  await expect(status).toHaveText(/min left/)
+})

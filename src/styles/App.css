@@ -498,9 +498,11 @@
   border-radius: 2px;
 }
 
-/* Clear of the reading status, which floats in the lower right corner. */
-.blog-shell:has(.reading-status) .site-footer {
-  max-width: calc(100% - 8.5rem);
+/* Clear of the reading status, where it floats in the lower right corner. */
+@media (min-width: 1320px) {
+  .blog-shell:has(.reading-status) .site-footer {
+    max-width: calc(100% - 8.5rem);
+  }
 }
 
 /* ── Glass ── */
@@ -1935,8 +1937,10 @@ code {
 }
 
 /* A control focused at the foot of the window stops clear of the status. */
-html:has(.reading-status) {
-  scroll-padding-bottom: 4rem;
+@media (min-width: 1320px) {
+  html:has(.reading-status) {
+    scroll-padding-bottom: 4rem;
+  }
 }
 
 .reading-status {
@@ -1961,6 +1965,16 @@ html:has(.reading-status) {
   line-height: 1;
   text-transform: uppercase;
   pointer-events: none;
+}
+
+/* The status floats beside the article's column, never over its text or
+   code. The column ends 520px right of the window's centre and the status
+   takes up to 130px from the window's edge, so it shows from 1320px wide.
+   Narrower, the progress bar along the top is the reading meter. */
+@media (max-width: 1319.98px) {
+  .reading-status {
+    display: none;
+  }
 }
 
 .post-frame {
@@ -3671,10 +3685,8 @@ a.control {
   }
 
   /* The footer stacks: the links, then the credit under a hairline. It takes
-     the column's full width; on an article the page ends a little lower, so
-     the reading status settles under the footer instead of beside it. */
-  .site-footer,
-  .blog-shell:has(.reading-status) .site-footer {
+     the column's full width. */
+  .site-footer {
     max-width: 100%;
     border-radius: 22px;
   }
@@ -3682,10 +3694,6 @@ a.control {
   /* The tagline may take two lines here. */
   .site-tagline {
     border-radius: 18px;
-  }
-
-  .blog-shell:has(.reading-status) {
-    padding-bottom: 64px;
   }
 
   .backdrop-credit {
