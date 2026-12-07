@@ -759,3 +759,20 @@ test('a search address is its listing to a crawler: same canonical, every post i
   for (const post of sortedPosts) expect(html, post.slug).toContain(`href="/${post.slug}"`)
   expect(html).toMatch(/<input id="post-search"[^>]* value=""/)
 })
+
+test('a long unbroken search wraps its count inside the sheet on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  const query = 'Get-IntuneManagedDeviceCompliancePolicyAssignmentStatusReport'
+  await page.goto(`/?q=${query}`)
+  await hydrated(page)
+  const status = page.locator('.post-filter-status:not(.visually-hidden)')
+  await expect(status).toContainText(query)
+  const { statusRight, sheetRight, scroll, client } = await status.evaluate((element) => ({
+    statusRight: element.getBoundingClientRect().right,
+    sheetRight: element.closest('.post-sheet')!.getBoundingClientRect().right,
+    scroll: element.scrollWidth,
+    client: element.clientWidth,
+  }))
+  expect(statusRight).toBeLessThanOrEqual(sheetRight)
+  expect(scroll).toBeLessThanOrEqual(client)
+})
