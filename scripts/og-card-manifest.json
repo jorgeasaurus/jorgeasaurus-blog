@@ -14,7 +14,7 @@
   "/images/og/automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup.jpg": {
     "settings": 1,
     "master": "841ac7e67f1e00c2",
-    "title": "Automating Device Management with PowerShell: Function Invoke-AppInstalledDevicesGroup",
+    "title": "Invoke-AppInstalledDevicesGroup: Automate Device Management",
     "category": "Intune"
   },
   "/images/og/back-up-or-restore-jamf-pro-objects-with-powershell.jpg": {
@@ -32,7 +32,7 @@
   "/images/og/export-bitlocker-keys-before-deleting-stale-entra-devices.jpg": {
     "settings": 1,
     "master": "841ac7e67f1e00c2",
-    "title": "Export BitLocker recovery keys before deleting stale Entra devices",
+    "title": "Export BitLocker keys before deleting stale Entra devices",
     "category": "Intune"
   },
   "/images/og/find-registry-uninstall-keys-with-powershell.jpg": {
@@ -68,7 +68,7 @@
   "/images/og/powershell-summit-2026-we-are-all-insane-and-that-is-the-opportunity.jpg": {
     "settings": 1,
     "master": "841ac7e67f1e00c2",
-    "title": "PowerShell Summit 2026: We Are All Insane, and That Is the Opportunity",
+    "title": "PowerShell Summit 2026: Our Insanity Is the Opportunity",
     "category": "PowerShell & Graph"
   },
   "/images/og/proactive-remediation-to-remind-windows-users-to-reboot.jpg": {
@@ -86,25 +86,25 @@
   "/images/og/streamlining-application-detection-in-intune-and-mecm-with-powershell.jpg": {
     "settings": 1,
     "master": "841ac7e67f1e00c2",
-    "title": "Streamlining Application Detection in Intune and MECM with PowerShell",
+    "title": "Streamline App Detection in Intune and MECM with PowerShell",
     "category": "Intune"
   },
   "/images/og/supercharge-microsoft-graph-api-data-retrieval-with-powershell-batch-requests.jpg": {
     "settings": 1,
     "master": "841ac7e67f1e00c2",
-    "title": "Supercharge Microsoft Graph API Data Retrieval with PowerShell Batch Requests",
+    "title": "Speed Up Microsoft Graph Retrieval with PowerShell Batching",
     "category": "PowerShell & Graph"
   },
   "/images/og/synchronizing-device-groups-with-entra-user-groups-using-powershell.jpg": {
     "settings": 1,
     "master": "841ac7e67f1e00c2",
-    "title": "Synchronizing Device Groups with Entra User Groups Using PowerShell",
+    "title": "Sync Device Groups with Entra User Groups Using PowerShell",
     "category": "Intune"
   },
   "/images/og/syncing-abm-and-vpp-tokens-with-intune-a-powershell-script-for-the-lazy-admin.jpg": {
     "settings": 1,
     "master": "841ac7e67f1e00c2",
-    "title": "Syncing ABM and VPP Tokens with Intune: A PowerShell Script for the Lazy Admin",
+    "title": "Sync ABM and VPP Tokens with Intune: A Lazy Admin Script",
     "category": "Intune"
   },
   "/images/og/top-20-graph-api-cmdlets.jpg": {
@@ -116,19 +116,19 @@
   "/images/og/using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune.jpg": {
     "settings": 1,
     "master": "841ac7e67f1e00c2",
-    "title": "Using Filters to Assign Apps, Policies, and Profiles in Microsoft Intune",
+    "title": "Use Filters to Assign Apps, Policies and Profiles in Intune",
     "category": "Intune"
   },
   "/images/og/using-net-methods-in-powershell-with-practical-examples-youll-actually-reuse.jpg": {
     "settings": 1,
     "master": "841ac7e67f1e00c2",
-    "title": "Using .NET Methods in PowerShell (with practical examples you'll actually reuse)",
+    "title": ".NET Methods in PowerShell, with Examples You Will Reuse",
     "category": "PowerShell & Graph"
   },
   "/images/og/winget-without-winget-building-a-cross-platform-package-manifest-fetcher.jpg": {
     "settings": 1,
     "master": "841ac7e67f1e00c2",
-    "title": "WinGet Without WinGet: Building a Cross-Platform Package Manifest Fetcher",
+    "title": "WinGet Without WinGet: A Cross-Platform Manifest Fetcher",
     "category": "PowerShell & Graph"
   },
   "/images/social-card.jpg": {

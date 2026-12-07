@@ -106,6 +106,13 @@ test('SEO-4: the build warns of each title over 60 and each description over 160
   for (const post of descriptions) {
     assert.ok(warned.some((line) => line.startsWith(`/${post.slug}: description is ${post.description.length} characters`)), post.slug)
   }
+  // No post runs over now, so one stands in: a real post with a title and a
+  // description one character over.
+  const over = { ...posts[0], title: 'T'.repeat(titleLimit + 1), description: 'D'.repeat(descriptionLimit + 1) }
+  assert.deepEqual(lengthWarnings(`/${over.slug}`, getPageMetadata('post', { post: over })), [
+    `/${over.slug}: title is 61 characters (limit 60): ${over.title}`,
+    `/${over.slug}: description is 161 characters (limit 160): ${over.description}`,
+  ])
   // The other pages' titles and descriptions fit.
   for (const kind of ['home', 'about', 'projects', 'topics']) assert.deepEqual([...lengthWarnings(kind, getPageMetadata(kind))], [], kind)
   // The build runs on: generate-post-html.mjs prints the warnings and exits 0

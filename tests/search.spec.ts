@@ -224,7 +224,7 @@ test('the archive groups every other note by year under real headings', async ({
     .map((heading) => `${heading.tagName} ${heading.textContent?.trim()}`))
   expect(outline[0]).toBe('H1 Jorgeasaurus')
   expect(outline[1]).toBe('H2 Posts')
-  expect(outline[2]).toMatch(/^H3 Export BitLocker recovery keys/)
+  expect(outline[2]).toMatch(/^H3 Export BitLocker keys before/)
   const years = outline.slice(3)
   expect(years).toEqual(['H3 2026', 'H3 2025', 'H3 2024', 'H3 2023'])
 
@@ -293,7 +293,7 @@ test('home and brand links return a scrolled listing to the top', async ({ page 
 
 test('opening home from a scrolled article starts at the top', async ({ page }) => {
   await page.goto('/intune-deployments-schedule-the-rollout')
-  await expect(page.getByRole('heading', { name: 'Intune deployments: Schedule the rollout and check the results' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Intune deployments: schedule the rollout, check the results' })).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(1400)
   await page.evaluate(() => window.scrollTo(0, 900))
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40)

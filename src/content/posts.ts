@@ -4,10 +4,10 @@ const posts: PostMeta[] = [
   {
     slug: 'export-bitlocker-keys-before-deleting-stale-entra-devices',
     category: 'intune',
-    title: 'Export BitLocker recovery keys before deleting stale Entra devices',
+    title: 'Export BitLocker keys before deleting stale Entra devices',
     date: '2026-11-21',
     description:
-      "Encrypt and keep BitLocker recovery keys with Microsoft Graph before a stale-device cleanup, refuse to delete devices whose keys aren't saved, and restore a device with Entra soft delete (preview).",
+      "Encrypt and keep BitLocker keys with Graph before a stale-device cleanup, refuse to delete devices whose keys aren't saved, and restore with soft delete.",
     tags: ['intune', 'microsoft-graph', 'powershell', 'windows', 'endpoint-management'],
     // TODO(Jorge): social card not generated. Add a 1200x630 card at
     // public/images/posts/export-bitlocker-keys-before-deleting-stale-entra-devices/socialcard.png, then:
@@ -90,7 +90,7 @@ const posts: PostMeta[] = [
     title: 'Learn Intune and PowerShell automation: field notes',
     date: '2026-10-22',
     description:
-      'How I automate Intune with Microsoft Graph and PowerShell, plus every field note on this site grouped by topic: Graph, Autopilot, BitLocker, tenant baselines, and endpoint careers.',
+      'How I automate Intune with Microsoft Graph and PowerShell, plus every field note on this site by topic: Graph, Autopilot, BitLocker, baselines, careers.',
     tags: ['intune', 'powershell', 'microsoft-graph', 'automation', 'endpoint-management', 'autopilot', 'bitlocker'],
     faq: [
       {
@@ -151,7 +151,7 @@ const posts: PostMeta[] = [
   {
     slug: 'windows-custom-compliance-with-intune',
     category: 'intune',
-    title: 'Check more Windows requirements with Intune custom compliance',
+    title: 'Check more Windows requirements with custom compliance',
     date: '2026-09-29',
     description:
       'Use PowerShell and JSON rules to check required applications and BitLocker startup PIN settings with Intune custom compliance.',
@@ -166,7 +166,7 @@ const posts: PostMeta[] = [
   {
     slug: 'intune-deployments-schedule-the-rollout',
     category: 'intune',
-    title: 'Intune deployments: Schedule the rollout and check the results',
+    title: 'Intune deployments: schedule the rollout, check the results',
     date: '2026-09-27',
     description:
       'Schedule Windows apps and policies with Intune deployments, check assignments, and prepare recovery steps.',
@@ -214,7 +214,7 @@ const posts: PostMeta[] = [
     title: 'Use GitHub Copilot with Third-Party LLM Models',
     date: '2026-07-19',
     description:
-      'cpm is a one-command model switcher for the GitHub Copilot CLI BYOK mode. Point it at OpenRouter to flip between Claude, Gemini, Llama, and more without leaving your terminal.',
+      'cpm switches models for GitHub Copilot CLI BYOK mode in one command. Point it at OpenRouter to flip between Claude, Gemini, Llama and more in your terminal.',
     tags: ['github-copilot', 'cli', 'cpm', 'openrouter', 'byok', 'llm'],
     socialImage: {
       src: '/images/posts/use-cpm-with-openrouter-models/socialcard.png',
@@ -316,7 +316,7 @@ const posts: PostMeta[] = [
   {
     slug: 'mmsmoa-2026-endpoint-management-is-engineering-now',
     category: 'endpoint-management',
-    title: 'MMSMOA 2026: Endpoint Management Is an Engineering Discipline Now',
+    title: 'MMSMOA 2026: Endpoint Management Is Engineering Now',
     date: '2026-05-30',
     description:
       'A practical MMSMOA recap for Intune, Windows, security, PowerShell, and automation work that needs to survive real operations.',
@@ -346,7 +346,7 @@ const posts: PostMeta[] = [
   {
     slug: 'creating-dynamic-device-model-groups-in-entra-with-powershell',
     category: 'intune',
-    title: 'Creating Dynamic Device Model Groups in Entra with PowerShell',
+    title: 'Create Dynamic Device Model Groups in Entra with PowerShell',
     date: '2026-05-12',
     description:
       'A PowerShell walkthrough for creating OS-scoped dynamic Entra device groups based on Intune device models.',
@@ -379,7 +379,7 @@ const posts: PostMeta[] = [
   {
     slug: 'powershell-summit-2026-we-are-all-insane-and-that-is-the-opportunity',
     category: 'powershell',
-    title: 'PowerShell Summit 2026: We Are All Insane, and That Is the Opportunity',
+    title: 'PowerShell Summit 2026: Our Insanity Is the Opportunity',
     date: '2026-04-18',
     description:
       'To quote Jeffrey Snover, "you are all insane." Not as an insult. As a diagnosis.',
@@ -388,8 +388,7 @@ const posts: PostMeta[] = [
   {
     slug: 'using-net-methods-in-powershell-with-practical-examples-youll-actually-reuse',
     category: 'powershell',
-    title:
-      "Using .NET Methods in PowerShell (with practical examples you'll actually reuse)",
+    title: '.NET Methods in PowerShell, with Examples You Will Reuse',
     date: '2026-02-14',
     description:
       'PowerShell is already sitting on top of .NET. Here are the patterns I use most: strings, paths, file I/O, time, crypto, and more.',
@@ -416,8 +415,7 @@ const posts: PostMeta[] = [
   {
     slug: 'winget-without-winget-building-a-cross-platform-package-manifest-fetcher',
     category: 'powershell',
-    title:
-      'WinGet Without WinGet: Building a Cross-Platform Package Manifest Fetcher',
+    title: 'WinGet Without WinGet: A Cross-Platform Manifest Fetcher',
     date: '2025-07-20',
     description:
       'Query WinGet packages from macOS or Linux by hitting the winget-pkgs GitHub repo directly - no WinGet client required.',
@@ -426,8 +424,7 @@ const posts: PostMeta[] = [
   {
     slug: 'supercharge-microsoft-graph-api-data-retrieval-with-powershell-batch-requests',
     category: 'microsoft-graph',
-    title:
-      'Supercharge Microsoft Graph API Data Retrieval with PowerShell Batch Requests',
+    title: 'Speed Up Microsoft Graph Retrieval with PowerShell Batching',
     date: '2025-07-15',
     description:
       'Reduce Graph API data export times by up to 88% using batch requests and parallel processing. Real production metrics included.',
@@ -454,8 +451,7 @@ const posts: PostMeta[] = [
   {
     slug: 'synchronizing-device-groups-with-entra-user-groups-using-powershell',
     category: 'intune',
-    title:
-      'Synchronizing Device Groups with Entra User Groups Using PowerShell',
+    title: 'Sync Device Groups with Entra User Groups Using PowerShell',
     date: '2025-02-03',
     description:
       'Given a list of usernames, automatically find their Intune-managed devices and sync them to a device group using parallel Graph API calls.',
@@ -464,8 +460,7 @@ const posts: PostMeta[] = [
   {
     slug: 'syncing-abm-and-vpp-tokens-with-intune-a-powershell-script-for-the-lazy-admin',
     category: 'intune',
-    title:
-      'Syncing ABM and VPP Tokens with Intune: A PowerShell Script for the Lazy Admin',
+    title: 'Sync ABM and VPP Tokens with Intune: A Lazy Admin Script',
     date: '2024-08-31',
     description:
       'Automate the manual process of syncing Apple Business Manager and Volume Purchase Program tokens in Microsoft Intune with PowerShell.',
@@ -474,8 +469,7 @@ const posts: PostMeta[] = [
   {
     slug: 'automating-device-management-with-powershell-function-invoke-appinstalleddevicesgroup',
     category: 'intune',
-    title:
-      'Automating Device Management with PowerShell: Function Invoke-AppInstalledDevicesGroup',
+    title: 'Invoke-AppInstalledDevicesGroup: Automate Device Management',
     date: '2024-03-03',
     description:
       'Build a device group in Intune based on detected application installs - automatically add and remove devices as software appears and disappears.',
@@ -493,8 +487,7 @@ const posts: PostMeta[] = [
   {
     slug: 'streamlining-application-detection-in-intune-and-mecm-with-powershell',
     category: 'intune',
-    title:
-      'Streamlining Application Detection in Intune and MECM with PowerShell',
+    title: 'Streamline App Detection in Intune and MECM with PowerShell',
     date: '2024-01-05',
     description:
       'A PowerShell function for precise application detection across 32-bit, 64-bit, and user-context installs - perfect for Intune Win32 app detection.',
@@ -512,8 +505,7 @@ const posts: PostMeta[] = [
   {
     slug: 'using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune',
     category: 'intune',
-    title:
-      'Using Filters to Assign Apps, Policies, and Profiles in Microsoft Intune',
+    title: 'Use Filters to Assign Apps, Policies and Profiles in Intune',
     date: '2023-05-14',
     description:
       'A comprehensive guide to using Intune device filters to dynamically target devices based on properties like manufacturer, model, and OS version.',
