@@ -61,7 +61,7 @@ export const proseWordsBySlug: Record<string, number> = {
   'intune-assignments-dos-and-donts': 2577,
   'intune-compliance-to-conditional-access': 2324,
   'intune-deployments-schedule-the-rollout': 2486,
-  'intune-device-queries-to-level-up-your-device-management': 362,
+  'intune-device-queries-to-level-up-your-device-management': 383,
   'intune-gotchas-every-admin-learns-eventually': 2154,
   'intune-hydration-kit-has-a-tui-now': 635,
   'learn-intune-powershell-automation': 1032,
