@@ -11,7 +11,6 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { descriptionLimit, getPageMetadata, lengthWarnings, postCardImage, siteCardImage, siteName, siteUrl, titleLimit } from '../src/lib/pageMetadata.mjs'
-import { longPostWords, proseWords } from '../src/lib/postLength.mjs'
 import { youtubeChannel, youtubeLinkFrom } from '../src/lib/youtube.mjs'
 import { buildRss } from './generate-rss.mjs'
 import { buildSitemap } from './generate-sitemap.mjs'
@@ -231,28 +230,19 @@ test('CRO-3: every signup says what a subscriber gets, under "Get new field note
   }
 })
 
-test('CRO-3: a post over 1,500 words also opens with a compact signup, after its header; a shorter one does not', (t) => {
-  const generated = read('../src/generated/readingMinutes.ts').split('proseWordsBySlug')[1]
-  const long = []
+test('CRO-3: a post opens with its body: the one signup follows the article, and the tags close it', () => {
   for (const post of posts) {
-    const words = proseWords(read(`../src/content/${post.slug}.mdx`))
-    assert.match(generated, new RegExp(`'${post.slug}': ${words},`, 'u'), `${post.slug}: generated word count`)
     const html = builtPage(`/${post.slug}`)
-    const compact = [...html.matchAll(/<div class="newsletter-signup newsletter-signup--compact"><p id="([^"]+)" class="newsletter-signup__note"><strong>Get new field notes\.<\/strong>([^<]*)<\/p><form class="newsletter-signup__form" method="dialog">/gu)]
-    const isLong = words > longPostWords
-    assert.equal(compact.length, isLong ? 1 : 0, `${post.slug}: ${words} words`)
-    assert.equal(html.match(/<form class="newsletter-signup__form" method="dialog">/gu)?.length, isLong ? 2 : 1, `${post.slug}: signup forms`)
-    if (!isLong) continue
-    long.push(`${post.slug} (${words})`)
-    const [[match, noteId, text]] = compact
-    assert.equal(text, ` ${expectations}`, post.slug)
-    assert.match(html, new RegExp(`aria-describedby="${noteId} `, 'u'), `${post.slug}: the compact field is described by its line`)
-    const at = html.indexOf(match)
-    assert.ok(html.indexOf('<header class="post__header">') < at, `${post.slug}: after the post's header`)
-    assert.ok(at < html.indexOf('<div class="post-content">'), `${post.slug}: before the post's body`)
+    const header = html.slice(html.indexOf('<header class="post__header">'), html.indexOf('</header>'))
+    const body = html.indexOf('<div class="post-content">')
+    const forms = [...html.matchAll(/<form class="newsletter-signup__form" method="dialog">/gu)]
+    assert.equal(forms.length, 1, `${post.slug}: signup forms`)
+    assert.ok(body > 0 && forms[0].index > body, `${post.slug}: the signup comes after the body`)
+    assert.doesNotMatch(header, /aria-label="Tags"/u, `${post.slug}: no tags in the header`)
+    if (!post.tags?.length) continue
+    const tags = html.indexOf('aria-label="Tags"')
+    assert.ok(tags > body && tags < html.indexOf('class="author-card'), `${post.slug}: the tags sit between the body and the author`)
   }
-  assert.ok(long.length > 0 && long.length < posts.length)
-  t.diagnostic(`long posts: ${long.join(', ')}`)
 })
 
 const walkthrough = /Watch the walkthrough: \[[^\]]+\]\((https:\/\/[^)\s]+)\)/u

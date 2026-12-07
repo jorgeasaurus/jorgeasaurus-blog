@@ -276,7 +276,8 @@ test('tags are quiet links to the keyword hub on the article and on the lead', a
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/export-bitlocker-keys-before-deleting-stale-entra-devices')
     await expect(page.locator('.post-content')).toBeVisible()
-    const tags = page.locator('.post__header').getByRole('list', { name: 'Tags' }).getByRole('link')
+    await expect(page.locator('.post__header').getByRole('list', { name: 'Tags' })).toHaveCount(0)
+    const tags = page.locator('article').getByRole('list', { name: 'Tags' }).getByRole('link')
     expect(await tags.allTextContents()).toEqual(['intune', 'microsoft-graph', 'powershell', 'windows', 'bitlocker', 'endpoint-management'])
     for (const tag of await tags.all()) {
       const text = (await tag.textContent())!.trim()
@@ -287,14 +288,18 @@ test('tags are quiet links to the keyword hub on the article and on the lead', a
       })
       expect(style).toEqual({ transform: 'none', background: 'rgba(0, 0, 0, 0)', size: 13 })
     }
-    // The tags sit with the date and category, above the title, inside the column.
+    // The tags close the article: after its body, before the author, inside the column.
     const placement = await page.evaluate(() => {
-      const list = document.querySelector('.post__header .post-tags')!.getBoundingClientRect()
-      const title = document.querySelector('.post__header h1')!.getBoundingClientRect()
-      const header = document.querySelector('.post__header')!.getBoundingClientRect()
-      return { above: list.bottom <= title.top, inside: list.left >= header.left - 1 && list.right <= header.right + 1 }
+      const list = document.querySelector('article .post-tags')!.getBoundingClientRect()
+      const body = document.querySelector('.post-content')!.getBoundingClientRect()
+      const author = document.querySelector('.author-card')!.getBoundingClientRect()
+      return {
+        after: list.top >= body.bottom,
+        before: list.bottom <= author.top,
+        inside: list.left >= body.left - 1 && list.right <= body.right + 1,
+      }
     })
-    expect(placement).toEqual({ above: true, inside: true })
+    expect(placement).toEqual({ after: true, before: true, inside: true })
     expect(await pageOverflow(page)).toBeLessThanOrEqual(0)
   }
 
@@ -436,7 +441,7 @@ test('wrapped tag links do not overlap, stay 24px tall, and the lists keep their
   await page.setViewportSize({ width: 320, height: 740 })
   await page.goto('/export-bitlocker-keys-before-deleting-stale-entra-devices')
   await expect(page.locator('.post-content')).toBeVisible()
-  const boxes = await page.locator('.post__header .post-tags__link').evaluateAll((nodes) => nodes.map((node) => {
+  const boxes = await page.locator('article .post-tags__link').evaluateAll((nodes) => nodes.map((node) => {
     const rect = node.getBoundingClientRect()
     return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }
   }))
@@ -448,7 +453,7 @@ test('wrapped tag links do not overlap, stay 24px tall, and the lists keep their
       expect(overlaps).toBe(false)
     }
   }
-  await expect(page.locator('.post__header .post-tags')).toHaveAttribute('role', 'list')
+  await expect(page.locator('article .post-tags')).toHaveAttribute('role', 'list')
   await page.goto('/')
   await expect(page.locator('.archive-list').first()).toHaveAttribute('role', 'list')
   // On the lead, no tag target reaches into the category link's target.

@@ -118,7 +118,7 @@ test('CRO-3: the line under "Get new field notes" says what a subscriber gets', 
 
 for (const colorScheme of ['dark', 'light'] as const) {
   for (const width of [320, 1280]) {
-    test(`CRO-3: a long post opens with a compact signup that subscribes through /api/subscribe (${colorScheme}, ${width}px)`, async ({ page }) => {
+    test(`CRO-3: a post opens with its body, and the signup after it subscribes through /api/subscribe (${colorScheme}, ${width}px)`, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
       await page.setViewportSize({ width, height: 800 })
       const requests: unknown[] = []
@@ -133,33 +133,23 @@ for (const colorScheme of ['dark', 'light'] as const) {
 
       await page.goto(longPost)
       await hydrated(page)
-      await expect(page.locator('.newsletter-signup')).toHaveCount(2)
-      const compact = page.locator('.newsletter-signup--compact')
-      await expect(compact).toBeVisible()
-      await expect(compact.getByText('Get new field notes.', { exact: true })).toBeVisible()
-      await expect(compact.getByText(/No spam/)).toHaveText(`Get new field notes. ${expectations}`)
-      // Before the body, after the title, and in reach: inside the first two
-      // screens on a phone, the first on a desktop.
-      const [title, box, body] = await Promise.all([
-        page.getByRole('heading', { level: 1 }).boundingBox(),
-        compact.boundingBox(),
-        page.locator('.post-content').boundingBox(),
-      ])
-      expect(box!.y).toBeGreaterThan(title!.y + title!.height)
-      expect(box!.y + box!.height).toBeLessThanOrEqual(body!.y)
-      expect(box!.y + box!.height).toBeLessThan(width < 600 ? 1600 : 800)
+      // One signup, after the article's body: nothing stands between the
+      // header and the first paragraph.
+      await expect(page.locator('.newsletter-signup')).toHaveCount(1)
+      const signup = page.locator('.newsletter-signup--inline')
+      await expect(page.locator('.post__header + .post-content')).toHaveCount(1)
+      const [body, box] = await Promise.all([page.locator('.post-content').boundingBox(), signup.boundingBox()])
+      expect(box!.y).toBeGreaterThanOrEqual(body!.y + body!.height)
       expect(box!.x).toBeGreaterThanOrEqual(0)
       expect(box!.x + box!.width).toBeLessThanOrEqual(width)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
 
-      const email = compact.getByRole('textbox', { name: 'Email address', exact: true })
-      await expect(email).toHaveAccessibleDescription(`Get new field notes. ${expectations}`)
+      const email = signup.getByRole('textbox', { name: 'Email address', exact: true })
+      await expect(email).toHaveAccessibleDescription(expectations)
       await email.fill('reader@example.com')
-      await compact.getByRole('button', { name: 'Notify me', exact: true }).click()
-      await expect(compact.getByRole('status')).toHaveText("You're on the list.")
+      await signup.getByRole('button', { name: 'Notify me', exact: true }).click()
+      await expect(signup.getByRole('status')).toHaveText("You're on the list.")
       expect(requests).toEqual([{ email: 'reader@example.com', website: '' }])
-      // The signup at the end of the post is its own form.
-      await expect(page.locator('.newsletter-signup--inline').getByRole('status')).toHaveText('')
     })
   }
 }
