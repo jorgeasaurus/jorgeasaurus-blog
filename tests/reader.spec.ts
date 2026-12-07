@@ -15,10 +15,10 @@ test.beforeEach(async ({ page, context, baseURL }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 })
 
-test('category chips are the one filter: no category dropdown, no keyword select', async ({ page }) => {
+test('category chips are the one category filter beside the search box: no dropdown, no keyword select', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('input[type="search"]')).toHaveCount(0)
-  await expect(page.getByRole('searchbox')).toHaveCount(0)
+  await expect(page.locator('input[type="search"]')).toHaveCount(1)
+  await expect(page.getByRole('searchbox', { name: 'Search posts' })).toHaveCount(1)
   await expect(page.locator('#field-note-category')).toHaveCount(0)
   await expect(page.locator('#field-note-tag')).toHaveCount(0)
   await expect(page.locator('main select')).toHaveCount(0)
@@ -120,20 +120,43 @@ test('article wayfinder, progress, code copy, and continuity controls', async ({
   await page.locator('.post-content').evaluate((element) => element.scrollIntoView({ block: 'end', behavior: 'auto' }))
   await expect(page.locator('.reading-status')).toHaveText('Complete')
 
-  await expect(page.locator('.post__header').getByRole('button', { name: 'Back to top' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Copy link' })).toHaveCount(1)
-  await expect(page.getByRole('button', { name: 'Back to top' })).toHaveCount(1)
-  await page.getByRole('button', { name: 'Back to top' }).click()
-  await expect(page.locator('.post__header h1')).toBeFocused()
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(20)
   await page.getByRole('button', { name: 'Copy link' }).click()
   await expect(page.getByRole('button', { name: 'Copy link' })).toContainText('Copied')
 
   await expect(page.getByRole('heading', { name: 'Related field notes' })).toBeVisible()
   await expect(page.locator('.related-notes a').first()).toBeVisible()
-  const adjacent = page.getByRole('navigation', { name: 'Adjacent field notes' }).getByRole('link').first()
-  await expect(adjacent).toHaveAccessibleName(/^(Older|Newer): /)
-  await expect(adjacent).not.toContainText(/Previous field note|Next field note/)
+})
+
+// After the last paragraph: the YouTube links, the author, related notes and
+// the signup, then the site footer. The outline and the top bar take the
+// reader back up, so there is no Back to top, and related notes replace the
+// older and newer links.
+test('an article ends with its YouTube links, the author, related notes and the signup', async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/microsoft-graph-delegated-vs-application-permissions')
+    await expect(page.locator('.post-content')).toBeVisible()
+    const article = page.locator('article')
+    const blocks = [
+      article.locator('.post-content'),
+      article.getByRole('link', { name: 'Watch the walkthrough', exact: true }),
+      article.getByRole('link', { name: /^Subscribe on YouTube/ }),
+      article.getByRole('region', { name: 'About the author' }),
+      article.getByRole('region', { name: 'Related field notes' }),
+      article.getByRole('heading', { name: 'Get new field notes' }),
+      page.getByRole('contentinfo'),
+    ]
+    const tops: number[] = []
+    for (const block of blocks) {
+      await expect(block).toBeVisible()
+      tops.push(await block.evaluate((element) => element.getBoundingClientRect().top + window.scrollY))
+    }
+    expect(tops, `order at ${width}`).toEqual([...tops].sort((a, b) => a - b))
+    await expect(page.getByRole('button', { name: 'Back to top' })).toHaveCount(0)
+    await expect(page.getByRole('navigation', { name: 'Adjacent field notes' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /^(Older|Newer): / })).toHaveCount(0)
+  }
 })
 
 test('code blocks name the language and copy the snippet', async ({ page, context }) => {

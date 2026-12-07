@@ -131,7 +131,6 @@ test('light reading text, links, code, syntax, tables and quotes clear contrast 
     [post, '.wayfinder__list a[aria-current="location"]', 4.5],
     [post, '.related-notes a span', 4.5],
     [post, '.related-notes a strong', 7],
-    [post, '.article-nav-link', 4.5],
     [post, '.post-card-date', 4.5],
     [post, '.post__category', 4.5],
     [post, '.post__lede', 7],

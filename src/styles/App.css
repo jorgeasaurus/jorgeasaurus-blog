@@ -1423,9 +1423,77 @@ code {
 
 .post-filter-status {
   flex: 1 1 100%;
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--ink-1);
   font-size: var(--fs-small);
+}
+
+/* A search's count shows under the pills, its text in line with theirs. */
+.post-filter-status:not(.visually-hidden) {
+  padding: 2px 12px 4px;
+  color: var(--ink-2);
+}
+
+/* The search box leads the filters. On a wide sheet it shares the pills'
+   row; where they wrap under it, it takes the whole row. Its row is as
+   tall as the Clear filter link too, so a count appearing under the pills
+   does not move them. */
+.post-search {
+  display: flex;
+  align-items: center;
+  flex: 0 1 20rem;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+}
+
+.post-search .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--field-placeholder);
+}
+
+.post-search input {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+@media (max-width: 899.98px) {
+  .post-search {
+    flex-basis: 100%;
+  }
+}
+
+/* On the narrowest phones the filters are a column (above): the box keeps
+   its own height there. */
+@media (max-width: 380px) {
+  .post-search {
+    flex: none;
+  }
+}
+
+/* No post matches: the sheet says so where the posts would be, with the
+   way back. */
+.search-empty.glass-panel {
+  gap: var(--s-4);
+  padding: var(--s-6) var(--sheet-pad) var(--s-7);
+}
+
+.search-empty p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.search-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-3);
+}
+
+.search-empty__actions .control {
+  text-decoration: none;
 }
 
 
@@ -1449,7 +1517,10 @@ code {
 }
 
 /* The archive: every other note on one page, grouped by year. A row is its
-   title, then its date in small quiet type. */
+   title, then its date in small quiet type. Rows take the sheet's width, so
+   the dates line up at its right edge and a long title stays on one line;
+   the excerpt under a title keeps the width it had in a narrower row, so
+   it wraps as it did. */
 .post-archive.glass-panel {
   gap: var(--s-6);
   padding: var(--s-6) var(--sheet-pad) var(--s-7);
@@ -1458,7 +1529,6 @@ code {
 .archive-year {
   display: grid;
   gap: var(--s-2);
-  max-width: 52rem;
   min-width: 0;
 }
 
@@ -1551,6 +1621,7 @@ code {
 .archive-row__excerpt {
   grid-column: 1;
   min-width: 0;
+  max-width: 48rem;
   margin: 0;
   overflow: hidden;
   color: var(--ink-3);
@@ -1989,12 +2060,46 @@ code {
 }
 
 .post-frame .content-panel {
+  /* One measure for an article's text: about 66 characters of its 18px
+     body a line. Not `66ch`: this face's zero is wide, so 66ch is nearly
+     800px and over 80 characters. Code, tables and images may be wider. */
+  --measure: 38rem;
+  --measure-wide: 50rem;
   grid-area: auto;
   display: grid;
   gap: var(--s-6);
   min-width: 0;
   max-width: 100%;
   padding: var(--sheet-pad);
+}
+
+/* The measure is centred in the sheet, and what closes the article keeps
+   to it. The body takes the sheet's width, so that its code, tables and
+   images can reach past its text evenly on both sides. The header starts
+   where the text does; its title, display type, may run past it on the
+   right, and its lede keeps to it. On a phone the measure is wider than
+   the column, and everything takes the column. */
+.post-frame .content-panel > * {
+  justify-self: center;
+  width: min(100%, var(--measure));
+}
+
+.post-frame .content-panel > .post-content {
+  width: 100%;
+}
+
+.post-frame .content-panel > .post-hero-figure {
+  width: min(100%, var(--measure-wide));
+}
+
+.post-frame .content-panel > .post__header {
+  justify-self: stretch;
+  width: auto;
+  margin-left: max(0px, (100% - var(--measure)) / 2);
+}
+
+.post-frame .post__lede {
+  max-width: var(--measure);
 }
 
 .content-panel.glass-panel {
@@ -2342,10 +2447,11 @@ a.control {
 }
 
 /* ── Article body ──
-  Prose is 18px in a 640px column (about 70-78 characters a line); code,
-  tables and images keep the text column's full width. Phones keep their
-  own size (see Layout: narrow). Long unbreakable strings (cmdlet names,
-  paths, URLs) wrap anywhere rather than push the page sideways. */
+  Prose is 18px in the article's measure (about 66 characters a line);
+  code, tables and images are wider, centred on the same line, up to the
+  sheet's width. Phones keep their own size (see Layout: narrow). Long
+  unbreakable strings (cmdlet names, paths, URLs) wrap anywhere rather
+  than push the page sideways. */
 .post-content {
   color: var(--ink-1);
   font-size: 1.125rem;
@@ -2354,15 +2460,8 @@ a.control {
   font-optical-sizing: auto;
 }
 
-.post-content > p,
-.post-content > ul,
-.post-content > ol,
-.post-content > blockquote,
-.post-content > h2,
-.post-content > h3,
-.post-content > h4,
-.post-content > aside {
-  max-width: 40rem;
+.post-content > * {
+  max-width: var(--measure);
 }
 
 .post__header h1,
@@ -2931,9 +3030,19 @@ a.control {
 .post-content figure,
 .post-content .code-block,
 .post-content .post-table-scroll,
+.post-content .post-image-centered,
 .post-content > p:has(img),
 .post-content > p:has(.image-expand-trigger) {
-  max-width: none;
+  max-width: var(--measure-wide);
+}
+
+/* Every block of the body sits on the measure's centre line, so a wide one
+   reaches past the text by the same amount on each side; so does an image
+   narrower than its paragraph. Two classes outweigh the blocks' own
+   margins. */
+.post-frame .post-content > *,
+.post-frame .post-content > p > .image-expand-trigger {
+  margin-inline: auto;
 }
 
 /* Notes and warnings */
@@ -3074,65 +3183,6 @@ a.control {
 .related-notes a:focus-visible {
   outline: 2px solid var(--sprout-bright);
   outline-offset: -2px;
-}
-
-.article-nav {
-  max-width: 44rem;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-4);
-  padding-top: var(--s-5);
-  box-shadow: inset 0 1px 0 var(--hairline);
-}
-
-.article-nav-link {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
-  gap: var(--s-3);
-  min-height: 44px;
-  margin-inline: -12px;
-  padding: var(--s-3);
-  border-radius: 12px;
-  color: var(--ink-2);
-  text-decoration: none;
-  transition: background-color var(--t-light) var(--ease-light), color var(--t-light) var(--ease-light);
-}
-
-.article-nav-link::before {
-  content: '←';
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-}
-
-.article-nav-link--next {
-  grid-template-columns: minmax(0, 1fr) auto;
-  text-align: right;
-}
-
-.article-nav-link--next::before {
-  content: '→';
-  order: 2;
-}
-
-.article-nav-link strong {
-  font-size: var(--fs-body);
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.article-nav-link:hover {
-  background: var(--wash-row-hover);
-  color: var(--ink-1);
-}
-
-.article-nav-link:focus-visible {
-  outline: 2px solid var(--sprout-bright);
-  outline-offset: -2px;
-}
-
-.article-nav-link--empty {
-  visibility: hidden;
 }
 
 /* ── About ── */
@@ -3816,15 +3866,6 @@ a.control {
 
   .code-block__header {
     padding-left: var(--s-4);
-  }
-
-  .article-nav {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
-  .article-nav-link--empty {
-    display: none;
   }
 
   .about-panel {

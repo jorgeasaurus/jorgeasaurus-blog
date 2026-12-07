@@ -1,13 +1,15 @@
 import usePageMetadata from '../hooks/usePageMetadata'
 import { useScrollToTopOnArrival } from '../hooks/useArrivalScroll'
-import { Navigate, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import PostCard from '../components/PostCard'
 import PostArchive from '../components/PostArchive'
-import PostFilters from '../components/PostFilters'
+import PostFilters, { searchFieldId } from '../components/PostFilters'
+import { ControlButton } from '../components/Controls'
+import { useListingSearch } from '../hooks/useListingSearch'
 import NewsletterSignup from '../components/NewsletterSignup'
 import NotFound from './NotFound'
 import { sortPostsByDate } from '../lib/posts'
-import { legacyListingRedirect } from '../lib/postSearch.mjs'
+import { legacyListingRedirect, searchPosts } from '../lib/postSearch.mjs'
 import { readingMinutes } from '../lib/readingTime'
 import { topicBySlug } from '../lib/siteTopics'
 import type { Topic } from '../lib/topics.mjs'
@@ -37,14 +39,24 @@ export default function Home() {
   note follows, grouped by year. A pill leads to a topic's hub, which is this
   same sheet (the page is not remounted), so pressing one changes what is
   below the pills and never moves them. A hub names its topic under them.
+  A search narrows the listing as it is typed; when it finds nothing, the
+  sheet says so and offers the way back.
 */
 function Listing({ topic }: { topic?: Topic }) {
   const listed = topic?.posts ?? allPosts
-  const [lead, ...rest] = listed
+  const search = useListingSearch()
+  const shown = searchPosts(listed, search.query)
+  const [lead, ...rest] = shown
+  const term = search.query.trim()
 
   usePageMetadata(topic ? 'topic' : 'home', { topic })
 
   useScrollToTopOnArrival()
+
+  function clearSearch() {
+    search.clear()
+    document.getElementById(searchFieldId)?.focus()
+  }
 
   return (
     <PageShell>
@@ -53,7 +65,7 @@ function Listing({ topic }: { topic?: Topic }) {
         {!topic && <h2 className="visually-hidden">Posts</h2>}
         <div className="post-sheet">
           <div className="listing-tools glass-panel liquid-glass-surface">
-            <PostFilters topic={topic} />
+            <PostFilters topic={topic} search={search} shown={shown.length} />
           </div>
           {topic && (
             <header className="topic-intro glass-panel liquid-glass-surface">
@@ -64,6 +76,19 @@ function Listing({ topic }: { topic?: Topic }) {
           )}
           {lead && <PostCard post={lead} minutes={readingMinutes(lead.slug)} />}
           <PostArchive posts={rest} />
+          {!lead && (
+            <div className="search-empty glass-panel liquid-glass-surface">
+              <p>Try fewer words, or another spelling.</p>
+              <div className="search-empty__actions">
+                <ControlButton onClick={clearSearch}>Clear search</ControlButton>
+                {topic && (
+                  <Link className="control" data-size="lg" to={`/?${new URLSearchParams({ q: term })}`}>
+                    Search every post
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
         </div>
         <NewsletterSignup />
       </section>

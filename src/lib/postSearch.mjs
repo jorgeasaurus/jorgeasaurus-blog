@@ -33,6 +33,30 @@ export function filterPosts(posts, { category = '', tag = '' } = {}) {
   })
 }
 
+// A text's words: its runs of letters and digits, lowercased.
+function wordsOf(text) {
+  return String(text ?? '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+}
+
+/*
+  The posts a search finds, in the order given. Every word of the search
+  must begin a word of the post's title, description, category or tags, so
+  `graph` finds Microsoft Graph and `power` finds PowerShell, and `ai` does
+  not find every post that says "maintain". A post's category counts as
+  written and as the shelf it is listed on, so `intune` finds the endpoint
+  management notes on the Intune shelf. A search with no words finds every
+  post.
+*/
+export function searchPosts(posts, query) {
+  const terms = wordsOf(query)
+  if (terms.length === 0) return posts
+  return posts.filter((post) => {
+    const category = [post.category, listingCategory(post.category)]
+    const words = wordsOf([post.title, post.description, ...category, ...(post.tags ?? [])].join(' '))
+    return terms.every((term) => words.some((word) => word.startsWith(term)))
+  })
+}
+
 // Newest first in, year groups out, newest year first.
 export function groupPostsByYear(posts) {
   const groups = []

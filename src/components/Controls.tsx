@@ -9,7 +9,7 @@ import {
 
 /*
   The reader's controls: native elements drawn as glass in App.css
-  (`.control`, `.email-field`): buttons, links and the email field. Each is 40px tall; App.css widens its
+  (`.control`, `.email-field`): buttons, links and the fields. Each is 40px tall; App.css widens its
   pointer target to 44px without touching its height.
 */
 
@@ -60,9 +60,11 @@ export function ControlButton({
 interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange' | 'size'> {
   value: string
   onValueChange: (value: string) => void
+  // Drawn in the field before the text, as a button's icon is.
+  icon?: ReactNode
 }
 
-export function ControlInput({ value, onValueChange, className, ...props }: InputProps) {
+export function ControlInput({ value, onValueChange, icon, className, ...props }: InputProps) {
   const classes = `email-field${className ? ` ${className}` : ''}`
   // A press on the field's edge, or its widened pointer target, is a press
   // on the field.
@@ -73,6 +75,7 @@ export function ControlInput({ value, onValueChange, className, ...props }: Inpu
   }
   return (
     <div className={classes} data-size="lg" onMouseDown={focusField}>
+      {icon}
       <input {...props} value={value} onChange={(event) => onValueChange(event.target.value)} />
     </div>
   )

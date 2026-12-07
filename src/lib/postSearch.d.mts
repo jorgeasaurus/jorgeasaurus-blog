@@ -33,6 +33,18 @@ export function filterPosts<T extends FilterablePost>(
   filters?: PostListFilters,
 ): T[]
 
+export interface SearchablePost {
+  title: string
+  description?: string
+  category?: string
+  tags?: string[]
+}
+
+/** The posts a search finds, in the order given: every word of the search
+ * begins a word of the post's title, description, category (as written, or
+ * its shelf) or tags. */
+export function searchPosts<T extends SearchablePost>(posts: readonly T[], query: string): readonly T[]
+
 export function groupPostsByYear<T extends { date: string }>(
   posts: readonly T[],
 ): Array<{ year: string; posts: T[] }>

@@ -1,8 +1,11 @@
-import { useEffect, useRef, type CSSProperties, type FocusEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type FocusEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { categories, topicPath } from '../lib/postSearch.mjs'
 import { topicBySlug } from '../lib/siteTopics'
 import type { Topic } from '../lib/topics.mjs'
+import type { ListingSearch } from '../hooks/useListingSearch'
+import { ControlInput } from './Controls'
+import { IconSearch } from './Icons'
 import posts from '../content/posts'
 
 /* Scrolls a row that scrolls sideways so the pill is wholly inside it. */
@@ -23,15 +26,47 @@ const pills = [
 
 const pressedTint = { '--control-tint': 'var(--sprout-bright)' } as CSSProperties
 
+export const searchFieldId = 'post-search'
+
+function resultStatus(topic: Topic | undefined, term: string, shown: number) {
+  if (term) {
+    if (shown === 0) return `No posts match “${term}”.`
+    return `${shown} ${shown === 1 ? 'post matches' : 'posts match'} “${term}”.`
+  }
+  if (!topic) return ''
+  return `${topic.posts.length} ${topic.posts.length === 1 ? 'post' : 'posts'} shown.`
+}
+
+interface PostFiltersProps {
+  topic?: Topic
+  search: ListingSearch
+  // How many posts the listing shows.
+  shown: number
+}
+
 /*
-  The category pills, as links to the listing of every note and to each
-  category's hub; the current one is lit. On a tag's hub no pill is current,
-  and the tag is named beside `Clear filter`.
+  The search box, then the category pills, as links to the listing of every
+  note and to each category's hub; the current one is lit. On a tag's hub no
+  pill is current, and the tag is named beside `Clear filter`. A search
+  narrows whichever listing is open and goes with the reader to the next.
 */
-export default function PostFilters({ topic }: { topic?: Topic }) {
+export default function PostFilters({ topic, search, shown }: PostFiltersProps) {
   const current = topic?.slug ?? ''
   const pillsRef = useRef<HTMLDivElement>(null)
   const pressedRef = useRef(false)
+  const term = search.query.trim()
+  const carried = term ? `?${new URLSearchParams({ q: term })}` : ''
+
+  // A search typed into the built page's box before the script ran is kept,
+  // unless the address has a search of its own, which wins. The box is read
+  // as it was drawn, before React gives it the listing's search.
+  useLayoutEffect(() => {
+    const field = document.getElementById(searchFieldId)
+    const addressed = Boolean(new URLSearchParams(window.location.search).get('q'))
+    if (!addressed && field instanceof HTMLInputElement && field.value && field.value !== search.query) search.change(field.value)
+    // Only as the listing first draws.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // On a narrow screen the pills are one row that scrolls sideways. The
   // current pill is brought into that row's view when the page arrives from
@@ -77,8 +112,41 @@ export default function PostFilters({ topic }: { topic?: Topic }) {
     })
   }
 
+  // The list follows every key, so submitting only settles the address and,
+  // on a phone, puts the keyboard away. Before the script runs the form
+  // submits as itself, to the same listing with `?q=`.
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    search.commit()
+    event.currentTarget.querySelector('input')?.blur()
+  }
+
+  function clearOnEscape(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== 'Escape' || !search.query) return
+    event.preventDefault()
+    search.clear()
+  }
+
   return (
     <div className="post-filters" role="search" aria-label="Filter posts">
+      <form className="post-search" action={topic?.path ?? '/'} method="get" onSubmit={submit}>
+        <label className="visually-hidden" htmlFor={searchFieldId}>Search posts</label>
+        <ControlInput
+          id={searchFieldId}
+          className="post-search__field"
+          icon={<IconSearch />}
+          type="search"
+          name="q"
+          value={search.query}
+          onValueChange={search.change}
+          onBlur={search.commit}
+          onKeyDown={clearOnEscape}
+          placeholder="Search posts"
+          autoComplete="off"
+          spellCheck={false}
+          enterKeyHint="search"
+        />
+      </form>
       <div
         className="category-pills"
         role="group"
@@ -91,7 +159,7 @@ export default function PostFilters({ topic }: { topic?: Topic }) {
           return (
             <Link
               key={item.slug || 'all'}
-              to={item.to}
+              to={`${item.to}${carried}`}
               className={`control category-pill${active ? ' category-pill--active' : ''}`}
               data-size="lg"
               data-tint={active ? '' : undefined}
@@ -116,13 +184,13 @@ export default function PostFilters({ topic }: { topic?: Topic }) {
               Keyword <span>{topic.slug}</span>
             </p>
           )}
-          <Link className="tag-filter-clear" to="/" onClick={focusAllPill}>
+          <Link className="tag-filter-clear" to={`/${carried}`} onClick={focusAllPill}>
             Clear filter ×
           </Link>
         </div>
       )}
-      <p className="post-filter-status visually-hidden" role="status">
-        {topic ? `${topic.posts.length} ${topic.posts.length === 1 ? 'post' : 'posts'} shown.` : ''}
+      <p className={`post-filter-status${term ? '' : ' visually-hidden'}`} role="status">
+        {resultStatus(topic, term, shown)}
       </p>
     </div>
   )

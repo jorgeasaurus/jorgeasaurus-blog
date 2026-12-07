@@ -44,15 +44,6 @@ export function IconClose({ className }: IconProps) {
   )
 }
 
-export function IconUp({ className }: IconProps) {
-  return (
-    <StrokeIcon className={className}>
-      <path d="M12 19V5" />
-      <path d="M6 11l6-6 6 6" />
-    </StrokeIcon>
-  )
-}
-
 export function IconLink({ className }: IconProps) {
   return (
     <StrokeIcon className={className}>
@@ -66,6 +57,15 @@ export function IconChevron({ className }: IconProps) {
   return (
     <StrokeIcon className={className}>
       <path d="M6 9l6 6 6-6" />
+    </StrokeIcon>
+  )
+}
+
+export function IconSearch({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <circle cx="10.5" cy="10.5" r="6" />
+      <path d="m15 15 5 5" />
     </StrokeIcon>
   )
 }
