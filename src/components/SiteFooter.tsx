@@ -11,7 +11,7 @@ const elsewhere = [
 
 /*
   The site footer: where to find the author elsewhere and the feed, in one
-  quiet strip under every page, and on the home page, where the photograph
+  quiet strip under every page, and on the listing, where the photograph
   shows, its credit. It follows the page's <main> (PageShell), so it is the
   page's contentinfo landmark. On a post, the YouTube link is tagged with the
   post's slug (CRO-2).

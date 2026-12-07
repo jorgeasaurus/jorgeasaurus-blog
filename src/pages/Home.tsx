@@ -41,7 +41,7 @@ export default function Home() {
   below the pills and never moves them. A hub names its topic under them.
   A search narrows the listing as it is typed; when it finds nothing, the
   sheet says so and offers the way back. The photograph shows across the top
-  of the home page only; a hub is the flat page.
+  of the listing, the home page and every hub alike.
 */
 function Listing({ topic }: { topic?: Topic }) {
   const listed = topic?.posts ?? allPosts
@@ -60,7 +60,7 @@ function Listing({ topic }: { topic?: Topic }) {
   }
 
   return (
-    <PageShell band={!topic}>
+    <PageShell band>
       <section className="content-area">
         <p className="site-tagline">{siteTagline}</p>
         {!topic && <h2 className="visually-hidden">Posts</h2>}

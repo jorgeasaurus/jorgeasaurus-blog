@@ -5,7 +5,7 @@ import SiteFooter from './SiteFooter'
 
 interface PageShellProps {
   className?: string
-  // On the home page: the photograph as a band across the top of the page,
+  // On the listing: the photograph as a band across the top of the page,
   // and its credit in the footer.
   band?: boolean
   // On a post, its slug: the footer's YouTube link is tagged with it (CRO-2).
@@ -15,7 +15,7 @@ interface PageShellProps {
 
 /*
   Every page's frame (A11Y-3): a link past the navigation to the page's
-  content, the home page's photograph, the site header holding the
+  content, the listing's photograph, the site header holding the
   navigation, the page's own content in <main id="main">, and the footer. The
   header and the footer sit beside <main>, not inside it, so each is a
   landmark of its own.

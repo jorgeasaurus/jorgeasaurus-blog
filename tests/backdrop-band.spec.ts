@@ -2,8 +2,9 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import { contrastRatio, decodePng, parseCssColor } from './contrast.mjs'
 
 /*
-  The Colchuck Lake photograph is a band across the top of the home page that
-  fades into the page's flat tone. Every other page is that tone alone. The
+  The Colchuck Lake photograph is a band across the top of the post listing
+  (the home page and each topic's hub) that fades into the page's flat tone.
+  Every other page is that tone alone. The
   sheets are solid, nothing is frosted, and the photograph's credit is in the
   footer only where the photograph shows.
 */
@@ -22,7 +23,9 @@ const ready: Record<string, string> = {
   [missing]: 'main .content-panel',
   '/404.html': 'main .content-panel',
 }
-const elsewhere = Object.keys(ready).filter((path) => path !== '/' && path !== '/404.html')
+// The listing, which carries the band, and every other page.
+const banded = ['/', '/topics/intune']
+const elsewhere = Object.keys(ready).filter((path) => !banded.includes(path) && path !== '/404.html')
 const sheets = 'main .post-sheet, main .post-frame, main .about-panel, main .projects-sheet, main .content-panel'
 
 test.beforeEach(async ({ context, baseURL }) => {
@@ -69,7 +72,7 @@ function frosted(page: Page) {
 }
 
 for (const [width, height] of [[1440, 900], [390, 844]] as const) {
-  test(`only the home page fetches and draws the photograph, and only it credits it, at ${width}px`, async ({ page }) => {
+  test(`only the listing fetches and draws the photograph, and only it credits it, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const requested: string[] = []
     page.on('request', (request) => requested.push(new URL(request.url()).pathname))
@@ -96,12 +99,16 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     await expect.poll(photographs).toHaveLength(1)
     await expect(page.locator('footer.site-footer .backdrop-credit')).toHaveCount(1)
 
-    // A pill leads to a hub on the same page: the band and its credit go, and
-    // All brings them back.
+    // A pill leads to a hub on the same listing: the band and its credit stay,
+    // and so does All's way back.
     const pills = page.getByRole('group', { name: 'Category quick filters' })
     await pills.getByRole('link', { name: /^Intune\b/ }).click()
     await expect(page).toHaveURL(/\/topics\/intune$/)
-    await expect(page.locator('.wallpaper-stage, .backdrop-credit')).toHaveCount(0)
+    await expect(page.locator('.wallpaper-stage')).toHaveCount(1)
+    await expect(page.locator('footer.site-footer .backdrop-credit')).toHaveCount(1)
+    requested.length = 0
+    await arrive(page, '/topics/intune')
+    await expect.poll(photographs).toHaveLength(1)
     await pills.getByRole('link', { name: /^All\b/ }).click()
     await expect(page).toHaveURL(/\/$/)
     await expect(page.locator('.wallpaper-stage')).toHaveCount(1)
@@ -115,7 +122,7 @@ for (const scheme of ['dark', 'light'] as const) {
     for (const [width, height] of [[1440, 900], [390, 844]] as const) {
       const context = await open(browser, baseURL!, scheme, width, height)
       const page = await context.newPage()
-      for (const path of ['/', ...elsewhere]) {
+      for (const path of [...banded, ...elsewhere]) {
         await arrive(page, path)
         expect(await frosted(page), `${path} at ${width}`).toEqual([])
       }
@@ -188,7 +195,7 @@ for (const scheme of ['dark', 'light'] as const) {
     for (const [width, height] of [[1440, 900], [390, 844]] as const) {
       const context = await open(browser, baseURL!, scheme, width, height)
       const page = await context.newPage()
-      for (const path of ['/', ...elsewhere]) {
+      for (const path of [...banded, ...elsewhere]) {
         await arrive(page, path)
         const page_ = await tone(page)
         const read = await page.evaluate((selector) => {
@@ -249,3 +256,16 @@ for (const scheme of ['dark', 'light'] as const) {
     }
   })
 }
+
+test('on a phone the listing\'s tagline drops to show the band, and a page without it keeps no empty strip', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const gap = async (path: string) => {
+    await page.goto(path)
+    await page.locator(ready[path]).first().waitFor()
+    return page.evaluate(() =>
+      document.querySelector('.site-tagline')!.getBoundingClientRect().top -
+      document.querySelector('.topbar')!.getBoundingClientRect().bottom)
+  }
+  for (const path of banded) expect(await gap(path), path).toBeGreaterThanOrEqual(80)
+  expect(await gap('/topics'), '/topics').toBeLessThan(40)
+})

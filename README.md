@@ -98,4 +98,4 @@ GitHub Actions uses the same three values as repository secrets. On pushes to `m
 
 ## Notes
 
-The site is designed around a terminal-inspired aesthetic: solid sheets on a flat page, with the Colchuck Lake photograph as a band across the top of the home page. It has responsive mobile layouts, article hero media, adjacent-post navigation, and reduced-motion fallbacks.
+The site is designed around a terminal-inspired aesthetic: solid sheets on a flat page, with the Colchuck Lake photograph as a band across the top of the home page and topic hubs. It has responsive mobile layouts, article hero media, and reduced-motion fallbacks.

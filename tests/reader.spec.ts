@@ -382,7 +382,7 @@ test('the footer, and on the home page the backdrop credit, follow navigation an
         const main = document.querySelector('#root main')
         return Boolean(main && Object.keys(main).some((key) => key.startsWith('__reactFiber$')))
       })).toBe(true)
-      // The photograph, and so its credit, is on the home page only.
+      // The photograph, and so its credit, is on the listing only.
       await expectFooterFollowsPage(page, path === '/')
     }
 

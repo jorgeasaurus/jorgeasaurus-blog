@@ -1,6 +1,6 @@
 /*
   One light source: the sky in the Colchuck Lake photograph, which shows as a
-  band across the top of the home page and fades into the page's flat tone.
+  band across the top of the post listing and fades into the page's flat tone.
 
   Every surface is derived from it.
   - Material: one solid sheet, a step off the page tone. Nothing is
@@ -315,7 +315,7 @@
   outline-offset: 3px;
 }
 
-/* The photograph: a band across the top of the home page that scrolls away
+/* The photograph: a band across the top of the listing that scrolls away
    with it and fades into the page tone. It comes in five widths, each as
    AVIF and as WebP, written by scripts/optimize-images.mjs from
    public/images/site/wallpaper.webp. The rules below pick the width from the
@@ -375,7 +375,7 @@
 }
 
 /* The site footer: one quiet strip under the page. Where to find the author
-   elsewhere, the feed and, on the home page, the photograph's credit share
+   elsewhere, the feed and, on the listing, the photograph's credit share
    its plate. */
 .site-footer {
   grid-area: credit;
@@ -833,15 +833,12 @@ code {
   font-weight: 500;
 }
 
-/* Home: what the site is, in one line under the top bar (SEO-2). On the home
-   page it sits on the photograph, so it carries the footer's plate. Where the
-   margin beside the sheet is too narrow to show the photograph, the tagline
-   sits lower, and the photograph shows between it and the bar. A hub keeps
-   the same place, so a pressed pill does not move. */
+/* Home: what the site is, in one line under the top bar (SEO-2). On the
+   listing it sits on the photograph, so it carries the footer's plate. */
 .site-tagline {
   justify-self: start;
   max-width: 100%;
-  margin: clamp(0px, 1240px - 100vw, 80px) 0 0;
+  margin: 0;
   padding: 6px 14px;
   border-radius: 999px;
   background: var(--reading-sheet);
@@ -851,6 +848,13 @@ code {
   font-weight: 600;
   line-height: 1.4;
   text-wrap: balance;
+}
+
+/* Where the margin beside the sheet is too narrow to show the photograph,
+   the tagline sits lower on the listing, and the photograph shows between
+   it and the bar. Pages without the band have nothing to show there. */
+.blog-shell:has(> .wallpaper-stage) .site-tagline {
+  margin-top: clamp(0px, 1240px - 100vw, 80px);
 }
 
 /* ── Content column ── */
@@ -3691,7 +3695,7 @@ a.control {
     font-size: 0.8rem;
   }
 
-  /* The footer stacks: the links, then the home page's credit under a
+  /* The footer stacks: the links, then the listing's credit under a
      hairline, across the column's full width. */
   .site-footer {
     max-width: 100%;
