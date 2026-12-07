@@ -111,7 +111,7 @@ Delete a user from Azure Active Directory:
 
 ```powershell
 $user = Get-MgUser -Filter "UserPrincipalName eq 'john.doe@jorgeasaur.us'"
-Remove-MgUser -Id $user.Id
+Remove-MgUser -UserId $user.Id
 ```
 
 ## New-MgGroup
@@ -185,7 +185,7 @@ $app = Get-MgDeviceAppManagementMobileApp -Filter "DisplayName eq 'Box'"
 Get-MgDeviceAppManagementMobileAppAssignment -MobileAppId $app.Id
 ```
 
-## Get-MgMailMessage
+## Get-MgUserMessage
 
 Retrieve email messages from a user's mailbox:
 
