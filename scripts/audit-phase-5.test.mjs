@@ -233,7 +233,9 @@ test('CRO-3: every signup says what a subscriber gets, under "Get new field note
 test('CRO-3: a post opens with its body: the one signup follows the article, and the tags close it', () => {
   for (const post of posts) {
     const html = builtPage(`/${post.slug}`)
-    const header = html.slice(html.indexOf('<header class="post__header">'), html.indexOf('</header>'))
+    const headerStart = html.indexOf('<header class="post__header">')
+    assert.ok(headerStart > 0, `${post.slug}: the article has a header`)
+    const header = html.slice(headerStart, html.indexOf('</header>', headerStart))
     const body = html.indexOf('<div class="post-content">')
     const forms = [...html.matchAll(/<form class="newsletter-signup__form" method="dialog">/gu)]
     assert.equal(forms.length, 1, `${post.slug}: signup forms`)
