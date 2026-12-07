@@ -31,7 +31,7 @@ test('CON-2: /hello-world is deleted: the not-found page, and in neither the sit
   }
 })
 
-const landmarkPages = ['/', '/powershell-try-catch-misses-errors', '/about', '/projects', '/topics/intune', '/missing/route']
+const landmarkPages = ['/', '/powershell-try-catch-misses-errors', '/about', '/projects', '/topics', '/topics/intune', '/missing/route']
 
 // Once React owns the page: before that, the skip link is a plain link to #main.
 async function hydrated(page: Page) {
@@ -41,7 +41,7 @@ async function hydrated(page: Page) {
 }
 
 for (const colorScheme of ['dark', 'light'] as const) {
-  for (const width of [320, 1280]) {
+  for (const width of [320, 390, 1280]) {
     test(`A11Y-3: the skip link is the first stop, shows on focus and moves focus to main (${colorScheme}, ${width}px)`, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
       await page.setViewportSize({ width, height: 800 })
@@ -59,16 +59,18 @@ for (const colorScheme of ['dark', 'light'] as const) {
         await page.keyboard.press('Enter')
         await expect(page.locator('main#main'), path).toBeFocused()
         expect(new URL(page.url()).hash, path).toBe('')
-        // The content shows that focus is on it: a line along its top edge, in view.
+        // The content shows that focus is on it: a line along its top edge,
+        // in view, below the fixed top bar rather than above or behind it.
         const line = await page.evaluate(() => {
           const main = document.querySelector('main#main')!
           const style = getComputedStyle(main, '::before')
-          return { content: style.content, height: style.height, top: main.getBoundingClientRect().top }
+          return { content: style.content, height: style.height, top: main.getBoundingClientRect().top + parseFloat(style.top) }
         })
+        const nav = (await page.getByRole('banner').getByRole('navigation', { name: 'Primary navigation' }).boundingBox())!
         expect(line.content, `${path}: focus line`).toBe('""')
         expect(line.height, `${path}: focus line`).toBe('2px')
-        expect(line.top, `${path}: focus line in view`).toBeGreaterThanOrEqual(0)
-        expect(line.top, `${path}: focus line in view`).toBeLessThan(page.viewportSize()!.height)
+        expect(line.top, `${path}: focus line below the top bar`).toBeGreaterThanOrEqual(nav.y + nav.height)
+        expect(line.top + 2, `${path}: focus line in view`).toBeLessThanOrEqual(page.viewportSize()!.height)
         await page.keyboard.press('Tab')
         expect(await page.evaluate(() => Boolean(document.activeElement?.closest('main#main'))), `${path}: next stop`).toBe(true)
         expect(await page.evaluate(() => getComputedStyle(document.querySelector('main#main')!, '::before').content), `${path}: line gone`).toBe('none')

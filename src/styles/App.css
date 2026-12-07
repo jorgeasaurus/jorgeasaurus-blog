@@ -265,11 +265,14 @@
 }
 
 /* The page's own content, in the column the shell's grid gives it. It takes
-   focus from the skip link; the content, not the frame, then shows focus. */
+   focus from the skip link; the content, not the frame, then shows focus.
+   Focus scrolls its top to just below the fixed top bar, where the shell's
+   padding puts it, not under the bar (A11Y-3). */
 .page-main {
   position: relative;
   grid-area: content;
   min-width: 0;
+  scroll-margin-top: calc(var(--fixed-nav-offset) + var(--fixed-nav-block-size) + var(--fixed-nav-gap));
 }
 
 .page-main:focus {
@@ -277,7 +280,8 @@
 }
 
 /* Reached by keyboard through the skip link, the content shows where focus
-   went with a line along its top edge, not a ring around all of it. */
+   went with a line along its top edge, below the top bar, not a ring around
+   all of it. */
 .page-main:focus-visible::before {
   content: '';
   position: absolute;
