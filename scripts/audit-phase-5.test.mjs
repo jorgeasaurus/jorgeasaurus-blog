@@ -151,7 +151,7 @@ test('SEO-5: the cards are served with the image cache rule and allowed by the C
   for (const path of [siteCardImage.src, postCardImage('powershell-command-to-module').src]) {
     const rules = matching(path).flatMap(({ headers: list }) => list)
     assert.equal(rules.find(({ key }) => key === 'Cache-Control')?.value, 'public, max-age=2592000', path)
-    const policy = rules.find(({ key }) => key === 'Content-Security-Policy-Report-Only')?.value ?? ''
+    const policy = rules.find(({ key }) => key === 'Content-Security-Policy')?.value ?? ''
     assert.match(policy, /img-src 'self'/u, path)
   }
 })
