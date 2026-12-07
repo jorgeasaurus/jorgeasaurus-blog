@@ -31,7 +31,7 @@ export const topicCopy = {
   },
   bitlocker: {
     label: 'BitLocker',
-    intro: 'BitLocker startup PINs on Intune-managed Windows devices. Ask the user for a PIN after Autopilot with a full-screen PowerShell prompt, then check the PIN setting with custom compliance.',
+    intro: 'BitLocker on Intune-managed Windows devices. Ask for a startup PIN after Autopilot, check it with custom compliance, and export recovery keys before you delete stale devices.',
   },
   'device-management': {
     label: 'Device management',
@@ -51,7 +51,7 @@ export const topicCopy = {
   },
   'microsoft-graph': {
     label: 'Microsoft Graph',
-    intro: 'Microsoft Graph calls for Intune and Entra work: export BitLocker recovery keys, build and sync device groups, and bootstrap a tenant. Also why an app-only script can do more than you expect.',
+    intro: 'Microsoft Graph calls for Intune and Entra work: export BitLocker recovery keys, build and sync device groups, and bootstrap a tenant. Also how to choose between delegated and application permissions, and why it matters.',
   },
   scripting: {
     label: 'Scripting',
