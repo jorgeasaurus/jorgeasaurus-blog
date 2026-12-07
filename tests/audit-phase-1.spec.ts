@@ -11,7 +11,7 @@ test.beforeEach(async ({ context, baseURL }) => {
   await context.route((url) => url.origin !== localOrigin, (route) => route.abort())
 })
 
-test('CRO-1: cards with dead links are hidden and the Hydration Kit repo link is current', async ({ page }) => {
+test('CRO-1: the two projects with dead links are gone and the Hydration Kit repo link is current', async ({ page }) => {
   await page.goto('/projects')
   await expect(page.locator('.project-card').first()).toBeVisible()
   const hrefs = await page.locator('.project-link').evaluateAll((links) => links.map((link) => link.getAttribute('href')))

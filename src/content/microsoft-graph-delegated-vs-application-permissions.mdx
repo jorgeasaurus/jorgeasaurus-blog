@@ -5,8 +5,6 @@ description: "Know who your Graph call runs as, why an app-only script can do mo
 tags: ["microsoft-graph", "intune", "entra-id", "security", "powershell"]
 ---
 
-{/* TODO(Jorge): social card not generated. Add a 1200x630 card at /images/posts/microsoft-graph-delegated-vs-application-permissions/socialcard.png. */}
-
 Every Microsoft Graph call runs as someone. With delegated permissions, it runs as a signed-in user, and it can never do more than that user can do. With application permissions, it runs as the app itself, and it can reach every object that the permission covers in the tenant.
 
 That one difference explains most "why did this work?" and "why did this fail?" questions in Intune automation.

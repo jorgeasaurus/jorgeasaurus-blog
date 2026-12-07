@@ -9,14 +9,6 @@ const posts: PostMeta[] = [
     description:
       "Encrypt and keep BitLocker keys with Graph before a stale-device cleanup, refuse to delete devices whose keys aren't saved, and restore with soft delete.",
     tags: ['intune', 'microsoft-graph', 'powershell', 'windows', 'bitlocker', 'endpoint-management'],
-    // TODO(Jorge): social card not generated. Add a 1200x630 card at
-    // public/images/posts/export-bitlocker-keys-before-deleting-stale-entra-devices/socialcard.png, then:
-    // socialImage: {
-    //   src: '/images/posts/export-bitlocker-keys-before-deleting-stale-entra-devices/socialcard.png',
-    //   width: 1200,
-    //   height: 630,
-    //   type: 'image/png',
-    // },
   },
   {
     slug: 'microsoft-graph-delegated-vs-application-permissions',
@@ -27,14 +19,6 @@ const posts: PostMeta[] = [
       'Know who your Graph call runs as, why an app-only script can do more than you expect, and how to pick the smallest Intune permission for each job.',
     tags: ['microsoft-graph', 'intune', 'entra-id', 'security', 'powershell'],
     video: 'https://youtu.be/jxJ0LKlD_Vk',
-    // TODO(Jorge): social card not generated. Add a 1200x630 card at
-    // public/images/posts/microsoft-graph-delegated-vs-application-permissions/socialcard.png, then:
-    // socialImage: {
-    //   src: '/images/posts/microsoft-graph-delegated-vs-application-permissions/socialcard.png',
-    //   width: 1200,
-    //   height: 630,
-    //   type: 'image/png',
-    // },
   },
   {
     slug: 'powershell-command-to-module',
@@ -114,7 +98,6 @@ const posts: PostMeta[] = [
           'Deploy a Settings Catalog policy that allows TPM startup PINs, then a Win32 app that shows a full-screen PIN prompt as SYSTEM through ServiceUI once the user reaches the desktop. The BitLocker startup PIN post on jorgeasaur.us has the policy JSON, scripts, and detection rules.',
       },
     ],
-    // TODO(Jorge): add socialImage once a card is generated via /social-card.
   },
   {
     slug: 'bitlocker-startup-pin-after-autopilot',

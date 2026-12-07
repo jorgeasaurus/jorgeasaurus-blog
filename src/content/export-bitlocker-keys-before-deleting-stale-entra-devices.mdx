@@ -5,8 +5,6 @@ description: "Encrypt and keep BitLocker keys with Graph before a stale-device c
 tags: ["intune", "microsoft-graph", "powershell", "windows", "bitlocker", "endpoint-management"]
 ---
 
-{/* TODO(Jorge): social card. Ask Creative Designer for public/images/posts/export-bitlocker-keys-before-deleting-stale-entra-devices/socialcard.png (1200x630) and add the socialImage entry in posts.ts. */}
-
 You run the stale-device cleanup. Four hundred disabled devices, 120 days without a sign-in, gone. Six months later a laptop comes back from a drawer, boots to the BitLocker recovery screen, and the helpdesk searches Entra for the key. The device object is gone, and the key went with it.
 
 Microsoft says this in the stale-device guidance: BitLocker keys for Windows devices are stored on the device object in Entra ID, and deleting the device deletes the keys. The same page says there's no way to recover the keys after the device is deleted. A r/Intune thread from the week of Nov 13 asked how to keep keys you can still recover years later.

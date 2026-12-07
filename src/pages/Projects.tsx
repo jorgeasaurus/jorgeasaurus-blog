@@ -7,8 +7,6 @@ interface Project {
   description: string
   tags: string[]
   cta: string
-  /* A card whose link is down stays in the data and off the page. */
-  hidden?: boolean
 }
 
 const featuredProjects: Project[] = [
@@ -27,16 +25,6 @@ const featuredProjects: Project[] = [
       'Focused job board for endpoint engineering, MDM, UEM, client platform, and endpoint security roles.',
     tags: ['Endpoint', 'Careers', 'MDM'],
     cta: 'Visit site',
-  },
-  {
-    name: 'Graph Explorer Plus',
-    href: 'https://graphexplorerpl.us/',
-    description:
-      'Power-user Microsoft Graph explorer with curated samples, resource browsing, code snippets, and sovereign cloud support.',
-    tags: ['TypeScript', 'Graph', 'Next.js'],
-    cta: 'Visit site',
-    // TODO(jorge): CRO-1. graphexplorerpl.us returned 503 DEPLOYMENT_PAUSED in the 2026-12-05 audit. Unpause, relink or remove.
-    hidden: true,
   },
   {
     name: 'Tenant Graph',
@@ -183,16 +171,6 @@ const repositoryProjects: Project[] = [
     tags: ['PowerShell', 'Intune', 'Detection'],
     cta: 'View repository',
   },
-  {
-    name: 'PS-MDR',
-    href: 'https://github.com/jorgeasaurus/PS-MDR',
-    description:
-      'Console-based interactive game implemented in PowerShell around macro data refinement.',
-    tags: ['PowerShell', 'Game', 'Console'],
-    cta: 'View repository',
-    // TODO(jorge): CRO-1. github.com/jorgeasaurus/PS-MDR returned 404 in the 2026-12-05 audit. Make public, relink or remove.
-    hidden: true,
-  },
 ]
 
 function ProjectCard({ project, featured = false }: { project: Project; featured?: boolean }) {
@@ -233,7 +211,7 @@ export default function Projects() {
         <section className="projects-section" aria-labelledby="live-projects">
           <h2 id="live-projects" className="projects-section__title">Live projects</h2>
           <div className="projects-grid projects-grid--featured">
-            {featuredProjects.filter((project) => !project.hidden).map((project) => (
+            {featuredProjects.map((project) => (
               <ProjectCard project={project} featured key={project.name} />
             ))}
           </div>
@@ -241,7 +219,7 @@ export default function Projects() {
         <section className="projects-section" aria-labelledby="repos-and-experiments">
           <h2 id="repos-and-experiments" className="projects-section__title">Repos and experiments</h2>
           <div className="projects-grid">
-            {repositoryProjects.filter((project) => !project.hidden).map((project) => (
+            {repositoryProjects.map((project) => (
               <ProjectCard project={project} key={project.name} />
             ))}
           </div>
