@@ -46,6 +46,8 @@ export function useListingSearch(): ListingSearch {
   const [seen, setSeen] = useState(entry)
   const [query, setQuery] = useState(() => (hydrated ? queryIn(location.search) : ''))
   const timer = useRef(0)
+  // The search on screen, for a pending write to check that it still is.
+  const shown = useRef(query)
 
   if (entry !== seen) {
     setSeen(entry)
@@ -56,6 +58,10 @@ export function useListingSearch(): ListingSearch {
     const typedEarly = seen === null && !addressed
     if (!ours && !typedEarly) setQuery(addressed)
   }
+
+  useEffect(() => {
+    shown.current = query
+  }, [query])
 
   useEffect(() => {
     const pending = timer
@@ -79,11 +85,12 @@ export function useListingSearch(): ListingSearch {
     change(value) {
       setQuery(value)
       window.clearTimeout(timer.current)
-      // Typing that rests on another entry (back, forward or a pill pressed
-      // meanwhile) is not written over that entry's address.
+      // Typing is written only if it is still the search on screen, on the
+      // entry it was typed on: back, forward or a pill pressed meanwhile put
+      // their own search on screen, and theirs stands.
       const typedOn = currentEntry()
       timer.current = window.setTimeout(() => {
-        if (currentEntry() === typedOn) write(value)
+        if (currentEntry() === typedOn && shown.current === value) write(value)
       }, settleMs)
     },
     commit: () => write(query),

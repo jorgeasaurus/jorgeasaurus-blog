@@ -776,3 +776,17 @@ test('a long unbroken search wraps its count inside the sheet on a narrow phone'
   expect(statusRight).toBeLessThanOrEqual(sheetRight)
   expect(scroll).toBeLessThanOrEqual(client)
 })
+
+test('typing, then Back and Forward before the search settles, leaves the restored search in the address', async ({ page }) => {
+  await page.goto('/?q=bitlocker')
+  await hydrated(page)
+  await page.getByRole('link', { name: /^Intune\b/ }).first().click()
+  await expect(page).toHaveURL(/\/topics\/intune\?q=bitlocker$/)
+  await searchBox(page).fill('autopilot')
+  await page.evaluate(() => { history.back(); setTimeout(() => history.forward(), 100) })
+  await expect(page).toHaveURL(/\/topics\/intune\?q=bitlocker$/)
+  await expect(searchBox(page)).toHaveValue('bitlocker')
+  await page.waitForTimeout(1200)
+  await expect(page).toHaveURL(/\/topics\/intune\?q=bitlocker$/)
+  await expect(searchBox(page)).toHaveValue('bitlocker')
+})
