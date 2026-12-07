@@ -9,7 +9,7 @@ As many of us know, managing a fleet of devices can be challenging without the r
 
 ## Why Use KQL with Intune?
 
-KQL, a rich language designed to query large datasets in Azure Monitor, also finds its application in querying device data ingested from Microsoft Intune into Azure Log Analytics. This integration opens up a plethora of opportunities for IT administrators to perform complex analyses and obtain detailed information about the state, health, and security of devices under management.
+KQL, a rich language designed to query large datasets in Azure Monitor, is also the language of Intune device query. Device query runs your query on the selected device in real time and returns the result straight from the device; it does not read data collected in Azure Log Analytics. This opens up a plethora of opportunities for IT administrators to perform complex analyses and obtain detailed information about the state, health, and security of devices under management.
 
 ## Key Queries for Device Management
 
@@ -83,7 +83,7 @@ LogicalDrive
 
 ```kql
 MemoryInfo
-| project TotalPhysicalMemory, AvailablePhysicalMemory
+| project PhysicalMemoryTotalBytes, PhysicalMemoryFreeBytes
 ```
 
 ### Operating System Version
