@@ -1,5 +1,5 @@
 import { readFileSync, statSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 
 /*
   Audit baseline 2026-12-05, phase 2: SPD-2 (backdrop; its viewport matrix is
@@ -199,59 +199,176 @@ test('SPD-1 and security headers: vercel.json caches hashed assets for a year, i
   expect(everywhere['x-content-type-options']).toBe('nosniff')
   expect(everywhere['referrer-policy']).toBe('strict-origin-when-cross-origin')
   expect(everywhere['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()')
-  // Enforced: framing only. The full policy is report-only for now.
-  expect(everywhere['content-security-policy']).toBe("frame-ancestors 'self'")
-  const reportOnly = everywhere['content-security-policy-report-only']
-  for (const directive of ["default-src 'self'", 'script-src', 'style-src', 'img-src', 'font-src', 'connect-src', 'frame-src', "object-src 'none'", "base-uri 'self'", "form-action 'self'"]) {
-    expect(reportOnly).toContain(directive)
+  // One policy, enforced, framing included; nothing is only reported.
+  expect(everywhere['content-security-policy-report-only']).toBeUndefined()
+  const policy = everywhere['content-security-policy']
+  for (const directive of ["default-src 'self'", 'script-src', 'style-src', 'img-src', 'font-src', 'connect-src', 'frame-src', "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'"]) {
+    expect(policy).toContain(directive)
   }
   for (const host of ['https://*.googletagmanager.com', 'https://*.google-analytics.com', 'https://www.youtube-nocookie.com']) {
-    expect(reportOnly).toContain(host)
+    expect(policy).toContain(host)
   }
 })
 
-/* vite preview does not send vercel.json's headers, so these two tests add the
-   ones for "/(.*)" to every response from this origin and watch the browser. */
+/* vite preview does not send vercel.json's headers, so these tests add the
+   ones for "/(.*)" to the responses they name and watch the browser. */
 const siteHeaders = Object.fromEntries(
   (JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
     headers: { source: string; headers: { key: string; value: string }[] }[]
   }).headers.find((rule) => rule.source === '/(.*)')!.headers.map(({ key, value }) => [key.toLowerCase(), value]),
 )
 
-async function serveWithSiteHeaders(page: Page, origins: string[]) {
-  await page.route((url) => origins.includes(url.origin), async (route) => {
+async function serveWithSiteHeaders(page: Page, serves: (url: URL) => boolean) {
+  await page.route(serves, async (route) => {
     const response = await route.fetch()
     await route.fulfill({ response, headers: { ...response.headers(), ...siteHeaders } })
   })
 }
 
-test('security headers: the report-only policy reports nothing on the site\'s own pages, with Tag Manager loaded', async ({ page, baseURL }) => {
-  const origin = new URL(baseURL!).origin
-  await serveWithSiteHeaders(page, [origin])
-  // Tag Manager itself is not reachable from the tests; an empty script stands in.
-  await page.route('https://www.googletagmanager.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: 'window.gtmLoaded = true' }))
+/* The site as Vercel serves it, under its enforced policy. Tag Manager and
+   Vercel's analytics script are not reachable from the tests: stand-ins make
+   the requests the real ones make in production (a GA4 tag's script and
+   hits, at the hosts Google's CSP guide lists; Vercel's script and beacon on
+   this origin), each answered empty. Returns every refusal, from every
+   document the page opens: the event, and the error the browser logs. */
+async function serveLikeProduction(page: Page, baseURL: string) {
+  const origin = new URL(baseURL).origin
+  await serveWithSiteHeaders(page, (url) => url.origin === origin)
+  const reached: string[] = []
+  const answer = (contentType: string, body = '') => (route: Route) => {
+    reached.push(route.request().url())
+    return route.fulfill({ contentType, body })
+  }
+  await page.route('https://*.google-analytics.com/**', answer('text/plain'))
+  await page.route('https://*.analytics.google.com/**', answer('text/plain'))
+  await page.route('https://www.googletagmanager.com/gtag/**', answer('text/javascript'))
+  await page.route('https://www.googletagmanager.com/gtm.js**', answer('text/javascript', `
+    window.gtmLoaded = true
+    const tag = document.createElement('script')
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-STANDIN'
+    document.head.append(tag)
+    navigator.sendBeacon('https://region1.google-analytics.com/g/collect?v=2')
+    fetch('https://region1.analytics.google.com/g/collect?v=2', { method: 'POST', mode: 'no-cors', keepalive: true })
+    new Image().src = 'https://www.google-analytics.com/g/collect?v=2'
+  `))
+  await page.route(`${origin}/_vercel/insights/view`, answer('text/plain'))
+  await page.route(`${origin}/_vercel/insights/script.js`, answer('text/javascript', `
+    window.vercelAnalyticsLoaded = true
+    navigator.sendBeacon('/_vercel/insights/view', '{}')
+  `))
+
+  const refused: string[] = []
+  await page.exposeFunction('reportRefusal', (entry: string) => refused.push(entry))
   await page.addInitScript(() => {
-    const record = window as unknown as { cspViolations: string[] }
-    record.cspViolations = []
     document.addEventListener('securitypolicyviolation', (event) => {
-      record.cspViolations.push(`${event.disposition} ${event.effectiveDirective} ${event.blockedURI}`)
+      const report = (window as unknown as { reportRefusal: (entry: string) => Promise<void> }).reportRefusal
+      void report(`${location.pathname}: ${event.disposition} ${event.effectiveDirective} ${event.blockedURI}`)
     })
   })
-  for (const path of ['/', '/powershell-try-catch-misses-errors', '/bitlocker-startup-pin-after-autopilot', '/intune-hydration-kit-has-a-tui-now', '/about', '/projects']) {
-    const response = await page.goto(path)
-    expect(response!.headers()['content-security-policy-report-only']).toContain("default-src 'self'")
-    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
-    await expect.poll(() => page.evaluate(() => (window as unknown as { gtmLoaded?: boolean }).gtmLoaded ?? false), { timeout: 10_000 }).toBe(true)
-    await page.evaluate(() => document.fonts.ready)
-    await page.waitForLoadState('networkidle')
-    // Scripts, styles, images, fonts, requests: none may be reported. (Vercel's
-    // analytics script does not exist under vite preview.)
-    const violations = await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)
-    expect(violations.filter((entry) => !entry.includes('/_vercel/insights/')), path).toEqual([])
-  }
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) refused.push(`${new URL(page.url()).pathname}: ${message.text()}`)
+  })
+  return { refused, reached }
+}
+
+// Loaded and settled: its heading, Tag Manager's and Vercel's stand-ins, fonts.
+async function settled(page: Page) {
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  await expect.poll(() => page.evaluate(() => {
+    const loaded = window as unknown as { gtmLoaded?: boolean; vercelAnalyticsLoaded?: boolean }
+    return Boolean(loaded.gtmLoaded && loaded.vercelAnalyticsLoaded)
+  }), { timeout: 10_000 }).toBe(true)
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForLoadState('networkidle')
+}
+
+test('security headers: the policy is enforced; a script the site did not ship does not run', async ({ page, baseURL }) => {
+  const { refused } = await serveLikeProduction(page, baseURL!)
+  const response = await page.goto('/about')
+  expect(response!.headers()['content-security-policy']).toContain("default-src 'self'")
+  await settled(page)
+  expect(refused).toEqual([])
+  const ran = await page.evaluate(() => {
+    const script = document.createElement('script')
+    script.textContent = 'window.injected = true'
+    document.body.append(script)
+    return (window as unknown as { injected?: boolean }).injected ?? false
+  })
+  expect(ran).toBe(false)
+  await expect.poll(() => refused.filter((entry) => entry.includes('enforce script-src-elem inline'))).toEqual(['/about: enforce script-src-elem inline'])
 })
 
-test('security headers: another origin cannot frame the site; the site can frame itself', async ({ page, baseURL }) => {
+const enforcedPages = [
+  '/', '/topics', '/topics/intune', '/about', '/projects',
+  // What Vercel answers a missing address with, and the app's own not-found page.
+  '/404.html', '/missing/route',
+  // Posts with code samples and the compact signup, images, self-hosted
+  // videos, and a YouTube walkthrough link.
+  '/powershell-try-catch-misses-errors',
+  '/bitlocker-startup-pin-after-autopilot',
+  '/intune-hydration-kit-has-a-tui-now',
+  '/build-terminal-presentations-with-powershell',
+  '/intune-assignments-dos-and-donts',
+]
+
+test('security headers: every kind of page loads under the enforced policy with nothing refused, analytics included', async ({ page, baseURL }) => {
+  test.setTimeout(90_000)
+  const { refused, reached } = await serveLikeProduction(page, baseURL!)
+  for (const path of enforcedPages) {
+    const response = await page.goto(path)
+    expect(response!.headers()['content-security-policy'], path).toContain("default-src 'self'")
+    await settled(page)
+  }
+  expect(refused).toEqual([])
+  const origin = new URL(baseURL!).origin
+  expect(new Set(reached)).toEqual(new Set([
+    gtm,
+    'https://www.googletagmanager.com/gtag/js?id=G-STANDIN',
+    'https://region1.google-analytics.com/g/collect?v=2',
+    'https://region1.analytics.google.com/g/collect?v=2',
+    'https://www.google-analytics.com/g/collect?v=2',
+    `${origin}/_vercel/insights/script.js`,
+    `${origin}/_vercel/insights/view`,
+  ]))
+})
+
+test('security headers: nothing is refused while following an old address, filtering, opening a post, subscribing and opening an image', async ({ page, baseURL }) => {
+  const { refused } = await serveLikeProduction(page, baseURL!)
+  await page.route('**/api/subscribe', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: "You're on the list." }) }))
+
+  // An old listing address on a first load: the app replaces it with the hub.
+  await page.goto('/?tag=windows')
+  await expect(page).toHaveURL(/\/topics\/windows$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Windows', exact: true })).toBeVisible()
+  await settled(page)
+
+  // The category filters, then a post opened from the listing (its chunk loads then).
+  await page.goto('/')
+  await settled(page)
+  await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
+  await expect(page).toHaveURL(/\/topics\/intune$/)
+  await page.getByRole('link', { name: 'Clear filter ×' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await page.locator('a[href="/powershell-try-catch-misses-errors"]').first().click()
+  await expect(page.locator('.post-content')).toBeVisible()
+
+  // The signup near the top of a long post.
+  const signup = page.locator('.newsletter-signup--compact')
+  await signup.getByRole('textbox', { name: 'Email address', exact: true }).fill('reader@example.com')
+  await signup.getByRole('button', { name: 'Notify me', exact: true }).click()
+  await expect(signup.getByRole('status')).toHaveText("You're on the list.")
+
+  // An image opened full size.
+  await page.goto('/bitlocker-startup-pin-after-autopilot')
+  await settled(page)
+  await page.locator('.post-content .image-expand-trigger').first().click()
+  const expanded = page.locator('.image-lightbox__image')
+  await expect.poll(() => expanded.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true)
+  await page.waitForLoadState('networkidle')
+  expect(refused).toEqual([])
+})
+
+test('security headers: another origin cannot frame the site; its own origin may', async ({ page, baseURL }) => {
   const origin = new URL(baseURL!).origin
   // The same server under its other loopback name is a different origin.
   const other = origin.replace('127.0.0.1', 'localhost')
@@ -272,7 +389,10 @@ test('security headers: another origin cannot frame the site; the site can frame
   await page.route((url) => url.origin === other, (route) => route.continue())
   expect(await framed(other)).toBe(1)
 
-  await serveWithSiteHeaders(page, [origin, other])
+  // With them on the framed page only: the framing page's own frame-src
+  // (YouTube only) would refuse any frame of this site before frame-ancestors
+  // is asked.
+  await serveWithSiteHeaders(page, (url) => url.href === `${origin}/about/`)
   expect(await framed(origin)).toBe(1)
   expect(await framed(other)).toBe(0)
 })
