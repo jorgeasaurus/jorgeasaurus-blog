@@ -168,6 +168,13 @@ test('SEO-5: each post without a card of its own points at its own 1200x630 card
   assert.equal(seen.size, generated.length, 'one card per post')
 })
 
+test('SEO-5: every post\'s social card, its own or generated, is under 300 KB', async () => {
+  for (const post of posts) {
+    const card = await assertCard(builtPage(`/${post.slug}`), post.slug)
+    assert.ok(card.size < 300_000, `${post.slug}: ${card.path} is ${card.size} bytes`)
+  }
+})
+
 test('SEO-5: every other page points at the compressed site card', async () => {
   for (const file of builtFiles().filter((file) => !posts.some((post) => file === `${post.slug}/index.html`))) {
     const card = await assertCard(read(`../dist/${file}`), file)

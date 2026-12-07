@@ -46,10 +46,10 @@ const posts: PostMeta[] = [
     tags: ['powershell', 'scripting', 'intune', 'automation'],
     video: 'https://youtu.be/lF-hv-ujQdw',
     socialImage: {
-      src: '/images/posts/powershell-command-to-module/socialcard.png',
+      src: '/images/posts/powershell-command-to-module/socialcard.jpg',
       width: 1200,
       height: 630,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
@@ -62,10 +62,10 @@ const posts: PostMeta[] = [
     tags: ['intune', 'conditional-access', 'entra-id', 'endpoint-management'],
     video: 'https://youtu.be/1CUViS_PZ6M',
     socialImage: {
-      src: '/images/posts/intune-compliance-to-conditional-access/socialcard.png',
+      src: '/images/posts/intune-compliance-to-conditional-access/socialcard.jpg',
       width: 1200,
       height: 630,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
@@ -126,10 +126,10 @@ const posts: PostMeta[] = [
     tags: ['intune', 'powershell', 'windows', 'tutorial', 'bitlocker', 'autopilot'],
     video: 'https://youtu.be/4sGKx-Hww3Y',
     socialImage: {
-      src: '/images/posts/bitlocker-startup-pin-after-autopilot/socialcard.png',
+      src: '/images/posts/bitlocker-startup-pin-after-autopilot/socialcard.jpg',
       width: 1730,
       height: 909,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
@@ -187,10 +187,10 @@ const posts: PostMeta[] = [
       'AI will make repeatable IT work cheaper. Companies will need fewer people to do it, but someone will still own the failures.',
     tags: ['career', 'automation', 'growth', 'ai'],
     socialImage: {
-      src: '/images/posts/ai-will-take-the-repeatable-work/socialcard.png',
+      src: '/images/posts/ai-will-take-the-repeatable-work/socialcard.jpg',
       width: 1731,
       height: 909,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
@@ -202,10 +202,10 @@ const posts: PostMeta[] = [
       'TerminalSlides lets you build a versionable presentation in PowerShell, deliver it from a terminal, and export the same deck for docs or CI.',
     tags: ['powershell', 'terminal', 'automation', 'scripting', 'presentation'],
     socialImage: {
-      src: '/images/posts/build-terminal-presentations-with-powershell/socialcard.png',
+      src: '/images/posts/build-terminal-presentations-with-powershell/socialcard.jpg',
       width: 1200,
       height: 630,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
@@ -217,10 +217,10 @@ const posts: PostMeta[] = [
       'cpm switches models for GitHub Copilot CLI BYOK mode in one command. Point it at OpenRouter to flip between Claude, Gemini, Llama and more in your terminal.',
     tags: ['github-copilot', 'cli', 'cpm', 'openrouter', 'byok', 'llm'],
     socialImage: {
-      src: '/images/posts/use-cpm-with-openrouter-models/socialcard.png',
+      src: '/images/posts/use-cpm-with-openrouter-models/socialcard.jpg',
       width: 1200,
       height: 630,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
@@ -247,10 +247,10 @@ const posts: PostMeta[] = [
       'Reduce Windows Autopilot device preparation time by shrinking the OOBE critical path, removing slow blockers, and measuring the work that remains.',
     tags: ['intune', 'windows', 'autopilot', 'endpoint-management', 'device-provisioning'],
     socialImage: {
-      src: '/images/posts/minimize-autopilot-device-preparation-provisioning-time/socialcard.png',
+      src: '/images/posts/minimize-autopilot-device-preparation-provisioning-time/socialcard.jpg',
       width: 1200,
       height: 630,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
@@ -262,10 +262,10 @@ const posts: PostMeta[] = [
       'A project field note on building a focused endpoint engineering job board for the community.',
     tags: ['endpoint-management', 'career', 'community', 'automation', 'jobs'],
     socialImage: {
-      src: '/images/posts/why-i-built-endpoint-jobs/socialcard.png',
+      src: '/images/posts/why-i-built-endpoint-jobs/socialcard.jpg',
       width: 1200,
       height: 630,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
@@ -277,10 +277,10 @@ const posts: PostMeta[] = [
       'A practical career note on turning repeated work into automation, documentation, and room for harder problems.',
     tags: ['career', 'engineering', 'automation', 'growth'],
     socialImage: {
-      src: '/images/posts/make-yourself-obsolete/socialcard.png',
+      src: '/images/posts/make-yourself-obsolete/socialcard.jpg',
       width: 1729,
       height: 910,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
@@ -292,10 +292,10 @@ const posts: PostMeta[] = [
       'The Microsoft Intune behaviors that surprise admins most often, why they happen, and how to avoid getting burned by them.',
     tags: ['intune', 'endpoint-management', 'windows', 'security', 'device-management', 'gotchas'],
     socialImage: {
-      src: '/images/posts/intune-gotchas-every-admin-learns-eventually/socialcard.png',
+      src: '/images/posts/intune-gotchas-every-admin-learns-eventually/socialcard.jpg',
       width: 1200,
       height: 630,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
@@ -322,10 +322,10 @@ const posts: PostMeta[] = [
       'A practical MMSMOA recap for Intune, Windows, security, PowerShell, and automation work that needs to survive real operations.',
     tags: ['intune', 'endpoint-management', 'powershell', 'automation', 'windows', 'security', 'conference'],
     socialImage: {
-      src: '/images/posts/mmsmoa-2026-endpoint-management-is-engineering-now/socialcard.png',
+      src: '/images/posts/mmsmoa-2026-endpoint-management-is-engineering-now/socialcard.jpg',
       width: 1200,
       height: 630,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
@@ -337,10 +337,10 @@ const posts: PostMeta[] = [
       'A reusable PowerShell pattern for Intune Remediations with predictable exit codes, logging, 64-bit handling, and portal-friendly output.',
     tags: ['powershell', 'intune', 'remediations', 'windows', 'scripting'],
     socialImage: {
-      src: '/images/posts/reusable-intune-remediation-template/socialcard.png',
+      src: '/images/posts/reusable-intune-remediation-template/socialcard.jpg',
       width: 1200,
       height: 630,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
@@ -352,10 +352,10 @@ const posts: PostMeta[] = [
       'A PowerShell walkthrough for creating OS-scoped dynamic Entra device groups based on Intune device models.',
     tags: ['powershell', 'intune', 'entra-id', 'microsoft-graph', 'automation', 'device-groups'],
     socialImage: {
-      src: '/images/posts/creating-dynamic-device-model-groups-in-entra-with-powershell/socialcard.png',
+      src: '/images/posts/creating-dynamic-device-model-groups-in-entra-with-powershell/socialcard.jpg',
       width: 1536,
       height: 1024,
-      type: 'image/png',
+      type: 'image/jpeg',
     },
   },
   {
