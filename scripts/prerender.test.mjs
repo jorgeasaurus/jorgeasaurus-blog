@@ -9,7 +9,8 @@
 // (SEO-3) holds its name, its intro and a link to each of its posts; so do
 // the hubs left out of the sitemap, which are noindex. /topics (CRO-4) links
 // to every hub. A post left out of the sitemap (CON-2) is still built, with
-// its heading and first paragraph, and is noindex.
+// its heading and first paragraph, and is noindex; with no such post now, a
+// flagged copy of a real one stands in for its head.
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -17,7 +18,7 @@ import test from 'node:test'
 import { compile } from '@mdx-js/mdx'
 import remarkFrontmatter from 'remark-frontmatter'
 import remarkGfm from 'remark-gfm'
-import { siteUrl } from '../src/lib/pageMetadata.mjs'
+import { getPageMetadata, siteUrl } from '../src/lib/pageMetadata.mjs'
 import { buildTopics } from '../src/lib/topics.mjs'
 import { headingIds, resolveAnchor } from '../src/lib/anchors.mjs'
 import { readAnchors } from './lib/mdx-anchors.mjs'
@@ -86,11 +87,16 @@ function assertHub(html, topic) {
 }
 
 test('the posts left out of the sitemap are built, noindex, with their text', async () => {
-  const unlisted = allPosts.filter((post) => post.noindex)
-  assert.ok(unlisted.length > 0)
-  for (const post of unlisted) {
+  // Each post is in the sitemap (and checked below) unless it is noindex.
+  for (const post of allPosts) assert.equal(urls.includes(`${siteUrl}/${post.slug}`), !post.noindex, post.slug)
+  // No post is marked noindex now (CON-2), so one stands in for the head
+  // the build gives such a post: a real post, flagged.
+  const flagged = { ...allPosts[0], noindex: true }
+  const head = getPageMetadata('post', { post: flagged })
+  assert.equal(head.meta.find(({ name }) => name === 'robots').content, 'noindex,follow')
+  assert.equal(head.canonical, `${siteUrl}/${flagged.slug}`)
+  for (const post of allPosts.filter((candidate) => candidate.noindex)) {
     const url = `${siteUrl}/${post.slug}`
-    assert.equal(urls.includes(url), false, url)
     const html = builtPage(url)
     assert.equal(html.match(/<h1\b/gu)?.length ?? 0, 1, `${url}: <h1> elements`)
     assert.match(html, /<meta name="robots" content="noindex,follow"/u, url)

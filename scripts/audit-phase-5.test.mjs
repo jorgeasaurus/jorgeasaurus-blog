@@ -5,7 +5,7 @@
 // YouTube links (CRO-2). Runs at the end of `npm run build`.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -13,7 +13,9 @@ import sharp from 'sharp'
 import { descriptionLimit, getPageMetadata, lengthWarnings, postCardImage, siteCardImage, siteName, siteUrl, titleLimit } from '../src/lib/pageMetadata.mjs'
 import { longPostWords, proseWords } from '../src/lib/postLength.mjs'
 import { youtubeChannel, youtubeLinkFrom } from '../src/lib/youtube.mjs'
-import { loadPosts } from './lib/site.mjs'
+import { buildRss } from './generate-rss.mjs'
+import { buildSitemap } from './generate-sitemap.mjs'
+import { loadPosts, loadPostsWithModified } from './lib/site.mjs'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const run = (script) => execFileSync(process.execPath, [fileURLToPath(new URL(script, import.meta.url))])
@@ -32,13 +34,38 @@ function builtFiles(dir = distDir) {
   })
 }
 
-test('CON-2: a noindex post is served noindex and left out of the sitemap and the feed', () => {
+test('CON-2: /hello-world is deleted: no entry, no source, no page or card built for it', () => {
+  assert.equal(posts.some((post) => post.slug === 'hello-world'), false)
+  for (const path of ['../src/content/hello-world.mdx', '../public/images/og/hello-world.jpg', '../dist/hello-world/index.html']) {
+    assert.equal(existsSync(new URL(path, import.meta.url)), false, path)
+  }
+  assert.equal(read('../public/sitemap.xml').includes('/hello-world'), false)
+  assert.equal(read('../public/rss.xml').includes('/hello-world'), false)
+})
+
+test('CON-2: a post marked noindex is served noindex and left out of the sitemap and the feed', async () => {
+  // No post is marked noindex now, so one stands in: a real post, flagged.
+  const withModified = await loadPostsWithModified()
+  const flagged = withModified.map((post, index) => index === 1 ? { ...post, noindex: true } : post)
+  const sitemap = buildSitemap(flagged)
+  const rss = buildRss(flagged)
+  for (const post of flagged) {
+    const url = `${siteUrl}/${post.slug}`
+    const listed = !post.noindex
+    assert.equal(sitemap.includes(`<loc>${url}</loc>`), listed, `sitemap: ${url}`)
+    assert.equal(rss.includes(`<link>${url}</link>`), listed, `rss: ${url}`)
+    const { meta, canonical } = getPageMetadata('post', { post })
+    assert.equal(meta.find(({ name }) => name === 'robots').content, listed ? 'index,follow' : 'noindex,follow', `robots: ${url}`)
+    assert.equal(canonical, url, `canonical: ${url}`)
+  }
+  assert.equal(flagged.filter((post) => post.noindex).length, 1)
+})
+
+test('CON-2: every post is listed in the sitemap and the feed, and its built page says index unless it is noindex', () => {
   run('./generate-sitemap.mjs')
   run('./generate-rss.mjs')
   const sitemap = read('../public/sitemap.xml')
   const rss = read('../public/rss.xml')
-  const hidden = posts.filter((post) => post.noindex)
-  assert.deepEqual([...hidden.map((post) => post.slug)], ['hello-world'])
   for (const post of posts) {
     const url = `${siteUrl}/${post.slug}`
     const listed = !post.noindex

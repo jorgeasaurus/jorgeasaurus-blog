@@ -131,7 +131,6 @@ const categoryBySlug = {
   'creating-dynamic-device-model-groups-in-entra-with-powershell': 'intune',
   'set-up-and-view-app-inventory-data-in-intune': 'intune',
   'ai-agents-changed-how-i-build-things': 'ai',
-  'hello-world': 'career',
   'powershell-summit-2026-we-are-all-insane-and-that-is-the-opportunity': 'powershell',
   'using-net-methods-in-powershell-with-practical-examples-youll-actually-reuse': 'powershell',
   'bootstrap-your-intune-tenant-in-a-single-command': 'intune',
@@ -163,7 +162,6 @@ test('every published post keeps its backfilled category and title keywords', as
   const bySlug = Object.fromEntries(posts.map((post) => [post.slug, post]))
   assert.ok(bySlug['bitlocker-startup-pin-after-autopilot'].tags.includes('bitlocker'))
   assert.ok(bySlug['bitlocker-startup-pin-after-autopilot'].tags.includes('autopilot'))
-  assert.ok(bySlug['hello-world'].tags.includes('mdx'))
   assert.ok(bySlug['using-filters-to-assign-apps-policies-and-profiles-in-microsoft-intune'].tags.includes('filters'))
 })
 

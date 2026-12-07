@@ -3,7 +3,7 @@ import posts from '../src/content/posts'
 import { youtubeChannel, youtubeLinkFrom } from '../src/lib/youtube.mjs'
 
 /*
-  Audit baseline 2026-12-05, phase 5: CON-2 (a noindex post), A11Y-3
+  Audit baseline 2026-12-05, phase 5: CON-2 (a deleted post), A11Y-3
   (skip link and landmarks), CRO-3 (what the newsletter promises, and a
   signup near the top of a long post) and CRO-2 (each post's YouTube links). The checks on the sources and on the built HTML
   of every page are in scripts/audit-phase-5.test.mjs, which runs in the
@@ -18,14 +18,12 @@ test.beforeEach(async ({ context, page, baseURL }) => {
   await page.addInitScript(() => localStorage.setItem('newsletter-popup-subscribed', 'true'))
 })
 
-test('CON-2: /hello-world still answers 200, noindex, and is in neither the sitemap nor the feed', async ({ page, request }) => {
-  const hidden = posts.filter((post) => post.noindex)
-  expect(hidden.map((post) => post.slug)).toEqual(['hello-world'])
-  const response = await page.goto('/hello-world')
-  expect(response?.status()).toBe(200)
-  await expect(page.getByRole('heading', { level: 1, name: 'Hello, World' })).toBeVisible()
-  await expect(page.locator('head meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow')
-  await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', `${origin}/hello-world`)
+test('CON-2: /hello-world is deleted: the not-found page, and in neither the sitemap nor the feed', async ({ page, request }) => {
+  expect(posts.some((post) => post.slug === 'hello-world')).toBe(false)
+  await page.goto('/hello-world')
+  await expect(page.getByRole('heading', { level: 1, name: 'Post Not Found' })).toBeVisible()
+  await expect(page.locator('head meta[name="robots"]')).toHaveAttribute('content', 'noindex,nofollow')
+  await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0)
   for (const file of ['/sitemap.xml', '/rss.xml']) {
     const body = await (await request.get(file)).text()
     expect(body, file).not.toContain('/hello-world')

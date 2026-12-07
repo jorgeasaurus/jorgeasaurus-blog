@@ -121,12 +121,12 @@ test('the lead category label and legacy category links open the folded category
   await expect(page.getByRole('heading', { name: 'Category: AI' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Use GitHub Copilot with Third-Party LLM Models' })).toBeVisible()
   await expect(page.getByRole('link', { name: "Intune assignments: Do's and don'ts" })).toHaveCount(0)
-  await expect(resultStatus(page)).toHaveText(/^6 posts shown\.$/)
+  await expect(resultStatus(page)).toHaveText(/^5 posts shown\.$/)
   await expect(resultStatus(page)).toHaveClass(/visually-hidden/)
 
   // Old category slugs land on the hub of the category they were folded into.
   const legacy = [
-    ['ai', 'career', /^Career & AI 6$/, 'Use GitHub Copilot with Third-Party LLM Models', 'Hello, World'],
+    ['ai', 'career', /^Career & AI 5$/, 'Use GitHub Copilot with Third-Party LLM Models', 'Make Yourself Obsolete'],
     ['microsoft-graph', 'powershell', /^PowerShell & Graph 11$/, 'Top 20 Graph API Cmdlets', 'Find Registry Uninstall Keys with PowerShell'],
     ['endpoint-management', 'intune', /^Intune 25$/, 'Back Up or Restore Jamf Pro Objects with PowerShell', 'Intune Gotchas Every Admin Learns Eventually'],
   ] as const
@@ -271,7 +271,7 @@ test('the archive groups every other note by year under real headings', async ({
   // On a hub the lead is the newest of its notes.
   await page.goto('/topics/career')
   await expect(page.locator('.post-card--featured .post-card-title')).toHaveText('AI Does Not Need To Replace You To Take Your Job')
-  await expect(page.locator('.archive-row')).toHaveCount(5)
+  await expect(page.locator('.archive-row')).toHaveCount(4)
 })
 
 test('home and brand links return a scrolled listing to the top', async ({ page }) => {
