@@ -498,9 +498,11 @@
   border-radius: 2px;
 }
 
-/* Clear of the reading status, which floats in the lower right corner. */
-.blog-shell:has(.reading-status) .site-footer {
-  max-width: calc(100% - 8.5rem);
+/* Clear of the reading status, where it floats in the lower right corner. */
+@media (min-width: 1320px) {
+  .blog-shell:has(.reading-status) .site-footer {
+    max-width: calc(100% - 8.5rem);
+  }
 }
 
 /* ── Glass ── */
@@ -1732,20 +1734,6 @@ code {
   line-height: 1.5;
 }
 
-.newsletter-signup__note strong {
-  color: var(--ink-1);
-  font-weight: 650;
-}
-
-/* Near the top of a long post (CRO-3): the line and the form between two
-   hairlines, before the article's body. */
-.newsletter-signup--compact {
-  gap: var(--s-3);
-  max-width: 44rem;
-  padding-block: var(--s-4);
-  box-shadow: inset 0 1px 0 var(--hairline), inset 0 -1px 0 var(--hairline);
-}
-
 .newsletter-signup__form {
   display: grid;
   gap: var(--s-2);
@@ -1861,12 +1849,6 @@ code {
     align-items: end;
     column-gap: var(--s-6);
   }
-
-  .newsletter-signup--compact {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
-    align-items: center;
-    column-gap: var(--s-5);
-  }
 }
 
 /* ── Image dialog ── */
@@ -1955,8 +1937,10 @@ code {
 }
 
 /* A control focused at the foot of the window stops clear of the status. */
-html:has(.reading-status) {
-  scroll-padding-bottom: 4rem;
+@media (min-width: 1320px) {
+  html:has(.reading-status) {
+    scroll-padding-bottom: 4rem;
+  }
 }
 
 .reading-status {
@@ -1981,6 +1965,16 @@ html:has(.reading-status) {
   line-height: 1;
   text-transform: uppercase;
   pointer-events: none;
+}
+
+/* The status floats beside the article's column, never over its text or
+   code. The column ends 520px right of the window's centre and the status
+   takes up to 130px from the window's edge, so it shows from 1320px wide.
+   Narrower, the progress bar along the top is the reading meter. */
+@media (max-width: 1319.98px) {
+  .reading-status {
+    display: none;
+  }
 }
 
 .post-frame {
@@ -2590,8 +2584,7 @@ a.control {
   border-radius: 0;
   background: none;
   color: var(--code-ink);
-  font-size: 0.85rem;
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
 .code-block {
@@ -2611,9 +2604,7 @@ a.control {
   justify-content: space-between;
   gap: var(--s-3);
   min-width: 0;
-  min-height: 48px;
-  padding: 2px 4px 2px var(--s-5);
-  box-shadow: inset 0 -1px 0 var(--well-divider);
+  padding: 0 4px 0 var(--s-5);
 }
 
 .code-block__language {
@@ -2629,8 +2620,11 @@ a.control {
   background: transparent;
 }
 
+/* The label row is part of the well, not a bar over it: the code starts
+   just under it. */
 .post-content .code-block pre {
   margin: 0;
+  padding-top: var(--s-1);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -2732,6 +2726,65 @@ a.control {
 
 .post-content tr:last-child td {
   border-bottom: 0;
+}
+
+/* On a phone a table stacks into cards: each row is a block, and each value
+   sits under its column's heading (data-label, which the build copies from
+   the table's own header row). The header row stays in the page, out of
+   sight, so a screen reader still reads a table, and the visible labels
+   are silent to it. */
+@media (max-width: 599.98px) {
+  .post-content table,
+  .post-content tbody,
+  .post-content tr,
+  .post-content td {
+    display: block;
+  }
+
+  .post-content thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .post-content tbody {
+    border-top: 1px solid var(--hairline-strong);
+  }
+
+  .post-content tr {
+    padding-block: var(--s-3);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .post-content tr:last-child {
+    border-bottom: 0;
+  }
+
+  .post-content td,
+  .post-content td:first-child {
+    min-width: 0;
+    padding: var(--s-1) 0;
+    border-bottom: 0;
+  }
+
+  .post-content td:first-child {
+    font-weight: 600;
+  }
+
+  .post-content td::before {
+    content: attr(data-label);
+    content: attr(data-label) / '';
+    display: block;
+    color: var(--ink-3);
+    font-family: var(--font-mono);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
 }
 
 /* Figures and images */
@@ -3691,10 +3744,8 @@ a.control {
   }
 
   /* The footer stacks: the links, then the credit under a hairline. It takes
-     the column's full width; on an article the page ends a little lower, so
-     the reading status settles under the footer instead of beside it. */
-  .site-footer,
-  .blog-shell:has(.reading-status) .site-footer {
+     the column's full width. */
+  .site-footer {
     max-width: 100%;
     border-radius: 22px;
   }
@@ -3702,10 +3753,6 @@ a.control {
   /* The tagline may take two lines here. */
   .site-tagline {
     border-radius: 18px;
-  }
-
-  .blog-shell:has(.reading-status) {
-    padding-bottom: 64px;
   }
 
   .backdrop-credit {

@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { ControlButton, ControlInput } from './Controls'
 
-type NewsletterSurface = 'panel' | 'inline' | 'compact'
+type NewsletterSurface = 'panel' | 'inline'
 type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error'
 
 interface NewsletterSignupProps {
@@ -27,7 +27,6 @@ export default function NewsletterSignup({
   const [message, setMessage] = useState('')
   const isSubmitting = status === 'submitting'
   const isPanel = surface === 'panel'
-  const isCompact = surface === 'compact'
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -132,19 +131,6 @@ export default function NewsletterSignup({
       </p>
     </form>
   )
-
-  // Near the top of a long post: one line and the form, with no heading of
-  // its own, so it adds nothing to the article's outline.
-  if (isCompact) {
-    return (
-      <div className="newsletter-signup newsletter-signup--compact">
-        <p id={noteId} className="newsletter-signup__note">
-          <strong>Get new field notes.</strong>{` ${expectations}`}
-        </p>
-        {form}
-      </div>
-    )
-  }
 
   return (
     <section
