@@ -9,6 +9,7 @@ import {
   legacyListingRedirect,
   listingCategory,
   listingPath,
+  searchPosts,
 } from './postSearch.mjs'
 
 const categorySlugs = categories.map((category) => category.slug)
@@ -61,6 +62,8 @@ test('listing addresses from before the hubs move to the hub, or drop the old pa
   assert.equal(legacyListingRedirect('/', '?category=career&tag=jamf&page=3'), '/topics/jamf')
   assert.equal(legacyListingRedirect('/', '?page=2'), '/')
   assert.equal(legacyListingRedirect('/', '?theme=admin&category=intune'), '/topics/intune?theme=admin')
+  // A search goes with the reader to the hub.
+  assert.equal(legacyListingRedirect('/', '?tag=jamf&q=restore'), '/topics/jamf?q=restore')
   // After a server redirect, which keeps the query string.
   assert.equal(legacyListingRedirect('/topics/intune', '?category=intune'), '/topics/intune')
   assert.equal(legacyListingRedirect('/', ''), null)
@@ -183,4 +186,46 @@ test('a category from a url that names an Object.prototype member stays a string
     assert.equal(typeof categoryLabel(slug), 'string')
     assert.deepEqual(filterPosts([{ category: 'intune' }], { category: slug }), [])
   }
+})
+
+test('a search finds the posts whose title, description, category or tags begin each of its words', () => {
+  const posts = [
+    { slug: 'pin', title: 'Add a BitLocker startup PIN after Autopilot', description: 'A Win32 app that asks for the PIN.', category: 'intune', tags: ['bitlocker', 'autopilot'] },
+    { slug: 'jamf', title: 'Back Up or Restore Jamf Pro Objects with PowerShell', description: 'Keep the configuration.', category: 'endpoint-management', tags: ['jamf', 'mdm'] },
+    { slug: 'agents', title: 'AI Agents Changed How I Build Things', description: 'What I still maintain by hand.', category: 'ai', tags: ['ai'] },
+    { slug: 'graph', title: 'Top 20 Graph API Cmdlets', description: 'The Microsoft Graph cmdlets I use most, and the details.', category: 'microsoft-graph', tags: ['microsoft-graph'] },
+  ]
+  const found = (query) => searchPosts(posts, query).map((post) => post.slug)
+
+  assert.deepEqual(found('BitLocker'), ['pin'])
+  // A word matches where a word of the post starts: `power` is PowerShell,
+  // and `ai` is not the middle of "maintain" or "details".
+  // (The Graph note is listed on the PowerShell shelf.)
+  assert.deepEqual(found('power'), ['jamf', 'graph'])
+  assert.deepEqual(found('ai'), ['agents'])
+  assert.deepEqual(found('shell'), [])
+  // Every word must match, in any order, whatever the case and punctuation.
+  assert.deepEqual(found('pin autopilot'), ['pin'])
+  assert.deepEqual(found('autopilot, PIN!'), ['pin'])
+  assert.deepEqual(found('pin graph'), [])
+  // The category and the tags count, and so does the shelf a category is
+  // listed on.
+  assert.deepEqual(found('endpoint'), ['jamf'])
+  assert.deepEqual(found('intune'), ['pin', 'jamf'])
+  assert.deepEqual(found('career'), ['agents'])
+  assert.deepEqual(found('mdm'), ['jamf'])
+  assert.deepEqual(found('graph'), ['graph'])
+  // No words: every post, in the order given.
+  assert.deepEqual(found(''), ['pin', 'jamf', 'agents', 'graph'])
+  assert.deepEqual(found('  ,  '), ['pin', 'jamf', 'agents', 'graph'])
+})
+
+test('a search over the published posts finds every BitLocker note and nothing else', async () => {
+  const posts = await loadPosts()
+  const found = searchPosts(posts, 'bitlocker').map((post) => post.slug)
+  const expected = posts
+    .filter((post) => [post.title, post.description, ...(post.tags ?? [])].join(' ').toLowerCase().includes('bitlocker'))
+    .map((post) => post.slug)
+  assert.ok(found.length >= 2)
+  assert.deepEqual(found, expected)
 })

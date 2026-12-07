@@ -15,10 +15,10 @@ test.beforeEach(async ({ page, context, baseURL }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 })
 
-test('category chips are the one filter: no category dropdown, no keyword select', async ({ page }) => {
+test('category chips are the one category filter beside the search box: no dropdown, no keyword select', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('input[type="search"]')).toHaveCount(0)
-  await expect(page.getByRole('searchbox')).toHaveCount(0)
+  await expect(page.locator('input[type="search"]')).toHaveCount(1)
+  await expect(page.getByRole('searchbox', { name: 'Search posts' })).toHaveCount(1)
   await expect(page.locator('#field-note-category')).toHaveCount(0)
   await expect(page.locator('#field-note-tag')).toHaveCount(0)
   await expect(page.locator('main select')).toHaveCount(0)

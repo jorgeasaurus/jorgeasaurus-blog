@@ -88,6 +88,47 @@ for (const build of builds) {
   })
 }
 
+// A search address (`/?q=`) is served its listing's built page, which has
+// no search. That page is hydrated as built, logging nothing, and the
+// address's search narrows the listing after.
+for (const build of builds) {
+  test(`a search address hydrates its built listing, then shows the search (${build.name})`, async ({ page, context }) => {
+    const messages: string[] = []
+    page.on('pageerror', (error) => messages.push(`pageerror: ${error.message}`))
+    page.on('console', (message) => {
+      if (message.type() === 'error' || message.type() === 'warning' || /hydrat/i.test(message.text())) {
+        messages.push(`${message.type()}: ${message.text()}`)
+      }
+    })
+    const origin = new URL(build.baseURL).origin
+    await context.route(
+      (url) => url.origin !== origin || url.pathname.startsWith('/_vercel/'),
+      (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),
+    )
+    await page.addInitScript(() => {
+      new MutationObserver((_records, observer) => {
+        const built = document.querySelector('#root main')
+        if (!built) return
+        Reflect.set(window, '__builtElement', built)
+        observer.disconnect()
+      }).observe(document, { childList: true, subtree: true })
+    })
+
+    for (const [path, listing] of [['/?q=bitlocker', '/'], ['/topics/intune?q=bitlocker', '/topics/intune']]) {
+      const response = await page.goto(`${build.baseURL}${path}`)
+      expect(await response?.text()).toContain(`<div id="root" data-prerendered="${listing}">`)
+      await expect.poll(() => page.evaluate(() =>
+        Object.keys(document.querySelector('#root main') ?? {}).some((key) => key.startsWith('__reactFiber$')),
+      )).toBe(true)
+      await page.waitForLoadState('load')
+      await expect(page.getByRole('searchbox', { name: 'Search posts' })).toHaveValue('bitlocker')
+      await expect(page.locator('.post-filter-status')).toHaveText(/^\d+ posts? match(es)? “bitlocker”\.$/)
+      const hydrated = await page.evaluate(() => Reflect.get(window, '__builtElement') === document.querySelector('#root main'))
+      expect({ path, hydrated, messages }).toEqual({ path, hydrated: true, messages: [] })
+    }
+  })
+}
+
 // A built page is also served at its path with a trailing slash. The app
 // takes the slash-free address before it hydrates, so the page it draws is
 // the one that was built (the current link in the navigation included).

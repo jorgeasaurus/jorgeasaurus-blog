@@ -1426,6 +1426,72 @@ code {
   font-size: var(--fs-small);
 }
 
+/* A search's count shows under the pills, its text in line with theirs. */
+.post-filter-status:not(.visually-hidden) {
+  padding: 2px 12px 4px;
+  color: var(--ink-2);
+}
+
+/* The search box leads the filters. On a wide sheet it shares the pills'
+   row; where they wrap under it, it takes the whole row. Its row is as
+   tall as the Clear filter link too, so a count appearing under the pills
+   does not move them. */
+.post-search {
+  display: flex;
+  align-items: center;
+  flex: 0 1 20rem;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+}
+
+.post-search .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--field-placeholder);
+}
+
+.post-search input {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+@media (max-width: 899.98px) {
+  .post-search {
+    flex-basis: 100%;
+  }
+}
+
+/* On the narrowest phones the filters are a column (above): the box keeps
+   its own height there. */
+@media (max-width: 380px) {
+  .post-search {
+    flex: none;
+  }
+}
+
+/* No post matches: the sheet says so where the posts would be, with the
+   way back. */
+.search-empty.glass-panel {
+  gap: var(--s-4);
+  padding: var(--s-6) var(--sheet-pad) var(--s-7);
+}
+
+.search-empty p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.search-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-3);
+}
+
+.search-empty__actions .control {
+  text-decoration: none;
+}
+
 
 /* A topic hub's name and intro, under the pills and above its lead (SEO-3). */
 .topic-intro.glass-panel {

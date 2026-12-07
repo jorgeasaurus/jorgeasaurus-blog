@@ -1,4 +1,9 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import posts from '../src/content/posts'
+import { sortPostsByDate } from '../src/lib/posts'
+import { searchPosts } from '../src/lib/postSearch.mjs'
+
+const sortedPosts = sortPostsByDate(posts)
 
 async function blockExternalRequests(context: BrowserContext, baseURL: string) {
   const localOrigin = new URL(baseURL).origin
@@ -31,7 +36,9 @@ function pill(page: Page, name: RegExp) {
 
 test('category pills lead to topic hubs, and old filter addresses land on the hub that replaced them', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('searchbox')).toHaveCount(0)
+  // The one text field is the search; the pills are the only category filter.
+  await expect(page.getByRole('searchbox')).toHaveCount(1)
+  await expect(page.getByRole('searchbox', { name: 'Search posts' })).toBeVisible()
   await expect(page.locator('#field-note-category')).toHaveCount(0)
   await expect(page.locator('main select')).toHaveCount(0)
   await expect(page.getByRole('combobox')).toHaveCount(0)
@@ -583,4 +590,158 @@ test('an article that has already loaded still opens at the top', async ({ page 
   await row.click()
   await expect(page.locator('article h1')).toBeVisible()
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+/*
+  The search box narrows whichever listing is open as it is typed, over each
+  post's title, description, category and tags. The address keeps the
+  search in `?q=` once typing rests, replacing its history entry, so a
+  search can be shared, reloaded and returned to; it stays the listing's
+  own page to a crawler.
+*/
+const searchBox = (page: Page) => page.getByRole('searchbox', { name: 'Search posts' })
+const listedTitles = (page: Page) => page.locator('.post-card--featured .post-card-title, .archive-row__link').allTextContents()
+const titlesFound = (query: string, listed = sortedPosts) => searchPosts(listed, query).map((post) => post.title)
+
+test('typing narrows the listing as it is typed and says how many posts match', async ({ page }) => {
+  await page.goto('/')
+  await hydrated(page)
+  const entries = await page.evaluate(() => history.length)
+  await searchBox(page).pressSequentially('bitlocker pin')
+  const expected = titlesFound('bitlocker pin')
+  expect(expected.length).toBeGreaterThan(0)
+  await expect.poll(() => listedTitles(page).then((titles) => titles.map((title) => title.trim()))).toEqual(expected)
+  await expect(resultStatus(page)).toBeVisible()
+  await expect(resultStatus(page)).toHaveText(`${expected.length} ${expected.length === 1 ? 'post matches' : 'posts match'} “bitlocker pin”.`)
+  // The address follows once typing rests, in place of the entry it was on.
+  await expect(page).toHaveURL(/\/\?q=bitlocker\+pin$/)
+  expect(await page.evaluate(() => history.length)).toBe(entries)
+  await expect(searchBox(page)).toBeFocused()
+  await expect(searchBox(page)).toHaveValue('bitlocker pin')
+})
+
+test('a search survives a reload, a trip to an article and back, and a pill', async ({ page }) => {
+  const expected = titlesFound('bitlocker')
+  await page.goto('/?q=bitlocker')
+  await hydrated(page)
+  await expect(searchBox(page)).toHaveValue('bitlocker')
+  await expect.poll(() => listedTitles(page).then((titles) => titles.map((title) => title.trim()))).toEqual(expected)
+  await page.reload()
+  await hydrated(page)
+  await expect(searchBox(page)).toHaveValue('bitlocker')
+  await expect.poll(() => listedTitles(page).then((titles) => titles.length)).toBe(expected.length)
+
+  await page.locator('.archive-row__link').first().click()
+  await expect(page.locator('article h1')).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/\?q=bitlocker$/)
+  await expect(searchBox(page)).toHaveValue('bitlocker')
+  await expect.poll(() => listedTitles(page).then((titles) => titles.length)).toBe(expected.length)
+
+  // A pill takes the search to its hub, and the hub's search is its own.
+  await pill(page, /^Intune\b/).click()
+  await expect(page).toHaveURL(/\/topics\/intune\?q=bitlocker$/)
+  await expect(searchBox(page)).toHaveValue('bitlocker')
+  const intune = sortedPosts.filter((post) => ['intune', 'endpoint-management'].includes(post.category))
+  await expect.poll(() => listedTitles(page).then((titles) => titles.map((title) => title.trim()))).toEqual(titlesFound('bitlocker', intune))
+  await page.getByRole('link', { name: 'Clear filter ×' }).click()
+  await expect(page).toHaveURL(/\/\?q=bitlocker$/)
+
+  // Typed into, then left for a link, the box writes its search first.
+  await page.goto('/')
+  await hydrated(page)
+  await searchBox(page).fill('autopilot')
+  await page.locator('.archive-row__link').first().click()
+  await expect(page.locator('article h1')).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/\?q=autopilot$/)
+  await expect(searchBox(page)).toHaveValue('autopilot')
+})
+
+test('an old keyword address keeps its search on the hub that replaced it', async ({ page }) => {
+  await page.goto('/?tag=jamf&q=restore')
+  await expect(page).toHaveURL(/\/topics\/jamf\?q=restore$/)
+  await hydrated(page)
+  await expect(searchBox(page)).toHaveValue('restore')
+  await expect(page.getByRole('link', { name: 'Back Up or Restore Jamf Pro Objects with PowerShell' })).toBeVisible()
+})
+
+test('a search that finds nothing says so and offers the way back', async ({ page }) => {
+  await page.goto('/')
+  await hydrated(page)
+  await searchBox(page).fill('zzqx')
+  await expect(resultStatus(page)).toHaveText('No posts match “zzqx”.')
+  await expect(page.locator('.post-card, .archive-row')).toHaveCount(0)
+  await expect(page.getByText('Try fewer words, or another spelling.')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(searchBox(page)).toBeFocused()
+  await expect(searchBox(page)).toHaveValue('')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('.post-card--featured')).toHaveCount(1)
+  await expect(page.locator('.archive-row')).toHaveCount(sortedPosts.length - 1)
+  await expect(resultStatus(page)).toHaveText('')
+
+  // On a hub, a search for a post on another shelf leads to every post.
+  const intune = sortedPosts.filter((post) => ['intune', 'endpoint-management'].includes(post.category))
+  const elsewhere = sortedPosts.find((post) => post.category === 'career' && titlesFound(post.title, intune).length === 0)!
+  await page.goto(`/topics/intune?${new URLSearchParams({ q: elsewhere.title })}`)
+  await hydrated(page)
+  await expect(resultStatus(page)).toHaveText(`No posts match “${elsewhere.title}”.`)
+  await page.getByRole('link', { name: 'Search every post' }).click()
+  await expect.poll(() => {
+    const url = new URL(page.url())
+    return [url.pathname, url.searchParams.get('q')]
+  }).toEqual(['/', elsewhere.title])
+  await expect(page.getByRole('link', { name: elsewhere.title, exact: true }).first()).toBeVisible()
+})
+
+test('the search box is labelled, takes the keyboard, and Escape clears it', async ({ page }) => {
+  await page.goto('/')
+  await hydrated(page)
+  await expect(page.getByLabel('Search posts')).toHaveAttribute('type', 'search')
+  await expect(page.getByLabel('Search posts')).toHaveAttribute('name', 'q')
+  await page.getByRole('link', { name: 'Skip to content' }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(searchBox(page)).toBeFocused()
+  await page.keyboard.type('graph')
+  await expect(resultStatus(page)).toHaveText(/^\d+ posts? match(es)? “graph”\.$/)
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/\?q=graph$/)
+  await searchBox(page).focus()
+  await page.keyboard.press('Escape')
+  await expect(searchBox(page)).toHaveValue('')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('.archive-row')).toHaveCount(sortedPosts.length - 1)
+  await expect(searchBox(page)).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(pill(page, /^All\b/)).toBeFocused()
+})
+
+test('a search typed before the script runs is kept when the page hydrates', async ({ page }) => {
+  await page.route(/\/assets\/.*\.js$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  await searchBox(page).pressSequentially('bitlocker')
+  expect(await page.evaluate(() => Object.keys(document.querySelector('#root main') ?? {}).some((key) => key.startsWith('__react')))).toBe(false)
+  await hydrated(page)
+  await expect(searchBox(page)).toHaveValue('bitlocker')
+  await expect.poll(() => listedTitles(page).then((titles) => titles.map((title) => title.trim()))).toEqual(titlesFound('bitlocker'))
+  await expect(page).toHaveURL(/\/\?q=bitlocker$/)
+})
+
+test('a search address is its listing to a crawler: same canonical, every post in the built HTML', async ({ page, request }) => {
+  await page.goto('/?q=bitlocker')
+  await hydrated(page)
+  await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/')
+  await expect(page.locator('head meta[name="robots"]')).toHaveAttribute('content', 'index,follow')
+  await page.goto('/topics/intune?q=bitlocker')
+  await hydrated(page)
+  await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/topics/intune')
+
+  const html = await (await request.get('/?q=bitlocker')).text()
+  for (const post of sortedPosts) expect(html, post.slug).toContain(`href="/${post.slug}"`)
+  expect(html).toMatch(/<input id="post-search"[^>]* value=""/)
 })
