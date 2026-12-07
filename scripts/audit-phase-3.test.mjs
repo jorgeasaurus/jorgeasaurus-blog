@@ -71,7 +71,7 @@ test('SCH-1: every page kind has one Person node, and everything else points at 
     ['projects', getPageMetadata('projects')],
     ['post', getPageMetadata('post', { post })],
   ]
-  for (const [kind, { jsonLd }] of graphs) {
+  for (const [kind, { jsonLd, meta }] of graphs) {
     const nodes = nodesOf(jsonLd)
     const people = nodes.filter((node) => node['@type'] === 'Person')
     assert.equal(people.length, 1, kind)
@@ -88,6 +88,9 @@ test('SCH-1: every page kind has one Person node, and everything else points at 
     for (const host of ['github.com', 'www.linkedin.com', 'www.youtube.com']) {
       assert.ok(node.sameAs.some((url) => new URL(url).host === host), `${kind}: sameAs lacks ${host}`)
     }
+    // The X profile of the handle each page names in twitter:site.
+    assert.equal(meta.find(({ name }) => name === 'twitter:site').content, '@jorgeasaurus', kind)
+    assert.ok(node.sameAs.includes('https://x.com/jorgeasaurus'), `${kind}: sameAs lacks the X profile`)
     for (const other of nodes) {
       for (const key of ['author', 'publisher']) {
         if (key in other) assert.deepEqual(other[key], { '@id': personId }, `${kind} ${other['@type']} ${key}`)

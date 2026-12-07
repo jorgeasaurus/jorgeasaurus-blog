@@ -24,15 +24,16 @@ export const person = {
     github: 'https://github.com/jorgeasaurus',
     linkedin: 'https://www.linkedin.com/in/jorgeasaurus/',
     youtube: 'https://www.youtube.com/@jorgeasaurus',
+    // The handle in every page's twitter:site tag. The owner confirmed it;
+    // no page links it.
+    x: 'https://x.com/jorgeasaurus',
   },
-  // TODO(jorge): the audit asks for an X profile in sameAs. The site names the
-  // handle @jorgeasaurus in its twitter:site tag but links no X profile, so
-  // none is listed. Add the profile URL here if it should be.
 }
 
 export const personSameAs = [
   person.profiles.github,
   person.profiles.linkedin,
   person.profiles.youtube,
+  person.profiles.x,
   person.credentialUrl,
 ]
