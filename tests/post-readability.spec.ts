@@ -44,3 +44,23 @@ test('the reading status never covers the article column, and shows where there 
   await expect(status).toBeVisible()
   await expect(status).toHaveText(/min left/)
 })
+
+for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  test(`code reads near the size of the prose and starts right under its label at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto(post)
+    await expect(page.locator('.post-content .code-block').first()).toBeVisible()
+    const code = await page.evaluate(() => {
+      const size = (element: Element) => Number.parseFloat(getComputedStyle(element).fontSize)
+      const block = document.querySelector('.post-content .code-block')!
+      const lines = block.querySelector('pre code')!
+      return {
+        ratio: size(lines) / size(document.querySelector('.post-content > p')!),
+        // From the top of the well to the first line of code: the label row.
+        lead: lines.getBoundingClientRect().top - block.getBoundingClientRect().top,
+      }
+    })
+    expect(code.ratio).toBeGreaterThanOrEqual(0.85)
+    expect(code.lead).toBeLessThanOrEqual(52)
+  })
+}
