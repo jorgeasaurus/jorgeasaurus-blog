@@ -64,7 +64,7 @@ export const proseWordsBySlug: Record<string, number> = {
   'intune-device-queries-to-level-up-your-device-management': 362,
   'intune-gotchas-every-admin-learns-eventually': 2154,
   'intune-hydration-kit-has-a-tui-now': 635,
-  'learn-intune-powershell-automation': 1047,
+  'learn-intune-powershell-automation': 1032,
   'make-yourself-obsolete': 957,
   'manage-vs-code-extensions-with-intune-remediations': 2649,
   'microsoft-graph-delegated-vs-application-permissions': 2141,

@@ -3,6 +3,10 @@
     "date": "2026-05-06",
     "commit": "2b2634d"
   },
+  "learn-intune-powershell-automation": {
+    "date": "2026-12-07",
+    "commit": "52f28c2"
+  },
   "manage-vs-code-extensions-with-intune-remediations": {
     "date": "2026-07-20",
     "commit": "81ce144"

@@ -277,7 +277,7 @@ test('tags are quiet links to the keyword hub on the article and on the lead', a
     await page.goto('/export-bitlocker-keys-before-deleting-stale-entra-devices')
     await expect(page.locator('.post-content')).toBeVisible()
     const tags = page.locator('.post__header').getByRole('list', { name: 'Tags' }).getByRole('link')
-    expect(await tags.allTextContents()).toEqual(['intune', 'microsoft-graph', 'powershell', 'windows', 'endpoint-management'])
+    expect(await tags.allTextContents()).toEqual(['intune', 'microsoft-graph', 'powershell', 'windows', 'bitlocker', 'endpoint-management'])
     for (const tag of await tags.all()) {
       const text = (await tag.textContent())!.trim()
       await expect(tag).toHaveAttribute('href', `/topics/${text}`)

@@ -8,7 +8,7 @@ const posts: PostMeta[] = [
     date: '2026-11-21',
     description:
       "Encrypt and keep BitLocker keys with Graph before a stale-device cleanup, refuse to delete devices whose keys aren't saved, and restore with soft delete.",
-    tags: ['intune', 'microsoft-graph', 'powershell', 'windows', 'endpoint-management'],
+    tags: ['intune', 'microsoft-graph', 'powershell', 'windows', 'bitlocker', 'endpoint-management'],
     // TODO(Jorge): social card not generated. Add a 1200x630 card at
     // public/images/posts/export-bitlocker-keys-before-deleting-stale-entra-devices/socialcard.png, then:
     // socialImage: {
