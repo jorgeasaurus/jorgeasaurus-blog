@@ -383,6 +383,9 @@ test('scrollable code takes keyboard focus with a name; the active top-bar link 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/using-net-methods-in-powershell-with-practical-examples-youll-actually-reuse')
   await expect(page.locator('.post-content')).toBeVisible()
+  // The built page's blocks carry no tab stop; React gives each scrollable
+  // one its tab stop, all in one render, once it has hydrated the page.
+  await expect(page.locator('.post-content pre[tabindex="0"]').first()).toBeAttached()
   const blocks = await page.locator('.post-content pre').evaluateAll((nodes) => nodes.map((node) => ({
     scrollable: node.scrollWidth > node.clientWidth + 1,
     tabIndex: node.getAttribute('tabindex'),
