@@ -24,7 +24,7 @@ import { postModified } from '../lib/postModified'
 import { categoryLabel, listingPath } from '../lib/postSearch.mjs'
 import { collectHeadings, resolveInPageLinks, scrollHeadingIntoView, type ArticleHeading } from '../lib/headings'
 import { resolveAnchor } from '../lib/anchors.mjs'
-import { isLongPost, readingMinutes, readingStatus } from '../lib/readingTime'
+import { readingMinutes, readingStatus } from '../lib/readingTime'
 import { relatedFieldNotes } from '../lib/relatedPosts'
 import postImages from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
@@ -290,7 +290,6 @@ export default function Post() {
                 </Link>
               </li>
             </ul>
-            <PostTags tags={postMeta.tags} className="post__tags" />
           </div>
           <h1 tabIndex={-1}>{postMeta.title}</h1>
           <AuthorByline published={postMeta.date} modified={postModified(postMeta)} />
@@ -324,7 +323,6 @@ export default function Post() {
             {heroImage.caption && <figcaption>{heroImage.caption}</figcaption>}
           </figure>
         )}
-        {isLongPost(postMeta.slug) && <NewsletterSignup surface="compact" />}
         <div className="post-content" ref={contentRef}>
           <PostSlugContext.Provider value={postMeta.slug}>
             <ExpandImageContext.Provider value={openExpandedImage}>
@@ -332,6 +330,7 @@ export default function Post() {
             </ExpandImageContext.Provider>
           </PostSlugContext.Provider>
         </div>
+        <PostTags tags={postMeta.tags} />
         <YouTubeLinks slug={postMeta.slug} video={postMeta.video} />
         <AuthorCard />
         {related.length > 0 && (

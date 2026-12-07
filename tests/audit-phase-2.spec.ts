@@ -302,7 +302,7 @@ const enforcedPages = [
   '/', '/topics', '/topics/intune', '/about', '/projects',
   // What Vercel answers a missing address with, and the app's own not-found page.
   '/404.html', '/missing/route',
-  // Posts with code samples and the compact signup, images, self-hosted
+  // Posts with code samples and tables, images, self-hosted
   // videos, and a YouTube walkthrough link.
   '/powershell-try-catch-misses-errors',
   '/bitlocker-startup-pin-after-autopilot',
@@ -352,8 +352,8 @@ test('security headers: nothing is refused while following an old address, filte
   await page.locator('a[href="/powershell-try-catch-misses-errors"]').first().click()
   await expect(page.locator('.post-content')).toBeVisible()
 
-  // The signup near the top of a long post.
-  const signup = page.locator('.newsletter-signup--compact')
+  // The signup at the end of the post.
+  const signup = page.locator('.newsletter-signup--inline')
   await signup.getByRole('textbox', { name: 'Email address', exact: true }).fill('reader@example.com')
   await signup.getByRole('button', { name: 'Notify me', exact: true }).click()
   await expect(signup.getByRole('status')).toHaveText("You're on the list.")
