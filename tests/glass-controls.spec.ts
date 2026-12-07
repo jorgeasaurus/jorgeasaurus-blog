@@ -57,7 +57,6 @@ test('the native controls filter, submit and take focus, with no glass library',
 
   await page.goto('/powershell-try-catch-misses-errors')
   await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Back to top' })).toBeVisible()
   await expect(page.locator('.glass-plate, [data-glass], [data-theme], [data-glisse-refraction]')).toHaveCount(0)
   await page.waitForTimeout(2500)
   expect(scripts.filter((url) => /glisse/i.test(url))).toEqual([])

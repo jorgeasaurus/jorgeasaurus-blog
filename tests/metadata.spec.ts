@@ -3,7 +3,17 @@ import { expect, test, type Page, type BrowserContext } from '@playwright/test'
 import posts from '../src/content/posts'
 
 const origin = 'https://www.jorgeasaur.us'
-const [firstPost, secondPost] = posts
+const [firstPost] = posts
+
+// The first of an article's related field notes: an in-app link to another
+// article, and that article.
+async function relatedLink(page: Page) {
+  const link = page.getByRole('region', { name: 'Related field notes' }).getByRole('link').first()
+  const href = await link.getAttribute('href')
+  const post = posts.find((candidate) => `/${candidate.slug}` === href)
+  expect(post, `related link ${href}`).toBeTruthy()
+  return { link, post: post! }
+}
 
 async function head(page: Page) {
   return page.evaluate(() => ({
@@ -139,8 +149,9 @@ test('real links and browser history replace metadata and clear article-specific
   await navigation(page).getByRole('link', { name: 'Home', exact: true }).click()
   await page.getByRole('link', { name: firstPost.title, exact: true }).click()
   await postHead(page, firstPost)
-  await page.getByRole('navigation', { name: 'Adjacent field notes' }).getByRole('link', { name: new RegExp(secondPost.title) }).click()
-  await postHead(page, secondPost)
+  const related = await relatedLink(page)
+  await related.link.click()
+  await postHead(page, related.post)
   await page.goBack({ waitUntil: 'domcontentloaded' })
   await postHead(page, firstPost)
   await navigation(page).getByRole('link', { name: 'Home', exact: true }).click()
@@ -202,16 +213,16 @@ test('a failed article download clears generated article metadata and recovers',
 })
 
 
-test('back navigation restores a loaded article after its adjacent article fails', async ({ page }) => {
+test('back navigation restores a loaded article after a related article fails', async ({ page }) => {
   await page.goto(`/${firstPost.slug}`, { waitUntil: 'domcontentloaded' })
   await postHead(page, firstPost)
+  const related = await relatedLink(page)
   let blocked = false
-  await page.route(`**/assets/${secondPost.slug}-*.js`, async (route) => {
+  await page.route(`**/assets/${related.post.slug}-*.js`, async (route) => {
     blocked = true
     await route.abort('failed')
   })
-  await page.getByRole('navigation', { name: 'Adjacent field notes' })
-    .getByRole('link', { name: new RegExp(secondPost.title) }).click()
+  await related.link.click()
   await expect(page.getByRole('heading', { level: 1, name: 'Post Not Found' })).toBeVisible()
   expect(blocked).toBe(true)
   await meta(page, 'name="robots"', 'noindex,nofollow')

@@ -20,7 +20,6 @@ import PostTags from '../components/PostTags'
 import { AuthorByline, AuthorCard } from '../components/Author'
 import { IconClose } from '../components/Icons'
 import useReadingProgress from '../components/ReadingProgress'
-import { sortPostsByDate } from '../lib/posts'
 import { postModified } from '../lib/postModified'
 import { categoryLabel, listingPath } from '../lib/postSearch.mjs'
 import { collectHeadings, resolveInPageLinks, scrollHeadingIntoView, type ArticleHeading } from '../lib/headings'
@@ -179,13 +178,6 @@ export default function Post() {
   const { slug } = useParams<{ slug: string }>()
   useScrollToTopOnLink()
   const postMeta = posts.find((post) => post.slug === slug)
-  const sortedPosts = sortPostsByDate(posts)
-  const postIndex = sortedPosts.findIndex((post) => post.slug === slug)
-  const newerPost = postIndex > 0 ? sortedPosts[postIndex - 1] : null
-  const olderPost =
-    postIndex >= 0 && postIndex < sortedPosts.length - 1
-      ? sortedPosts[postIndex + 1]
-      : null
   const postLoad = usePostContent(slug, postModules[`../content/${slug}.mdx`])
   const [expandedImage, setExpandedImage] = useState<ExpandedImage | null>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -341,7 +333,6 @@ export default function Post() {
           </PostSlugContext.Provider>
         </div>
         <YouTubeLinks slug={postMeta.slug} video={postMeta.video} />
-        <ArticleActions showCopy={false} showBackToTop />
         <AuthorCard />
         {related.length > 0 && (
           <section className="related-notes" aria-labelledby="related-notes-title">
@@ -357,32 +348,6 @@ export default function Post() {
               ))}
             </ul>
           </section>
-        )}
-        {(newerPost || olderPost) && (
-          <nav className="article-nav" aria-label="Adjacent field notes">
-            {olderPost ? (
-              <Link
-                className="article-nav-link"
-                to={`/${olderPost.slug}`}
-                aria-label={`Older: ${olderPost.title}`}
-              >
-                <strong>{olderPost.title}</strong>
-              </Link>
-            ) : (
-              <span className="article-nav-link article-nav-link--empty" />
-            )}
-            {newerPost ? (
-              <Link
-                className="article-nav-link article-nav-link--next"
-                to={`/${newerPost.slug}`}
-                aria-label={`Newer: ${newerPost.title}`}
-              >
-                <strong>{newerPost.title}</strong>
-              </Link>
-            ) : (
-              <span className="article-nav-link article-nav-link--empty" />
-            )}
-          </nav>
         )}
         <NewsletterSignup surface="inline" />
       </article>
