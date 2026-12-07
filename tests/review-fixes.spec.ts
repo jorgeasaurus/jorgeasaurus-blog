@@ -6,7 +6,8 @@ import { decodePng } from './contrast.mjs'
   The fixes from the design review against production: the filters open the
   home sheet and never move when pressed; archive rows carry one quiet
   excerpt line on wide screens; the pressed pill has a 3:1 edge; no post
-  scrolls a phone sideways; prose is 18px in a 640px column on desktop; tags
+  scrolls a phone sideways; prose is 18px in one measure of about 66
+  characters on desktop, with code, tables and images wider; tags
   are quiet links again; the chrome keeps a plate in forced colours; phones
   get the smaller wallpaper; scrollable code takes keyboard focus.
 */
@@ -248,27 +249,101 @@ test('at a 200% root font size home and a post do not scroll sideways on phones'
   }
 })
 
-test('desktop prose is 18px in a 640px column; code is wider; phones keep their size', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(post)
-  await expect(page.locator('.post-content')).toBeVisible()
-  const desktop = await page.evaluate(() => {
-    const paragraph = document.querySelector('.post-content > p')!
-    const code = document.querySelector('.post-content .code-block')!
+// The left and right edges of what the selector finds in the article, and
+// how many characters each full line of its paragraphs holds (a paragraph's
+// last line is short by nature, so it is left out).
+function articleLayout(page: Page) {
+  return page.evaluate(() => {
+    const edges = (selector: string) => [...document.querySelectorAll(selector)]
+      .filter((element) => element.getBoundingClientRect().width > 0)
+      .map((element) => {
+        const box = element.getBoundingClientRect()
+        return { left: Math.round(box.left), right: Math.round(box.right) }
+      })
+    const lines: number[] = []
+    for (const paragraph of document.querySelectorAll('.post-content > p:not(:has(img))')) {
+      const counts = new Map<number, number>()
+      const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+        for (let index = 0; index < node.data.length; index++) {
+          const range = document.createRange()
+          range.setStart(node, index)
+          range.setEnd(node, index + 1)
+          const rect = range.getClientRects()[0]
+          if (!rect) continue
+          const top = Math.round(rect.top)
+          counts.set(top, (counts.get(top) ?? 0) + 1)
+        }
+      }
+      lines.push(...[...counts.values()].slice(0, -1))
+    }
+    lines.sort((a, b) => a - b)
     return {
-      size: getComputedStyle(paragraph).fontSize,
-      max: getComputedStyle(paragraph).maxWidth,
-      width: paragraph.getBoundingClientRect().width,
-      code: code.getBoundingClientRect().width,
+      text: edges('.post-content > :is(p, ul, ol, h2, h3, blockquote, hr):not(:has(img))'),
+      wide: edges('.post-content > :is(.code-block, .post-table-scroll)'),
+      header: edges('.post__header h1'),
+      lede: edges('.post__lede'),
+      closing: edges('article > :is(.author-card, .related-notes, .newsletter-signup)'),
+      sheet: edges('article.content-panel')[0],
+      median: lines[Math.floor(lines.length / 2)],
+      longest: lines.at(-1)!,
+      size: getComputedStyle(document.querySelector('.post-content > p')!).fontSize,
     }
   })
+}
+
+// One measure for an article's text, about 66 characters a line: its prose,
+// lists, headings and quotes share one left and one right edge, the lede
+// keeps within it, and the title and the closing blocks start where the
+// text does. Code and tables
+// are wider and reach past the text evenly on both sides; on a phone
+// everything takes the column's width.
+test('article text keeps one measure; code, tables and images reach past it evenly', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/export-bitlocker-keys-before-deleting-stale-entra-devices')
+  await expect(page.locator('.post-content')).toBeVisible()
+  await settle(page)
+  const desktop = await articleLayout(page)
   expect(desktop.size).toBe('18px')
-  expect(desktop.max).toBe('640px')
-  expect(desktop.width).toBeLessThanOrEqual(640)
-  expect(desktop.code).toBeGreaterThan(700)
+  const [text] = desktop.text
+  expect(desktop.text.filter((box) => box.left !== text.left || box.right !== text.right)).toEqual([])
+  expect(desktop.median).toBeGreaterThanOrEqual(60)
+  expect(desktop.median).toBeLessThanOrEqual(70)
+  expect(desktop.longest).toBeLessThanOrEqual(80)
+  expect(desktop.header[0].left).toBe(text.left)
+  // The lede is prose: it starts where the text does and keeps to its measure.
+  expect(desktop.lede[0].left).toBe(text.left)
+  expect(desktop.lede[0].right).toBeLessThanOrEqual(text.right)
+  expect(desktop.closing.length).toBeGreaterThanOrEqual(3)
+  expect(desktop.closing.filter((box) => box.left !== text.left)).toEqual([])
+  expect(desktop.wide.length).toBeGreaterThanOrEqual(2)
+  for (const box of desktop.wide) {
+    expect(text.left - box.left).toBeGreaterThan(40)
+    expect(Math.abs((text.left - box.left) - (box.right - text.right))).toBeLessThanOrEqual(1)
+    expect(box.right).toBeLessThanOrEqual(desktop.sheet.right)
+  }
 
   await page.setViewportSize({ width: 390, height: 844 })
-  expect(await page.locator('.post-content > p').first().evaluate((element) => getComputedStyle(element).fontSize)).toBe('16.48px')
+  const phone = await articleLayout(page)
+  expect(phone.size).toBe('16.48px')
+  const [column] = phone.text
+  for (const box of [...phone.text, ...phone.wide, ...phone.closing]) expect(box).toEqual(column)
+
+  // An image is centred on the text and may be wider than it.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/bitlocker-startup-pin-after-autopilot')
+  await expect(page.locator('.post-content')).toBeVisible()
+  await settle(page)
+  const images = await page.evaluate(() => {
+    const text = document.querySelector('.post-content > p:not(:has(img))')!.getBoundingClientRect()
+    return [...document.querySelectorAll('.post-content > p > .image-expand-trigger img')].map((image) => {
+      const box = image.getBoundingClientRect()
+      return { offset: Math.abs((box.left + box.right) / 2 - (text.left + text.right) / 2), width: box.width, text: text.width }
+    })
+  })
+  expect(images.length).toBeGreaterThan(2)
+  for (const image of images) expect(image.offset).toBeLessThanOrEqual(1)
+  expect(images.some((image) => image.width > image.text)).toBe(true)
 })
 
 test('tags are quiet links to the keyword hub on the article and on the lead', async ({ page }) => {

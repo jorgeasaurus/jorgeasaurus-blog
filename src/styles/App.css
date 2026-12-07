@@ -1995,12 +1995,46 @@ html:has(.reading-status) {
 }
 
 .post-frame .content-panel {
+  /* One measure for an article's text: about 66 characters of its 18px
+     body a line. Not `66ch`: this face's zero is wide, so 66ch is nearly
+     800px and over 80 characters. Code, tables and images may be wider. */
+  --measure: 38rem;
+  --measure-wide: 50rem;
   grid-area: auto;
   display: grid;
   gap: var(--s-6);
   min-width: 0;
   max-width: 100%;
   padding: var(--sheet-pad);
+}
+
+/* The measure is centred in the sheet, and what closes the article keeps
+   to it. The body takes the sheet's width, so that its code, tables and
+   images can reach past its text evenly on both sides. The header starts
+   where the text does; its title, display type, may run past it on the
+   right, and its lede keeps to it. On a phone the measure is wider than
+   the column, and everything takes the column. */
+.post-frame .content-panel > * {
+  justify-self: center;
+  width: min(100%, var(--measure));
+}
+
+.post-frame .content-panel > .post-content {
+  width: 100%;
+}
+
+.post-frame .content-panel > .post-hero-figure {
+  width: min(100%, var(--measure-wide));
+}
+
+.post-frame .content-panel > .post__header {
+  justify-self: stretch;
+  width: auto;
+  margin-left: max(0px, (100% - var(--measure)) / 2);
+}
+
+.post-frame .post__lede {
+  max-width: var(--measure);
 }
 
 .content-panel.glass-panel {
@@ -2348,10 +2382,11 @@ a.control {
 }
 
 /* ── Article body ──
-  Prose is 18px in a 640px column (about 70-78 characters a line); code,
-  tables and images keep the text column's full width. Phones keep their
-  own size (see Layout: narrow). Long unbreakable strings (cmdlet names,
-  paths, URLs) wrap anywhere rather than push the page sideways. */
+  Prose is 18px in the article's measure (about 66 characters a line);
+  code, tables and images are wider, centred on the same line, up to the
+  sheet's width. Phones keep their own size (see Layout: narrow). Long
+  unbreakable strings (cmdlet names, paths, URLs) wrap anywhere rather
+  than push the page sideways. */
 .post-content {
   color: var(--ink-1);
   font-size: 1.125rem;
@@ -2360,15 +2395,8 @@ a.control {
   font-optical-sizing: auto;
 }
 
-.post-content > p,
-.post-content > ul,
-.post-content > ol,
-.post-content > blockquote,
-.post-content > h2,
-.post-content > h3,
-.post-content > h4,
-.post-content > aside {
-  max-width: 40rem;
+.post-content > * {
+  max-width: var(--measure);
 }
 
 .post__header h1,
@@ -2878,9 +2906,19 @@ a.control {
 .post-content figure,
 .post-content .code-block,
 .post-content .post-table-scroll,
+.post-content .post-image-centered,
 .post-content > p:has(img),
 .post-content > p:has(.image-expand-trigger) {
-  max-width: none;
+  max-width: var(--measure-wide);
+}
+
+/* Every block of the body sits on the measure's centre line, so a wide one
+   reaches past the text by the same amount on each side; so does an image
+   narrower than its paragraph. Two classes outweigh the blocks' own
+   margins. */
+.post-frame .post-content > *,
+.post-frame .post-content > p > .image-expand-trigger {
+  margin-inline: auto;
 }
 
 /* Notes and warnings */
