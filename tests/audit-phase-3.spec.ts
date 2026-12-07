@@ -243,12 +243,17 @@ test('SCH-1: every page carries one Person node and articles point at it', async
     }
   }
 
-  // sameAs lists only profiles the site itself links.
+  // sameAs lists the profiles the site links, and the X profile of the
+  // handle the page names in twitter:site, which no page links.
   await page.goto('/about')
   const sameAs = (await graph(page, '/about')).find((node) => node['@type'] === 'Person')!.sameAs as string[]
   const linked = await page.locator('a[href^="http"]').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
-  expect(sameAs.length).toBeGreaterThanOrEqual(3)
-  for (const url of sameAs) expect(linked, url).toContain(url)
+  const handle = await page.locator('head meta[name="twitter:site"]').getAttribute('content')
+  const x = `https://x.com/${handle!.slice(1)}`
+  expect(x).toBe('https://x.com/jorgeasaurus')
+  expect(sameAs).toContain(x)
+  expect(sameAs.length).toBeGreaterThanOrEqual(4)
+  for (const url of sameAs.filter((url) => url !== x)) expect(linked, url).toContain(url)
   // The schema's description and job title are the page's own words.
   const person = (await graph(page, '/about')).find((node) => node['@type'] === 'Person')!
   const lede = (await page.locator('.about-lede').textContent())!.trim()

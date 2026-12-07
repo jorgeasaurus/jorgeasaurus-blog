@@ -9,6 +9,6 @@ export const person: {
   path: string
   image: { src: string; width: number; height: number }
   knowsAbout: string[]
-  profiles: { github: string; linkedin: string; youtube: string }
+  profiles: { github: string; linkedin: string; youtube: string; x: string }
 }
 export const personSameAs: string[]

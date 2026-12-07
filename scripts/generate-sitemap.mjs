@@ -15,7 +15,7 @@ const outputPath = resolve(rootDir, 'public/sitemap.xml')
 // two cards hidden for CRO-1).
 const pageUpdated = { about: '2026-10-23', projects: '2026-12-06' }
 
-function buildSitemap(posts) {
+export function buildSitemap(posts) {
   const sortedPosts = [...posts].sort(comparePostDatesDesc)
   const latestDate = sortedPosts[0]
     ? formatPostDateIso(sortedPosts[0].date)
@@ -71,8 +71,10 @@ ${entries}
 }
 
 // A post's <lastmod> is the day it last changed (SCH-4).
-const posts = await loadPostsWithModified()
-const sitemap = buildSitemap(posts)
+async function main() {
+  const posts = await loadPostsWithModified()
+  await mkdir(dirname(outputPath), { recursive: true })
+  await writeFile(outputPath, buildSitemap(posts), 'utf8')
+}
 
-await mkdir(dirname(outputPath), { recursive: true })
-await writeFile(outputPath, sitemap, 'utf8')
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main()
