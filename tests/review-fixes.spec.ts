@@ -139,6 +139,47 @@ test('archive rows carry a quiet excerpt of at most two lines from 700px wide an
   }
 })
 
+// The archive uses its sheet: each row runs from the sheet's left padding to
+// its right, so a row's date sits at the sheet's right edge rather than in
+// the middle of the panel. The excerpt under a title keeps the width it had
+// (48rem), so it wraps as it did.
+test('archive rows span the archive sheet, and an excerpt keeps its width', async ({ page }) => {
+  for (const width of [1440, 1024, 700, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    await expect(page.locator('.archive-row').first()).toBeVisible()
+    const layout = await page.locator('.post-archive').evaluate((sheet) => {
+      const box = sheet.getBoundingClientRect()
+      const style = getComputedStyle(sheet)
+      const inner = {
+        left: box.left + Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.borderLeftWidth),
+        right: box.right - Number.parseFloat(style.paddingRight) - Number.parseFloat(style.borderRightWidth),
+      }
+      const rows = [...sheet.querySelectorAll<HTMLElement>('.archive-row')].map((row) => {
+        const rect = row.getBoundingClientRect()
+        const date = row.querySelector('.archive-row__date')!.getBoundingClientRect()
+        const excerpt = row.querySelector<HTMLElement>('.archive-row__excerpt')
+        return {
+          left: rect.left,
+          right: rect.right,
+          dateRight: date.right,
+          dateBesideTitle: date.top < row.querySelector('.archive-row__link')!.getBoundingClientRect().bottom,
+          excerptWidth: excerpt && excerpt.getBoundingClientRect().height > 0 ? excerpt.getBoundingClientRect().width : 0,
+        }
+      })
+      return { inner, rows }
+    })
+    expect(layout.rows.length, `rows at ${width}`).toBeGreaterThan(30)
+    for (const row of layout.rows) {
+      expect(Math.abs(row.left - layout.inner.left), `row left at ${width}`).toBeLessThanOrEqual(1)
+      expect(Math.abs(row.right - layout.inner.right), `row right at ${width}`).toBeLessThanOrEqual(1)
+      if (row.dateBesideTitle) expect(Math.abs(row.dateRight - layout.inner.right), `date at ${width}`).toBeLessThanOrEqual(1)
+      expect(row.excerptWidth, `excerpt at ${width}`).toBeLessThanOrEqual(768)
+    }
+    if (width >= 1024) expect(layout.rows.every((row) => row.dateBesideTitle), `dates beside titles at ${width}`).toBe(true)
+  }
+})
+
 function luminance([r, g, b]: number[]) {
   const [R, G, B] = [r, g, b].map((channel) => {
     const value = channel / 255
