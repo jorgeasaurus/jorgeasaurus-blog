@@ -502,7 +502,9 @@ test('the whole lead is its link, a filter change is announced, and Clear filter
 
 test('a table is a tab stop only when it scrolls sideways', async ({ page }) => {
   const path = '/microsoft-graph-delegated-vs-application-permissions'
-  for (const width of [1440, 320]) {
+  // At 640px tables are still tables, and the widest of them scrolls. Below
+  // 600px they stack into cards, and none scrolls.
+  for (const [width, scrolling] of [[1440, null], [640, true], [320, false]] as const) {
     await page.setViewportSize({ width, height: 800 })
     await page.goto(path)
     await expect(page.locator('.post-table-scroll').first()).toBeAttached()
@@ -512,5 +514,6 @@ test('a table is a tab stop only when it scrolls sideways', async ({ page }) => 
       named: node.getAttribute('aria-label') === 'Scrollable table',
     })))
     for (const table of tables) expect(table.stop && table.named, `${width}: ${JSON.stringify(table)}`).toBe(table.scrolls)
+    if (scrolling !== null) expect(tables.some((table) => table.scrolls), `a table scrolls at ${width}`).toBe(scrolling)
   }
 })

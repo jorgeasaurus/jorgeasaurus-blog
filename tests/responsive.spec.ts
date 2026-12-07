@@ -67,9 +67,11 @@ for (const width of [320, 390]) {
         if (slug.startsWith('intune-deployments')) expect(await tables.count()).toBeGreaterThan(0)
         for (const table of await tables.all()) {
           expect(await table.getByRole('columnheader').count()).toBeGreaterThan(0)
+          // The table stacks into cards: nothing to scroll, so no named
+          // scroll region (tests/post-readability.spec.ts checks the cards).
           const region = table.locator('..')
-          await expect(region).toHaveAttribute('role', 'group')
-          await expect(region).toHaveAttribute('aria-label', 'Scrollable table')
+          await expect(region).not.toHaveAttribute('role')
+          await expect(region).not.toHaveAttribute('aria-label')
           await region.scrollIntoViewIfNeeded()
           const state = await region.evaluate((element) => {
             const bounds = element.closest('.post-content')!.getBoundingClientRect()
@@ -79,11 +81,7 @@ for (const width of [320, 390]) {
           })
           expect(state.left).toBeGreaterThanOrEqual(state.contentLeft - 1)
           expect(state.right).toBeLessThanOrEqual(state.contentRight + 1)
-          if (state.overflow) {
-            await region.focus()
-            await page.keyboard.press('ArrowRight')
-            await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
-          }
+          expect(state.overflow).toBe(false)
         }
       }
     })

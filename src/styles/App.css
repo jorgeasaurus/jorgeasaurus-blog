@@ -2728,6 +2728,65 @@ a.control {
   border-bottom: 0;
 }
 
+/* On a phone a table stacks into cards: each row is a block, and each value
+   sits under its column's heading (data-label, which the build copies from
+   the table's own header row). The header row stays in the page, out of
+   sight, so a screen reader still reads a table, and the visible labels
+   are silent to it. */
+@media (max-width: 599.98px) {
+  .post-content table,
+  .post-content tbody,
+  .post-content tr,
+  .post-content td {
+    display: block;
+  }
+
+  .post-content thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .post-content tbody {
+    border-top: 1px solid var(--hairline-strong);
+  }
+
+  .post-content tr {
+    padding-block: var(--s-3);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .post-content tr:last-child {
+    border-bottom: 0;
+  }
+
+  .post-content td,
+  .post-content td:first-child {
+    min-width: 0;
+    padding: var(--s-1) 0;
+    border-bottom: 0;
+  }
+
+  .post-content td:first-child {
+    font-weight: 600;
+  }
+
+  .post-content td::before {
+    content: attr(data-label);
+    content: attr(data-label) / '';
+    display: block;
+    color: var(--ink-3);
+    font-family: var(--font-mono);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
 /* Figures and images */
 .post-content img {
   max-width: 100%;

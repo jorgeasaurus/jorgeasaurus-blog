@@ -568,9 +568,13 @@ test('article tables align headers with cells and stay inside the page', async (
     expect(['left', 'start']).toContain(alignment.headerAlign)
     expect(['left', 'start']).toContain(alignment.cellAlign)
     expect(alignment.verticalAlign).toBe('top')
-    expect(alignment.border).toBeGreaterThan(0)
-    expect(alignment.paddingTop).toBeGreaterThanOrEqual(10)
-    if (width === 1440) expect(alignment.lines).toBe(1)
+    // On a phone the rows stack into cards, ruled between rows rather than
+    // cells (tests/post-readability.spec.ts).
+    if (width === 1440) {
+      expect(alignment.border).toBeGreaterThan(0)
+      expect(alignment.paddingTop).toBeGreaterThanOrEqual(10)
+      expect(alignment.lines).toBe(1)
+    }
     await expect(header).toBeVisible()
     await expect(label).toBeVisible()
     const region = services.locator('xpath=..')
@@ -587,17 +591,18 @@ test('article tables align headers with cells and stay inside the page', async (
     await expectNoHorizontalOverflow(page)
   }
 
-  await page.setViewportSize({ width: 390, height: 800 })
+  // Just above the phone layout, where tables stay tables, the widest one
+  // scrolls sideways from the keyboard.
+  await page.setViewportSize({ width: 640, height: 800 })
   await page.goto('/intune-compliance-to-conditional-access')
   const wide = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Situation', exact: true }) })
   const region = wide.locator('xpath=..')
   await region.scrollIntoViewIfNeeded()
+  await expect(region).toHaveAttribute('tabindex', '0')
   await region.focus()
-  const overflows = await region.evaluate((element) => element.scrollWidth > element.clientWidth + 1)
-  if (overflows) {
-    await page.keyboard.press('ArrowRight')
-    await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
-  }
+  expect(await region.evaluate((element) => element.scrollWidth > element.clientWidth + 1)).toBe(true)
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
   await expectNoHorizontalOverflow(page)
   const severity = page.getByRole('columnheader', { name: 'Severity', exact: true })
   expect(await severity.evaluate((element) => getComputedStyle(element).textAlign)).toMatch(/left|start/)
