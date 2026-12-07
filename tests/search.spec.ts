@@ -732,6 +732,20 @@ test('a search typed before the script runs is kept when the page hydrates', asy
   await expect(page).toHaveURL(/\/\?q=bitlocker$/)
 })
 
+test('on a search address, the address wins over text typed before the script runs, and stays', async ({ page }) => {
+  await page.route(/\/assets\/.*\.js$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.continue()
+  })
+  await page.goto('/?q=bitlocker', { waitUntil: 'commit' })
+  await searchBox(page).pressSequentially('autopilot')
+  await hydrated(page)
+  await expect(searchBox(page)).toHaveValue('bitlocker')
+  await page.waitForTimeout(1200)
+  await expect(page).toHaveURL(/\/\?q=bitlocker$/)
+  await expect(searchBox(page)).toHaveValue('bitlocker')
+})
+
 test('a search address is its listing to a crawler: same canonical, every post in the built HTML', async ({ page, request }) => {
   await page.goto('/?q=bitlocker')
   await hydrated(page)

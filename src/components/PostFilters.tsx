@@ -57,12 +57,13 @@ export default function PostFilters({ topic, search, shown }: PostFiltersProps) 
   const term = search.query.trim()
   const carried = term ? `?${new URLSearchParams({ q: term })}` : ''
 
-  // A search typed into the built page's box before the script ran is kept:
-  // the box is read as it was drawn, before React gives it the listing's
-  // search.
+  // A search typed into the built page's box before the script ran is kept,
+  // unless the address has a search of its own, which wins. The box is read
+  // as it was drawn, before React gives it the listing's search.
   useLayoutEffect(() => {
     const field = document.getElementById(searchFieldId)
-    if (field instanceof HTMLInputElement && field.value && field.value !== search.query) search.change(field.value)
+    const addressed = Boolean(new URLSearchParams(window.location.search).get('q'))
+    if (!addressed && field instanceof HTMLInputElement && field.value && field.value !== search.query) search.change(field.value)
     // Only as the listing first draws.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
