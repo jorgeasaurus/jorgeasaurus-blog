@@ -77,10 +77,11 @@ export function graphics(page) {
 /* What the field has drawn, copied from its canvas: how many pixels carry
    ink, the commonest ink of those at least half covered, and a fingerprint
    of the whole frame, which changes as the field moves. A WebGL canvas reads
-   back only under watchGraphics. */
-export function drawn(page) {
-  return page.evaluate(() => {
-    const canvas = document.querySelector('.listing-field canvas')
+   back only under watchGraphics. `band` names the element the field is
+   drawn in: the listing's, unless another is given. */
+export function drawn(page, band = '.listing-field') {
+  return page.evaluate((band) => {
+    const canvas = document.querySelector(`${band} canvas`)
     if (!canvas?.width || !canvas.height) return { lit: 0, ink: [], print: 0 }
     const copy = document.createElement('canvas')
     copy.width = canvas.width
@@ -101,16 +102,16 @@ export function drawn(page) {
     }
     const [key] = [...inks].reduce((most, next) => (next[1] > most[1] ? next : most), [0, 0])
     return { lit, ink: [key >> 16, (key >> 8) & 255, key & 255], print }
-  })
+  }, band)
 }
 
 /* Resolves once the field has drawn ink; throws if it has not within
    `timeout` ms. */
-export async function waitForField(page, timeout = 5000) {
+export async function waitForField(page, timeout = 5000, band = '.listing-field') {
   const start = Date.now()
   for (;;) {
-    if ((await drawn(page)).lit > 0) return
-    if (Date.now() - start > timeout) throw new Error('the listing\'s field drew nothing')
+    if ((await drawn(page, band)).lit > 0) return
+    if (Date.now() - start > timeout) throw new Error(`the field in ${band} drew nothing`)
     await page.waitForTimeout(100)
   }
 }

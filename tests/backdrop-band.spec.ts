@@ -12,6 +12,7 @@ import { siteName } from '../src/lib/pageMetadata.mjs'
   of view, and draws in the --sprout token of the scheme in force. The sheets
   are solid and nothing is frosted. The listing's hero, the site's name and
   its tagline, sits on the band where the field quiets to the page's tone.
+  /social-card, the link-preview card as a page, shows the same field, still.
 
   The field is drawn with WebGL2 where the browser has hardware graphics, and
   on a 2D canvas where it does not (tests/field.mjs): what it draws is checked
@@ -983,5 +984,31 @@ for (const [renderer, hardware] of renderers) {
     }
     test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
     console.log(`${renderer}, font size doubled: ${readings.join('; ')}`)
+  })
+}
+
+/*
+  /social-card is the site's link-preview card as a page: the listing's
+  field in the dark scheme's --sprout, held still whatever the system asks,
+  and quieted round the name and tagline, which read on the page's tone.
+*/
+for (const [renderer, hardware] of renderers) {
+  test(`/social-card draws the listing's field, held still round its name and tagline, on the ${renderer} path`, async ({ browser, baseURL }) => {
+    const context = await open(browser, baseURL!, 'dark', 1200, 630, { hardware })
+    const page = await context.newPage()
+    await page.goto('/social-card')
+    await page.evaluate(() => document.fonts.ready)
+    await expect.poll(async () => (await drawn(page, '.social-card-field')).lit, 'the field').toBeGreaterThan(0)
+    const frame = await drawn(page, '.social-card-field')
+    const sprout = [157, 240, 182]
+    expect(Math.max(...frame.ink.map((channel, index) => Math.abs(channel - sprout[index]))), `the ink ${frame.ink} against --sprout`).toBeLessThanOrEqual(3)
+    await page.waitForTimeout(1200)
+    expect(await drawn(page, '.social-card-field'), 'a still frame').toEqual(frame)
+    for (const selector of ['.social-card-brand span', '.social-card-brand h1', '.social-card-panel p']) {
+      const text = await measureText(page, selector)
+      expect(text.ratio, `${selector} on rgb(${text.background.join(',')})`).toBeGreaterThanOrEqual(4.5)
+    }
+    await expectRenderer(page, hardware)
+    await context.close()
   })
 }

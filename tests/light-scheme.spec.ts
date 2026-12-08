@@ -25,20 +25,6 @@ async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready)
 }
 
-async function waitForWallpaper(page: Page) {
-  await page.evaluate(async () => {
-    const image = getComputedStyle(document.querySelector('.wallpaper-stage')!).backgroundImage
-    const match = image.match(/url\(["']?(.*?)["']?\)/)
-    if (!match) return
-    await new Promise<void>((resolve, reject) => {
-      const loader = new Image()
-      loader.onload = () => resolve()
-      loader.onerror = () => reject(new Error('wallpaper failed'))
-      loader.src = match[1]
-    })
-  })
-}
-
 test('small text on a sheet clears WCAG AA over the brightest and the darkest of the band in light', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
@@ -351,7 +337,7 @@ test('the social card is the same picture in light and dark', async ({ browser, 
     await context.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
     const page = await context.newPage()
     await page.goto('/social-card')
-    await waitForWallpaper(page)
+    await waitForField(page, 5000, '.social-card-field')
     await settle(page)
     await page.waitForTimeout(300)
     const image = await page.screenshot({ type: 'png' })

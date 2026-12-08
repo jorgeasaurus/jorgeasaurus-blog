@@ -89,7 +89,7 @@ test('A11Y-3: one banner, one main and one contentinfo, top level, and every nav
     await expect(page.getByRole('banner').getByRole('navigation', { name: 'Primary navigation' }), path).toHaveCount(1)
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'RSS', exact: true }), path).toHaveCount(1)
     // The listing's band is drawn, not photographed: no page credits a photograph.
-    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Colchuck Lake' }), path).toHaveCount(0)
+    await expect(page.getByRole('contentinfo').locator('a[href*="wikimedia.org"]'), path).toHaveCount(0)
     expect(await page.evaluate(() => ['header.site-header', 'footer.site-footer']
       .map((selector) => document.querySelector(selector)?.closest('main, article, aside, nav, section') ?? null)), path).toEqual([null, null])
     const names = await page.getByRole('navigation').evaluateAll((navs) => navs.map((nav) => nav.getAttribute('aria-label')))
