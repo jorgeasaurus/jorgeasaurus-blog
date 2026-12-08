@@ -62,6 +62,15 @@ function pixel(image: ReturnType<typeof decodePng>, x: number, y: number) {
 
 const tone = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor).then((value) => parseCssColor(value).slice(0, 3))
 
+/* The page as drawn: the flat tone, never lighter, and darker by at most
+   `shade` levels. In dark the soft shade under a sheet reaches about 30px
+   past its side and darkens the page beside it by a few levels. */
+function expectPage(drawn: number[], page_: number[], shade: number, where: string) {
+  const below = drawn.map((channel, index) => page_[index] - channel)
+  expect(Math.min(...below), `${drawn} on ${where} is no lighter than the page`).toBeGreaterThanOrEqual(0)
+  expect(Math.max(...below), `${drawn} on ${where} is the page`).toBeLessThanOrEqual(shade)
+}
+
 /* Every element and pseudo-element whose backdrop is filtered. */
 function frosted(page: Page) {
   return page.evaluate(() => [...document.querySelectorAll('*')].flatMap((element) =>
@@ -170,14 +179,16 @@ for (const scheme of ['dark', 'light'] as const) {
       expect(Math.max(...photograph), 'the photograph shows above the sheet').toBeGreaterThan(24)
       const foot = pixel(image, x, read.band.bottom - 1)
       expect(Math.max(...foot.map((channel, index) => Math.abs(channel - page_[index]))), `the band's foot ${foot}`).toBeLessThanOrEqual(3)
-      expect(pixel(image, x, read.band.bottom + 24)).toEqual(page_)
+      // On a phone the margin is within reach of the sheet's shade in dark.
+      const reach = scheme === 'dark' && read.sheet.left - x < 32 ? 3 : 0
+      expectPage(pixel(image, x, read.band.bottom + 24), page_, reach, 'the margin under the band')
 
       // It belongs to the top of the page: scrolled past, the margin is flat.
       await page.evaluate((bottom) => window.scrollTo(0, bottom + 40), read.band.bottom)
       await page.waitForTimeout(100)
       const scrolled = decodePng(await page.screenshot({ type: 'png' }))
       for (const y of [read.bar.bottom + 40, height / 2, height - 24]) {
-        expect(pixel(scrolled, x, y), `y ${y} after scrolling`).toEqual(page_)
+        expectPage(pixel(scrolled, x, y), page_, reach, `y ${y} after scrolling`)
       }
       await context.close()
     })
@@ -185,10 +196,11 @@ for (const scheme of ['dark', 'light'] as const) {
 
   /*
     The page around every sheet is the flat tone, and the sheet stands apart
-    from it. Its fill alone is about 1.12:1 against the tone in dark; the 1px
-    edge each dark sheet carries lifts its outline to about 1.3:1. The floors
-    below sit just under those values, so a page tone or sheet colour that
-    drifts toward the other fails here.
+    from it. Its fill alone is about 1.22:1 against the tone in dark; the 1px
+    edge each dark sheet carries lifts its outline to about 1.5:1, and a soft
+    shade under it darkens the page just below. The floors below sit just
+    under those values, so a page tone or sheet colour that drifts toward the
+    other fails here. Light paper stands apart by its colour alone.
   */
   test(`every sheet stands apart from the flat page in ${scheme}`, async ({ browser, baseURL }) => {
     test.setTimeout(90_000)
@@ -213,13 +225,28 @@ for (const scheme of ['dark', 'light'] as const) {
         const image = decodePng(await page.screenshot({ type: 'png' }))
         const left = Math.ceil(read.box.left)
         const where = `${path} at ${width}, y ${Math.round(y)}`
-        expect(pixel(image, left - 3, y), `page beside the sheet on ${where}`).toEqual(page_)
+        expectPage(pixel(image, left - 3, y), page_, scheme === 'dark' ? 3 : 0, `the page beside the sheet on ${where}`)
         expect(contrastRatio(fill, page_), `fill against the page on ${where}`).toBeGreaterThanOrEqual(1.08)
         if (scheme === 'dark') {
           const edge = pixel(image, left, y)
-          expect(contrastRatio(edge, page_), `edge ${edge} against the page on ${where}`).toBeGreaterThanOrEqual(1.25)
-          expect(contrastRatio(fill, page_), `fill against the page on ${where}`).toBeGreaterThanOrEqual(1.1)
+          expect(contrastRatio(edge, page_), `edge ${edge} against the page on ${where}`).toBeGreaterThanOrEqual(1.45)
+          expect(contrastRatio(fill, page_), `fill against the page on ${where}`).toBeGreaterThanOrEqual(1.2)
         }
+
+        // Just under the middle of the sheet's foot: in dark a soft shade
+        // lifts the sheet off the page; light paper casts none.
+        const foot = await page.evaluate((selector) => {
+          const box = document.querySelector(selector)!.getBoundingClientRect()
+          window.scrollBy(0, box.bottom - innerHeight / 2)
+          const moved = document.querySelector(selector)!.getBoundingClientRect()
+          return { x: (moved.left + moved.right) / 2, y: moved.bottom + 6 }
+        }, sheets)
+        const under = pixel(decodePng(await page.screenshot({ type: 'png' })), foot.x, foot.y)
+        const shade = under.map((channel, index) => page_[index] - channel)
+        const below = `${under} under the sheet on ${path} at ${width}`
+        expect(Math.min(...shade), `${below} is no lighter than the page`).toBeGreaterThanOrEqual(0)
+        if (scheme === 'dark') expect(Math.max(...shade), `${below} is in shade`).toBeGreaterThanOrEqual(2)
+        else expect(under, `${below} is the page`).toEqual(page_)
       }
       await context.close()
     }
