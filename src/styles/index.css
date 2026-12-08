@@ -40,7 +40,9 @@
     --ink-4: rgba(11, 26, 18, 0.5);
     --sprout: #237347;
     --sprout-bright: #135533;
-    --deep-forest: #e2e9e5;
+    /* The page a clear step below the paper sheets (about 1.2:1), so a
+       sheet's edge reads at a glance without a shadow. */
+    --deep-forest: #d6e0da;
     --scheme: light;
   }
 }

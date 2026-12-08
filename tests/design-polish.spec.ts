@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readingMinutesBySlug } from '../src/generated/readingMinutes'
+import { decodePng } from './contrast.mjs'
 
 const post = 'powershell-try-catch-misses-errors'
 
@@ -109,3 +110,41 @@ test('every rounded corner is on the radius scale', async ({ page }) => {
     }
   }
 })
+
+function luminance([r, g, b]: number[]) {
+  const [R, G, B] = [r, g, b].map((channel) => {
+    const value = channel / 255
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * R + 0.7152 * G + 0.0722 * B
+}
+
+// In light the paper sheets sit on a page a clear step darker, so a sheet's
+// edge reads at a glance. Read from the screen: the page beside a sheet and
+// the sheet just inside its edge, below the photograph's band. (Dark keeps
+// every value it had: tests/light-scheme.spec.ts.)
+for (const [name, path, sheet] of [['an article', `/${post}`, '.post-frame'], ['the listing', '/', '.post-sheet']] as const) {
+  test(`in light the sheet stands apart from the page on ${name}`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, colorScheme: 'light', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
+    await context.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
+    const page = await context.newPage()
+    await page.goto(path)
+    await expect(page.locator(sheet)).toBeVisible()
+    await page.addStyleTag({ content: '*,*::before,*::after{animation:none !important;transition:none !important}' })
+    await page.evaluate(() => window.scrollTo(0, 1200))
+    const points = await page.locator(sheet).evaluate((element) => {
+      const rect = element.getBoundingClientRect()
+      const y = Math.round(window.innerHeight / 2)
+      return { page: { x: Math.round(rect.left - 40), y }, sheet: { x: Math.round(rect.right - 12), y } }
+    })
+    const image = decodePng(await page.screenshot({ type: 'png' }))
+    const read = ({ x, y }: { x: number, y: number }) => {
+      const index = (y * image.width + x) * 4
+      return [...image.pixels.slice(index, index + 3)]
+    }
+    const [paper, ground] = [read(points.sheet), read(points.page)]
+    const ratio = (luminance(paper) + 0.05) / (luminance(ground) + 0.05)
+    expect(ratio, `sheet rgb(${paper.join(',')}) on page rgb(${ground.join(',')})`).toBeGreaterThanOrEqual(1.2)
+    await context.close()
+  })
+}
