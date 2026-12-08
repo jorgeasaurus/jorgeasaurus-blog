@@ -204,7 +204,7 @@ export default function Projects() {
 
   return (
     <PageShell>
-      <article className="projects-sheet glass-panel liquid-glass-surface">
+      <article className="projects-sheet glass-panel">
         <header className="projects-header">
           <h1>Projects</h1>
         </header>

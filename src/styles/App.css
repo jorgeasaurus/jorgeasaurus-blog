@@ -63,7 +63,6 @@
   /* The photograph's veil: the sky stays the brightest region; the valley
      floor settles into shade. */
   --wallpaper-veil: linear-gradient(180deg, rgba(2, 8, 5, 0) 0%, rgba(2, 8, 5, 0.1) 40%, rgba(2, 8, 5, 0.42) 100%);
-  --chrome-rim-shine: 0.3;
 
   /* Ink for particular roles */
   --ink-strong: #fff;
@@ -144,13 +143,16 @@
   --s-8: 64px;
   --sheet-pad: clamp(20px, 3.2vw, 40px);
 
-  /* Shape */
+  /* Shape: four radii. Sheets and the panels that float like them; blocks
+     and rows inside a sheet (code, images, figures, notes, outline and menu
+     rows); marks inside a line of text (inline code, keys, focus rings
+     around a link); and the pill, for the bar, controls, chips and photos
+     of a face. */
   --radius-sheet: 28px;
   --radius-block: 14px;
   --radius-inline: 6px;
+  --radius-pill: 999px;
   --rail: 248px;
-  --post-card-radius: 0px;
-  --post-card-radius-featured: 0px;
 
   /* Motion: light moves, briefly. */
   --t-light: 160ms;
@@ -200,7 +202,6 @@
       inset 0 0 0 1px rgba(11, 40, 24, 0.18);
 
     --wallpaper-veil: linear-gradient(180deg, rgba(236, 242, 238, 0) 0%, rgba(236, 242, 238, 0.06) 40%, rgba(236, 242, 238, 0.3) 100%);
-    --chrome-rim-shine: 0.5;
 
     --ink-strong: #04100a;
     --control-ink: var(--ink-1);
@@ -294,7 +295,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-pill);
   background: var(--sprout-bright);
   z-index: 2;
   pointer-events: none;
@@ -316,7 +317,7 @@
   /* Wide enough to cover the wordmark it sits on. */
   min-width: 11rem;
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--reading-sheet);
   text-align: center;
   box-shadow: var(--topbar-edge);
@@ -434,7 +435,7 @@
   max-width: 100%;
   margin: var(--s-2) 0 0;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--reading-sheet);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet)), var(--sheet-edge);
 }
@@ -456,12 +457,10 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
-  letter-spacing: 0.06em;
   text-decoration: none;
   transition: color var(--t-light) var(--ease-light), background-color var(--t-light) var(--ease-light), box-shadow var(--t-light) var(--ease-light);
 }
@@ -498,10 +497,8 @@
   padding: 6px 14px 6px var(--s-3);
   box-shadow: inset 1px 0 0 var(--hairline);
   color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.01em;
   line-height: 1.45;
 }
 
@@ -521,7 +518,7 @@
 .backdrop-credit a:focus-visible {
   outline: 2px solid var(--sprout-bright);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-inline);
 }
 
 /* Clear of the reading status, where it floats in the lower right corner. */
@@ -576,7 +573,7 @@
   align-items: center;
   gap: var(--s-4);
   padding: 10px 10px 10px 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transform: translateX(-50%);
   z-index: 20;
 }
@@ -625,7 +622,7 @@
   gap: 10px;
   min-height: 44px;
   padding-right: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   text-decoration: none;
 }
 
@@ -634,7 +631,7 @@
   place-items: center;
   width: 24px;
   aspect-ratio: 1;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--wash-idle);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-raised));
   color: var(--sprout-bright);
@@ -673,7 +670,7 @@
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ink-3);
   font-size: var(--fs-small);
@@ -989,7 +986,7 @@ code {
 
 .control[data-icon="only"]::before {
   inset: -2px;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
 }
 
 /* One focus ring on every control, the page's own. */
@@ -1008,7 +1005,7 @@ code {
   height: 40px;
   padding: 0 16px;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   background-color: var(--control-glass);
   box-shadow: var(--control-rim);
   color: var(--control-foreground, var(--control-ink));
@@ -1317,7 +1314,7 @@ code {
 .post-card__category:focus-visible {
   outline: 2px solid var(--sprout-bright);
   outline-offset: -8px;
-  border-radius: 4px;
+  border-radius: var(--radius-inline);
 }
 
 /* The lead's image shows only on a wide page, in a well beside the text that
@@ -1448,10 +1445,8 @@ code {
   max-width: 100%;
   padding-inline: 12px;
   box-shadow: inset 0 0 0 1px var(--hairline);
-  font-family: var(--font-mono);
   font-size: var(--fs-meta);
   font-weight: 600;
-  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -1519,7 +1514,6 @@ code {
   margin: 0;
   min-width: 0;
   color: var(--ink-3);
-  font-family: var(--font-mono);
   font-size: var(--fs-meta);
   overflow-wrap: anywhere;
 }
@@ -1535,12 +1529,9 @@ code {
   min-height: 44px;
   padding: 0 4px;
   color: var(--sprout-bright);
-  font-family: var(--font-mono);
   font-size: var(--fs-meta);
   font-weight: 600;
-  letter-spacing: 0.04em;
   text-decoration: none;
-  text-transform: uppercase;
 }
 
 .tag-filter-clear:hover {
@@ -1649,10 +1640,11 @@ code {
 }
 
 /* The archive: every other note on one page, grouped by year. A row is its
-   title, then its date in small quiet type. Rows take the sheet's width, so
-   the dates line up at its right edge and a long title stays on one line;
-   the excerpt under a title keeps the width it had in a narrower row, so
-   it wraps as it did. */
+   title, then one quiet line under it that starts with the date and runs on
+   into the excerpt, so the row reads as one unit and is no taller than a
+   title and its excerpt. Rows take the sheet's width, so a long title stays
+   on one line; the line under it keeps the excerpt's measure. (The list of
+   hubs, /topics, keeps a count at the right of each row.) */
 .post-archive.glass-panel {
   gap: var(--s-6);
   padding: var(--s-6) var(--sheet-pad) var(--s-7);
@@ -1691,6 +1683,12 @@ code {
   min-height: 44px;
   padding: 11px 0;
   border-top: 1px solid var(--hairline);
+}
+
+/* A note's row has nothing on the right: its date is in the line under the
+   title, so the title takes the row's full width. */
+.archive-row:has(> .archive-row__meta) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Hover: the row catches a little more light. */
@@ -1748,12 +1746,14 @@ code {
   white-space: nowrap;
 }
 
-/* The note's excerpt under its title, quiet and clamped to two lines, from
-   700px wide; on a phone the row stays a title and a date. */
-.archive-row__excerpt {
-  grid-column: 1;
+/* The line under a note's title: its date, then its excerpt, quiet and
+   clamped to two lines, from 700px wide; on a phone the line is the date.
+   The date takes about 4rem of the first line, so the line is that much
+   wider than the excerpt's 48rem measure and the excerpt wraps as before. */
+.archive-row__meta {
+  grid-column: 1 / -1;
   min-width: 0;
-  max-width: 48rem;
+  max-width: 52rem;
   margin: 0;
   overflow: hidden;
   color: var(--ink-3);
@@ -1764,6 +1764,12 @@ code {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+/* The space before the excerpt is in the text; the dot sits after it. */
+.archive-row__excerpt::before {
+  content: '·' / '';
+  padding-inline: 4px 8px;
 }
 
 @media (max-width: 699.98px) {
@@ -1829,7 +1835,7 @@ code {
 .post-tags__link:focus-visible {
   outline: 2px solid var(--sprout-bright);
   outline-offset: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-inline);
 }
 
 /* On the lead the tags sit a step under its meta line, clear of the category
@@ -1876,16 +1882,13 @@ code {
   min-height: 28px;
   padding: 0 10px;
   border: 1px solid var(--glass-control-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--glass-control-bg);
   color: var(--ink-3);
-  font-family: var(--font-mono);
   font-size: var(--fs-meta);
-  font-weight: 500;
-  letter-spacing: 0.03em;
+  font-weight: 600;
   line-height: 1;
   text-decoration: none;
-  text-transform: uppercase;
   transition: background-color var(--t-light) var(--ease-light), color var(--t-light) var(--ease-light);
 }
 
@@ -1958,11 +1961,8 @@ code {
 
 .newsletter-signup__field label {
   color: var(--ink-3);
-  font-family: var(--font-mono);
   font-size: var(--fs-meta);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 /* The email field and its filled button, the same 40px tall. The one primary action on the page is filled with a deep
@@ -1984,7 +1984,7 @@ code {
   width: 100%;
   height: 40px;
   padding: 0 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   background-color: var(--control-glass);
   box-shadow: var(--control-rim);
   color: var(--field-ink);
@@ -2030,10 +2030,8 @@ code {
   min-height: 1.4em;
   margin: 0;
   color: var(--ink-2);
-  font-family: var(--font-mono);
   font-size: var(--fs-meta);
   font-weight: 500;
-  letter-spacing: 0.04em;
 }
 
 .newsletter-signup__message--success {
@@ -2151,16 +2149,13 @@ code {
   max-width: calc(100vw - 28px);
   margin: 0;
   padding: 9px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--reading-sheet);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet)), var(--sheet-edge);
   color: var(--ink-2);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
-  letter-spacing: 0.06em;
   line-height: 1;
-  text-transform: uppercase;
   pointer-events: none;
 }
 
@@ -2285,7 +2280,7 @@ code {
   display: block;
   width: 40px;
   height: 40px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--well);
   object-fit: cover;
 }
@@ -2324,7 +2319,7 @@ code {
 .author-card__name a:focus-visible {
   outline: 2px solid var(--sprout-bright);
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: var(--radius-inline);
 }
 
 .content-panel > h1 + .hero-copy {
@@ -2357,12 +2352,9 @@ code {
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: transparent;
   color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
-  letter-spacing: 0.06em;
   text-align: left;
-  text-transform: uppercase;
   cursor: pointer;
   transition: background-color var(--t-light) var(--ease-light);
 }
@@ -2380,12 +2372,9 @@ code {
   flex: 1;
   min-width: 0;
   color: var(--ink-1);
-  font-family: var(--font-sans);
   font-size: var(--fs-small);
   font-weight: 600;
-  letter-spacing: 0;
   line-height: 1.35;
-  text-transform: none;
   overflow-wrap: anywhere;
 }
 
@@ -2415,7 +2404,7 @@ code {
   min-width: 0;
   min-height: 44px;
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-block);
   color: var(--ink-3);
   font-size: 0.875rem;
   font-weight: 500;
@@ -2495,13 +2484,12 @@ code {
   gap: var(--s-2);
 }
 
+/* The controls' 14px, set here too: a button's own font reset outranks the
+   controls' size, and Copy link sits beside the Watch link. */
 .article-action {
   --control-foreground: var(--ink-2);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -2514,7 +2502,7 @@ code {
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--wash-idle);
   color: var(--ink-2);
   font-family: var(--font-mono);
@@ -2778,13 +2766,13 @@ a.control {
   place-items: center;
   width: 1.65em;
   height: 1.65em;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--wash-idle);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet));
   color: var(--sprout-bright);
-  font-family: var(--font-mono);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Wells: code sits below the sheet's surface, so it is darker, in a tint of
@@ -2941,11 +2929,8 @@ a.control {
 
 .post-content th {
   color: var(--ink-3);
-  font-family: var(--font-mono);
   font-size: var(--fs-meta);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   border-bottom-color: var(--hairline-strong);
 }
 
@@ -3004,11 +2989,8 @@ a.control {
     content: attr(data-label) / '';
     display: block;
     color: var(--ink-3);
-    font-family: var(--font-mono);
     font-size: var(--fs-meta);
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
 }
 
@@ -3139,18 +3121,15 @@ a.control {
   display: inline-block;
   margin-right: 10px;
   color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
 }
 
 .post-hero-figure figcaption::before {
-  content: 'FIG. ' counter(post-figure, decimal-leading-zero);
+  content: 'Fig. ' counter(post-figure, decimal-leading-zero);
 }
 
 .post-video-figure figcaption::before {
-  content: 'VIDEO ' counter(post-figure, decimal-leading-zero);
+  content: 'Video ' counter(post-figure, decimal-leading-zero);
 }
 
 .post-content figure,
@@ -3215,7 +3194,7 @@ a.control {
   display: block;
   width: 64px;
   height: 64px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--well);
   object-fit: cover;
 }
@@ -3254,13 +3233,10 @@ a.control {
 
 .article-section-title {
   margin: 0;
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 700;
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .related-notes ul {
@@ -3281,7 +3257,7 @@ a.control {
   min-height: 44px;
   margin-inline: -12px;
   padding: var(--s-3);
-  border-radius: 12px;
+  border-radius: var(--radius-block);
   color: var(--ink-1);
   text-decoration: none;
   transition: background-color var(--t-light) var(--ease-light);
@@ -3289,11 +3265,8 @@ a.control {
 
 .related-notes a span {
   color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 500;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .related-notes a strong {
@@ -3356,7 +3329,7 @@ a.control {
   width: 100%;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--radius-block);
   background: var(--well);
 }
 
@@ -3374,7 +3347,7 @@ a.control {
   justify-content: center;
   justify-self: start;
   padding: 6px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-block);
   background: rgba(255, 255, 255, 0.86);
   color: #0b1633;
   transition: background-color var(--t-light) var(--ease-light);
@@ -3434,7 +3407,7 @@ a.control {
   gap: 8px;
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--wash-idle);
   color: var(--ink-2);
   font-size: var(--fs-small);
@@ -3467,13 +3440,10 @@ a.control {
 
 .projects-section__title {
   margin: 0 0 var(--s-2);
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 700;
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .projects-grid {
@@ -3540,11 +3510,8 @@ a.control {
 
 .project-tags span {
   color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .project-link {
@@ -3557,14 +3524,11 @@ a.control {
   min-height: 44px;
   margin: 0 -10px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--sprout-bright);
-  font-family: var(--font-mono);
-  font-size: var(--fs-meta);
+  font-size: var(--fs-small);
   font-weight: 600;
-  letter-spacing: 0.04em;
   text-decoration: none;
-  text-transform: uppercase;
   transition: background-color var(--t-light) var(--ease-light), color var(--t-light) var(--ease-light);
 }
 
@@ -3586,7 +3550,7 @@ a.control {
 .spinner {
   width: 14px;
   aspect-ratio: 1;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 2px solid var(--spinner-track);
   border-top-color: var(--spinner-head);
   animation: spin 0.85s linear infinite;
@@ -3755,7 +3719,7 @@ a.control {
     margin-left: auto;
     padding: 0 16px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--wash-idle);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet));
     color: var(--ink-1);
@@ -3788,7 +3752,7 @@ a.control {
     width: min(248px, calc(100vw - 28px));
     margin: 0;
     padding: 0;
-    border-radius: 20px;
+    border-radius: var(--radius-sheet);
     background: var(--reading-sheet);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, var(--catch-raised)),
@@ -3854,7 +3818,7 @@ a.control {
     min-height: 44px;
     justify-content: flex-start;
     padding: 0 12px;
-    border-radius: 14px;
+    border-radius: var(--radius-block);
   }
 }
 
@@ -3885,7 +3849,7 @@ a.control {
      hairline, across the column's full width. */
   .site-footer {
     max-width: 100%;
-    border-radius: 22px;
+    border-radius: var(--radius-sheet);
   }
 
   /* The tagline may take two lines here. */
@@ -3969,10 +3933,6 @@ a.control {
     grid-template-columns: 132px auto;
     align-items: end;
     justify-items: start;
-  }
-
-  .about-portrait {
-    border-radius: 16px;
   }
 
   .projects-sheet {

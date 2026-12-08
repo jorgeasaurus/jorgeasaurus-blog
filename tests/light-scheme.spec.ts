@@ -237,13 +237,16 @@ for (const scheme of ['light', 'dark'] as const) {
       const style = getComputedStyle(element)
       return { tint: style.backgroundColor, backdrop: style.backdropFilter, children: element.querySelectorAll(':scope > .glass-plate, :scope > .lg-glass').length }
     })
-    const [bar, menu, status] = [await read('nav.topbar'), await read('.topbar-menu'), await read('.reading-status')]
+    const [bar, menu] = [await read('nav.topbar'), await read('.topbar-menu')]
     expect(bar).toEqual({ tint: chromeTint[scheme].bar, backdrop: 'none', children: 0 })
     expect(menu).toEqual({ tint: chromeTint[scheme].menu, backdrop: 'none', children: 0 })
-    expect(status).toEqual({ tint: chromeTint[scheme].status, backdrop: 'none', children: 0 })
     // A hairline edge and a soft shadow keep the bar apart from the sheet under it.
     expect(await page.locator('nav.topbar').evaluate((element) => getComputedStyle(element).boxShadow)).toMatch(/0px 0px 0px 1px/)
     expect(await page.locator('nav.topbar').evaluate((element) => getComputedStyle(element, '::before').height)).toBe('1px')
+    // The reading status shows from 1320px wide, so it is read where it shows.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(page.locator('.reading-status')).toBeVisible()
+    expect(await read('.reading-status')).toEqual({ tint: chromeTint[scheme].status, backdrop: 'none', children: 0 })
     await context.close()
   })
 }

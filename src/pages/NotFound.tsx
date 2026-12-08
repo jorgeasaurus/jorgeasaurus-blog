@@ -8,7 +8,7 @@ export default function NotFound() {
 
   return (
     <PageShell>
-      <div className="content-panel glass-panel liquid-glass-surface">
+      <div className="content-panel glass-panel">
         <h1>Page Not Found</h1>
         <p className="hero-copy">
           The page you're looking for doesn't exist.

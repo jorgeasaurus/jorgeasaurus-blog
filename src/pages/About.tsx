@@ -8,7 +8,7 @@ export default function About() {
 
   return (
     <PageShell className="blog-shell--about">
-      <article className="about-panel glass-panel liquid-glass-surface">
+      <article className="about-panel glass-panel">
         <div className="about-header">
           <div className="about-heading">
             <h1>{person.name}</h1>

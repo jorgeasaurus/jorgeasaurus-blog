@@ -258,21 +258,22 @@ test('the archive groups every other note by year under real headings', async ({
   const lead = (await page.locator('.post-card--featured .post-card-title').textContent())?.trim()
   await expect(page.locator('.archive-row__link', { hasText: lead! })).toHaveCount(0)
 
-  // Rows are a title, a short date and (at this width) one excerpt line: no
-  // tag chips, no other text.
+  // Rows are a title and, under it, one line of a short date and (at this
+  // width) the excerpt: no tag chips, no other text.
   const row = page.locator('.archive-row').first()
   await expect(row.locator('.post-card-tags, .post-tags, a[href^="/topics/"]')).toHaveCount(0)
   await expect(row.locator('p')).toHaveCount(1)
-  await expect(row.locator('p')).toHaveClass('archive-row__excerpt')
+  await expect(row.locator('p')).toHaveClass('archive-row__meta')
   await expect(page.locator('main .post-card-tags')).toHaveCount(0)
   const box = await row.evaluate((element) => {
     const title = element.querySelector('a')!.getBoundingClientRect()
     const time = element.querySelector('time')!.getBoundingClientRect()
     const rowBox = element.getBoundingClientRect()
-    return { titleLeft: title.left, timeLeft: time.left, rowLeft: rowBox.left, height: rowBox.height }
+    return { titleLeft: title.left, titleBottom: title.bottom, timeLeft: time.left, timeTop: time.top, rowLeft: rowBox.left, height: rowBox.height }
   })
   expect(box.titleLeft - box.rowLeft).toBeLessThanOrEqual(1)
-  expect(box.timeLeft).toBeGreaterThan(box.titleLeft)
+  expect(Math.abs(box.timeLeft - box.titleLeft)).toBeLessThanOrEqual(1)
+  expect(box.timeTop).toBeGreaterThanOrEqual(box.titleBottom - 1)
   expect(box.height).toBeGreaterThanOrEqual(44)
 
   // On a hub the lead is the newest of its notes.
@@ -369,7 +370,8 @@ test('filter panel shares the lead and archive sheet and sits quietly above the 
   const panel = page.locator('.listing-tools')
   await expect(panel).toBeVisible()
   await expect(panel).not.toHaveClass(/frosted/)
-  await expect(panel).toHaveClass(/liquid-glass-surface/)
+  // The sheets are drawn by .glass-panel alone; the old class with no style is gone.
+  await expect(page.locator('.liquid-glass-surface')).toHaveCount(0)
 
   // The filters come first; the lead follows them, then the archive.
   const order = await page.locator('.post-sheet > *').evaluateAll((nodes) => nodes.map((node) => node.className.split(' ')[0]))

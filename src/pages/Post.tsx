@@ -290,7 +290,7 @@ export default function Post() {
             </ul>
           </div>
           <h1 tabIndex={-1}>{postMeta.title}</h1>
-          <AuthorByline published={postMeta.date} modified={postModified(postMeta)} />
+          <AuthorByline published={postMeta.date} modified={postModified(postMeta)} minutes={minutes} />
           {postMeta.description && (
             <p className="hero-copy post__lede">{postMeta.description}</p>
           )}

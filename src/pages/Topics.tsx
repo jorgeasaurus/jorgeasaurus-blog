@@ -28,11 +28,11 @@ export default function Topics() {
       <section className="content-area">
         <p className="site-tagline">{siteTagline}</p>
         <div className="post-sheet">
-          <header className="topic-intro glass-panel liquid-glass-surface">
+          <header className="topic-intro glass-panel">
             <h1>Topics</h1>
             <p>{topicsIntro}</p>
           </header>
-          <div className="post-archive glass-panel liquid-glass-surface">
+          <div className="post-archive glass-panel">
             <TopicRows heading="Categories" topics={shelves} />
             <TopicRows heading="Keywords" topics={keywords} />
             <section className="archive-year">

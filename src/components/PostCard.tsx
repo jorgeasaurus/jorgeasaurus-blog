@@ -19,7 +19,7 @@ export default function PostCard({ post, minutes = 0 }: PostCardProps) {
   const image = leadImages[post.slug]
   return (
     <article
-      className={`post-card post-card--featured glass-panel liquid-glass-surface ${image ? 'post-card--with-image' : 'post-card--text'}`}
+      className={`post-card post-card--featured glass-panel ${image ? 'post-card--with-image' : 'post-card--text'}`}
     >
       <div className="post-card-body">
         <h3 className="post-card-title">
