@@ -407,7 +407,7 @@ test('small text on a sheet, and the tagline on the band, clear WCAG AA', async 
   console.log(test.info().annotations.at(-1)?.description)
   for (const sample of reading.card) expect(sample.ratio).toBeGreaterThanOrEqual(minimumContrast)
   for (const sample of reading.hero) expect(sample.ratio).toBeGreaterThanOrEqual(minimumContrast)
-  // The tagline sits on the band, where the field quiets round the hero.
+  // The tagline sits on the band, over the field, with its halo and scrim.
   const tagline = await measureText(page, '.site-tagline', { frames: 3, interval: 300 })
   expect(tagline.ratio, `the tagline on rgb(${tagline.background.join(',')})`).toBeGreaterThanOrEqual(minimumContrast)
 })

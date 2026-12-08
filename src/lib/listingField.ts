@@ -4,10 +4,10 @@ import { fieldLook } from './fieldLook.mjs'
 /*
   The listing's band: a field of small square cells drifting in slow, broad
   clouds, an ordered dither of one green (the --sprout token, read again when
-  the scheme changes) over the page's tone. It quiets around the hero, so the
-  site's name and tagline sit on the page's tone itself. The engine draws it
-  with WebGL2, or on a 2D canvas where the browser has no hardware graphics,
-  and stops drawing while the band is off screen.
+  the scheme changes) over the page's tone. It runs on behind the hero,
+  whose lines carry a halo and a scrim of the page's tone (App.css). The
+  engine draws it with WebGL2, or on a 2D canvas where the browser has no
+  hardware graphics, and stops drawing while the band is off screen.
 
   The reader can pause it and play it again (`Motion`). With no choice made,
   it follows the system: still under reduced motion, drifting otherwise.
@@ -19,12 +19,11 @@ import { fieldLook } from './fieldLook.mjs'
 */
 export type Motion = 'playing' | 'paused' | undefined
 
-export function mountListingField(band: HTMLElement, hero: HTMLElement, motion: Motion) {
+export function mountListingField(band: HTMLElement, motion: Motion) {
   const field = background(band, {
     preset: drift,
     ...fieldLook,
     cursor: 'lantern',
-    clear: hero,
     reducedMotion: override(motion),
   })
   follow(field, motion)

@@ -11,7 +11,8 @@ import { siteName } from '../src/lib/pageMetadata.mjs'
   the listing is left. It holds still under reduced motion, stops drawing out
   of view, and draws in the --sprout token of the scheme in force. The sheets
   are solid and nothing is frosted. The listing's hero, the site's name and
-  its tagline, sits on the band where the field quiets to the page's tone.
+  its tagline, sits on the band with the field running on behind it: each
+  line carries a halo and a scrim of the page's tone.
   /social-card, the link-preview card as a page, shows the same field, still.
 
   The field is drawn with WebGL2 where the browser has hardware graphics, and
@@ -53,11 +54,11 @@ test.beforeEach(async ({ context, baseURL }) => {
   await context.route('**/api/subscribe', (route) => route.abort())
 })
 
-type Preferences = { reducedMotion?: 'reduce' | 'no-preference', contrast?: 'more' | 'no-preference', hardware?: boolean }
+type Preferences = { reducedMotion?: 'reduce' | 'no-preference', contrast?: 'more' | 'no-preference', forcedColors?: 'active' | 'none', hardware?: boolean }
 
 async function open(browser: Browser, baseURL: string, colorScheme: 'dark' | 'light', width: number, height: number, preferences: Preferences = {}) {
-  const { reducedMotion = 'no-preference', contrast = 'no-preference', hardware = false } = preferences
-  const context = await browser.newContext({ baseURL, colorScheme, reducedMotion, contrast, viewport: { width, height } })
+  const { reducedMotion = 'no-preference', contrast = 'no-preference', forcedColors = 'none', hardware = false } = preferences
+  const context = await browser.newContext({ baseURL, colorScheme, reducedMotion, contrast, forcedColors, viewport: { width, height } })
   await context.route((url) => url.origin !== new URL(baseURL).origin, (route) => route.abort())
   await watchGraphics(context, { hardware })
   return context
@@ -892,20 +893,46 @@ for (const scheme of ['dark', 'light'] as const) {
 }
 
 /*
-  The hero's type against the worst pixel of the field under it. The name,
-  painted on the home page alone, is large text (3:1); the tagline is not
-  (4.5:1). Each is read with the pointer resting on it, where the field's
-  lantern lights the cells, over several frames as the field drifts, and
-  again on the still frame drawn under reduced motion. The hub is reached by
-  its pill, as a reader reaches it, so the field is the home page's own.
+  The field runs on behind the hero: it draws under the name's line on the
+  home page and on a hub, where the line is kept but not painted. Read from
+  the field's canvas, on the still frame drawn under reduced motion, with
+  the pointer off the band.
+*/
+for (const [renderer, hardware] of renderers) {
+  test(`the field draws under the hero's name on the home page and on a hub, on the ${renderer} path`, async ({ browser, baseURL }) => {
+    const context = await open(browser, baseURL!, 'dark', 1440, 900, { hardware, reducedMotion: 'reduce' })
+    const page = await context.newPage()
+    for (const path of banded) {
+      await arrive(page, path)
+      const token = await page.evaluate(() => {
+        const hex = getComputedStyle(document.documentElement).getPropertyValue('--sprout').trim()
+        return [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16))
+      })
+      const under = await drawn(page, '.listing-field', 'main .listing-hero__name')
+      test.info().annotations.push({ type: 'ink', description: `${path} ${under.share.toFixed(3)}` })
+      expect(under.share, `the part of the name's box in ink on ${path}`).toBeGreaterThan(0.02)
+      expect(Math.max(...under.ink.map((channel, index) => Math.abs(channel - token[index]))), `the ink ${under.ink} under the name on ${path}`).toBeLessThanOrEqual(3)
+    }
+    await expectRenderer(page, hardware)
+    await context.close()
+  })
+}
+
+/*
+  The hero's type against the worst pixel of the field under it, which its
+  halo and scrim hold back. The name, painted on the home page alone, is
+  large text (3:1); the tagline is not (4.5:1). Each is read with the
+  pointer resting on it, where the field's lantern lights the cells, over
+  several frames as the field drifts, and again on the still frame drawn
+  under reduced motion. The hub is reached by its pill, as a reader reaches
+  it, so the field is the home page's own.
 
   Read on a phone, where the band is at its least height and the tagline's
   two lines span nearly all of it; at 1024px, where the band is at its full
   height and the hero still starts at the window's edge; and at 1440px,
   where the column, and the hero in it, stands in from the edge. More
   contrast changes nothing the field or the hero draws (the name and the
-  tagline keep their inks), so it is read once, at 1024px, where the field
-  would reach the hero's type without its clear zone.
+  tagline keep their inks, halo and scrim), so it is read once, at 1024px.
 */
 type Reading = [label: string, selector: string, floor: number]
 const hero: Record<string, Reading[]> = {
@@ -958,9 +985,9 @@ for (const [renderer, hardware] of renderers) {
 
   /*
     A reader may set a larger font size in the browser. The hero's type grows
-    with it, and the field quiets round the larger hero. The name and the
-    tagline are each read with the other hidden: at this size the glyphs of
-    one reach into the other's text box.
+    with it, and its halo with the type. The name and the tagline are each
+    read with the other hidden: at this size the glyphs of one reach into
+    the other's text box.
   */
   test(`with the browser's font size doubled, the hero's name and tagline clear AA over the field in dark and light, on the ${renderer} path`, async ({ browser, baseURL }) => {
     test.setTimeout(180_000)
@@ -984,6 +1011,60 @@ for (const [renderer, hardware] of renderers) {
     }
     test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
     console.log(`${renderer}, font size doubled: ${readings.join('; ')}`)
+  })
+}
+
+/*
+  The worst the field can do under the hero: every cell lit, in solid ink at
+  least as bright (in dark) or as deep (in light) as any cell it draws, with
+  the band's fade taken away. The ink is a compositing layer of its own, as
+  the field's canvas is; over a layer the scrims let a little more of it
+  through than over the page's own paint (about 0.2 off the name's ratio in
+  dark). The halo and the scrims alone hold the name at 3:1 and the tagline
+  at 4.5:1 over it, at 390, 1024 and 1440px, with the browser's font size
+  doubled, and in forced colours, where the lines keep their halo and scrim
+  in the system's colours. On a hub the name's line is not painted, and the
+  ink shows there untouched. The canvas is hidden, so one path is read.
+*/
+const fullInk = { dark: [160, 244, 185], light: [35, 115, 71] }
+for (const scheme of ['dark', 'light'] as const) {
+  test(`over solid ink, the hero's name and tagline clear AA in ${scheme}, and a hub's unpainted name leaves the ink untouched`, async ({ browser, baseURL }) => {
+    test.setTimeout(180_000)
+    const ink = fullInk[scheme]
+    const readings: string[] = []
+    for (const [width, font, forcedColors] of [
+      [390, 16, 'none'], [1024, 16, 'none'], [1440, 16, 'none'],
+      [390, 32, 'none'], [1440, 32, 'none'],
+      [1024, 16, 'active'],
+    ] as const) {
+      const context = await open(browser, baseURL!, scheme, width, 900, { reducedMotion: 'reduce', forcedColors })
+      const page = await context.newPage()
+      if (font !== 16) {
+        const session = await context.newCDPSession(page)
+        await session.send('Page.setFontSizes', { fontSizes: { standard: font, fixed: 26 } })
+      }
+      const where = `at ${width}${font !== 16 ? ', font size doubled' : ''}${forcedColors === 'active' ? ', forced colours' : ''}`
+      for (const path of banded) {
+        await arrive(page, path)
+        await page.addStyleTag({ content: `.listing-field canvas { visibility: hidden !important }
+          .listing-field { background: rgb(${ink}) !important; -webkit-mask-image: none !important; mask-image: none !important; forced-color-adjust: none !important; will-change: transform }` })
+        await readHero(page, path, 1, readings, where, font !== 16)
+        if (path === '/') continue
+        // The upper half of the name's line, clear of the tagline's scrim.
+        const box = await page.locator('main .listing-hero__name').evaluate((element) => element.getBoundingClientRect().toJSON())
+        const image = decodePng(await page.screenshot({ type: 'png' }))
+        let off = 0
+        for (let y = Math.ceil(box.y); y < box.y + box.height / 2; y += 1) {
+          for (let x = Math.ceil(box.x); x < Math.floor(box.x + box.width); x += 1) {
+            if (Math.max(...pixel(image, x, y).map((channel, index) => Math.abs(channel - ink[index]))) > 2) off += 1
+          }
+        }
+        expect(off, `pixels off the ink in the hub's unpainted name ${where}`).toBe(0)
+      }
+      await context.close()
+    }
+    test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
+    console.log(`solid ink, ${scheme}: ${readings.join('; ')}`)
   })
 }
 
