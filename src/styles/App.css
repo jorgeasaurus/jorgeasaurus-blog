@@ -1685,6 +1685,12 @@ code {
   border-top: 1px solid var(--hairline);
 }
 
+/* A note's row has nothing on the right: its date is in the line under the
+   title, so the title takes the row's full width. */
+.archive-row:has(> .archive-row__meta) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Hover: the row catches a little more light. */
 .archive-row::before {
   content: '';

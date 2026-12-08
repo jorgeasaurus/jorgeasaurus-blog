@@ -171,6 +171,8 @@ test('archive rows span the archive sheet, with the date leading the line under 
         return {
           left: rect.left,
           right: rect.right,
+          // The title's box is its grid track: nothing on the right holds a column.
+          titleTrackRight: title.right,
           dateUnderTitle: date.top >= title.bottom - 1 && Math.abs(date.left - title.left) <= 1,
           excerptAfterDate: first ? first.left >= date.right - 1 && Math.abs(first.top - date.top) < 4 : null,
           lineWidth: line.width,
@@ -184,6 +186,7 @@ test('archive rows span the archive sheet, with the date leading the line under 
       expect(Math.abs(row.left - layout.inner.left), `row left at ${width}`).toBeLessThanOrEqual(1)
       expect(Math.abs(row.right - layout.inner.right), `row right at ${width}`).toBeLessThanOrEqual(1)
       expect(row.dateUnderTitle, `date under its title at ${width}`).toBe(true)
+      expect(Math.abs(row.titleTrackRight - row.right), `title spans its row at ${width}`).toBeLessThanOrEqual(1)
       expect(row.lineWidth, `line under the title at ${width}`).toBeLessThanOrEqual(832)
       // As text the line is the date, a space, then the excerpt; the dot between them is drawn.
       expect(row.text, `line text at ${width}`).toMatch(/^[A-Z][a-z]{2} \d{1,2}( \S|$)/)
