@@ -6,15 +6,19 @@ import { formatPostDateIso, isUpdatedLater } from '../lib/postDates.mjs'
 interface AuthorBylineProps {
   published: string
   modified: string
+  // Minutes to read the article; none is shown when it is not known (0).
+  minutes: number
 }
 
 /*
-  Under an article's title: who wrote it and when (CON-1). The name is the
-  one in the page's structured data. The photo sits beside the name and says
-  nothing the name does not, so it has no text alternative. "Updated" appears
-  only when the article changed on a later day than it was published.
+  Under an article's title: who wrote it, when, and how long it takes to
+  read (CON-1). The name is the one in the page's structured data. The photo
+  sits beside the name and says nothing the name does not, so it has no text
+  alternative. "Updated" appears only when the article changed on a later day
+  than it was published. The reading time is here at every width; the
+  reading status shows only from 1320px wide.
 */
-export function AuthorByline({ published, modified }: AuthorBylineProps) {
+export function AuthorByline({ published, modified, minutes }: AuthorBylineProps) {
   return (
     <div className="post-byline">
       <img
@@ -38,6 +42,7 @@ export function AuthorByline({ published, modified }: AuthorBylineProps) {
               Updated <time dateTime={formatPostDateIso(modified)}>{formatDate(modified)}</time>
             </span>
           )}
+          {minutes > 0 && <span>{minutes} min read</span>}
         </p>
       </div>
     </div>
