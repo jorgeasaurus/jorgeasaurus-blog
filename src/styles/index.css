@@ -8,7 +8,8 @@
   --ink-4: rgba(222, 240, 229, 0.5);
   --sprout: #9df0b6;
   --sprout-bright: #d7ffe3;
-  --deep-forest: #06100b;
+  /* The page: one flat tone a step below the sheets. */
+  --deep-forest: #040806;
   /* System colours (Canvas, form controls, scrollbars) follow the scheme. */
   --scheme: dark;
   color-scheme: var(--scheme);
@@ -27,7 +28,7 @@
 /*
   Light: chosen by the reader's system alone (no preference, or dark, keeps
   the dark interface). The same photograph and the same one light source;
-  the sheets are bright frost and the ink is the forest's shade. The social
+  the sheets are pale paper and the ink is the forest's shade. The social
   card keeps its published look in both.
 */
 @media (prefers-color-scheme: light) {
@@ -39,7 +40,7 @@
     --ink-4: rgba(11, 26, 18, 0.5);
     --sprout: #237347;
     --sprout-bright: #135533;
-    --deep-forest: #dde6e0;
+    --deep-forest: #e2e9e5;
     --scheme: light;
   }
 }

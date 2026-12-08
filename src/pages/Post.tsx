@@ -246,7 +246,7 @@ export default function Post() {
   if (!postMeta || !PostContent) {
     return (
       <PageShell>
-        <div key="missing" className="content-panel reading-sheet glass-panel">
+        <div key="missing" className="content-panel glass-panel">
           <h1>Post Not Found</h1>
           <p className="hero-copy">
             The post you're looking for doesn't exist.
@@ -277,7 +277,7 @@ export default function Post() {
         </span>
       </div>
       <div
-        className={`post-frame reading-sheet glass-panel${outline.length >= 2 ? ' post-frame--with-wayfinder' : ''}`}
+        className={`post-frame glass-panel${outline.length >= 2 ? ' post-frame--with-wayfinder' : ''}`}
       >
       <ArticleWayfinder key={slug} outline={outline} />
       <article key="article" className="content-panel">

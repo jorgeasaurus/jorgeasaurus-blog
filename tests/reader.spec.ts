@@ -242,7 +242,7 @@ test('continued ordered lists keep the authored start number', async ({ page }) 
   expect(marker).toEqual({ start: '6', reset: 'post-step 5', content: 'counter(post-step)' })
 })
 
-test('the narrow wayfinder paints above the wallpaper', async ({ page }) => {
+test('the narrow wayfinder paints above the page', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/ai-agents-changed-how-i-build-things')
   const toggle = page.getByRole('button', { name: /On this page/ })
@@ -343,7 +343,7 @@ test('wayfinder collapses on a narrow screen', async ({ page }) => {
   await expect(page.locator('#the-real-change')).toBeFocused()
 })
 
-test('backdrop credit follows navigation and page content in tab order', async ({ page }) => {
+test('the footer, and on the home page the backdrop credit, follow navigation and page content in tab order', async ({ page }) => {
   let releaseChunk = () => {}
   const chunkGate = new Promise<void>((resolve) => {
     releaseChunk = resolve
@@ -359,7 +359,7 @@ test('backdrop credit follows navigation and page content in tab order', async (
     await page.goto('/ai-agents-changed-how-i-build-things', { waitUntil: 'domcontentloaded' })
     await expect(page.locator('.post-content')).toBeVisible()
     await expect(page.locator('.loading-inline')).toHaveCount(0)
-    await expectCreditFollowsPage(page)
+    await expectFooterFollowsPage(page, false)
     await page.goto('/')
     await expect.poll(() => page.evaluate(() => {
       const main = document.querySelector('#root main')
@@ -367,10 +367,10 @@ test('backdrop credit follows navigation and page content in tab order', async (
     })).toBe(true)
     await page.locator('.archive-row__link[href="/ai-agents-changed-how-i-build-things"]').click()
     await expect(page.locator('.loading-inline')).toBeVisible()
-    await expectCreditFollowsPage(page)
+    await expectFooterFollowsPage(page, false)
     releaseChunk()
     await expect(page.locator('.post-content')).toBeVisible()
-    await expectCreditFollowsPage(page)
+    await expectFooterFollowsPage(page, false)
 
     for (const path of ['/', '/about', '/projects', '/missing/seo/route', '/missing-seo-regression-post']) {
       await page.goto(path)
@@ -382,7 +382,8 @@ test('backdrop credit follows navigation and page content in tab order', async (
         const main = document.querySelector('#root main')
         return Boolean(main && Object.keys(main).some((key) => key.startsWith('__reactFiber$')))
       })).toBe(true)
-      await expectCreditFollowsPage(page)
+      // The photograph, and so its credit, is on the listing only.
+      await expectFooterFollowsPage(page, path === '/')
     }
 
     await page.goto('/social-card')
@@ -393,8 +394,9 @@ test('backdrop credit follows navigation and page content in tab order', async (
   }
 })
 
-async function expectCreditFollowsPage(page: Page) {
-  await expect(page.locator('.backdrop-credit')).toHaveCount(1)
+async function expectFooterFollowsPage(page: Page, credited: boolean) {
+  await expect(page.locator('.site-footer')).toHaveCount(1)
+  await expect(page.locator('.backdrop-credit')).toHaveCount(credited ? 1 : 0)
   await page.evaluate(() => {
     const probe = document.createElement('button')
     probe.type = 'button'
@@ -410,19 +412,17 @@ async function expectCreditFollowsPage(page: Page) {
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.locator('nav[aria-label="Primary navigation"] .brand-link')).toBeFocused()
-  await expect(page.locator('.backdrop-credit :focus')).toHaveCount(0)
+  await expect(page.locator('.site-footer :focus')).toHaveCount(0)
   await page.evaluate(() => document.querySelector('[data-tab-probe]')?.remove())
 
   const order = await page.evaluate(() => {
-    const credit = document.querySelector('.backdrop-credit')
+    const footer = document.querySelector('.site-footer')
     const nav = document.querySelector('nav[aria-label="Primary navigation"]')
     const main = document.querySelector('.blog-shell')
-    if (!credit || !nav || !main) return null
+    if (!footer || !nav || !main) return null
     const following = Node.DOCUMENT_POSITION_FOLLOWING
-    const footer = credit.closest('.site-footer')
     const content = [...main.children].filter((child) =>
-      child !== credit
-      && child !== footer
+      child !== footer
       && !child.classList.contains('wallpaper-stage')
       && !child.classList.contains('topbar')
       && !child.classList.contains('reading-progress')
@@ -454,8 +454,8 @@ async function expectCreditFollowsPage(page: Page) {
       return `${group}:${name}`
     }
     return {
-      contentPrecedes: content.length > 0 && content.every((child) => Boolean(child.compareDocumentPosition(credit) & following)),
-      navPrecedes: Boolean(nav.compareDocumentPosition(credit) & following),
+      contentPrecedes: content.length > 0 && content.every((child) => Boolean(child.compareDocumentPosition(footer) & following)),
+      navPrecedes: Boolean(nav.compareDocumentPosition(footer) & following),
       sequence: sequence.map(label),
     }
   })
@@ -463,25 +463,24 @@ async function expectCreditFollowsPage(page: Page) {
   expect(order).not.toBeNull()
   expect(order!.navPrecedes).toBe(true)
   expect(order!.contentPrecedes).toBe(true)
-  const creditAt = order!.sequence.findIndex((item) => item.startsWith('credit:'))
+  const footerAt = order!.sequence.findIndex((item) => item.startsWith('footer:'))
   const lastNavAt = order!.sequence.map((item, index) => (item.startsWith('nav:') ? index : -1)).filter((index) => index >= 0).at(-1) ?? -1
   const contentStops = order!.sequence
     .map((item, index) => (item.startsWith('content:') ? index : -1))
     .filter((index) => index >= 0)
-  expect(creditAt).toBeGreaterThan(lastNavAt)
-  expect(contentStops.length === 0 || Math.max(...contentStops) < creditAt).toBe(true)
-  expect(order!.sequence.slice(creditAt - 4)).toEqual([
+  expect(footerAt).toBeGreaterThan(lastNavAt)
+  expect(contentStops.length === 0 || Math.max(...contentStops) < footerAt).toBe(true)
+  expect(order!.sequence.slice(footerAt)).toEqual([
     'footer:GitHub',
     'footer:LinkedIn',
     'footer:YouTube',
     'footer:RSS',
-    'credit:Colchuck Lake',
-    'credit:Buidhe',
-    'credit:CC BY-SA 4.0',
+    ...(credited ? ['credit:Colchuck Lake', 'credit:Buidhe', 'credit:CC BY-SA 4.0'] : []),
   ])
 
+  // Tab reaches the footer from the stop before it, and the credit from the feed.
   await page.evaluate(() => {
-    const creditLink = document.querySelector<HTMLElement>('.backdrop-credit a')
+    const first = document.querySelector<HTMLElement>('.site-footer a')
     const nodes = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')]
     const visible = nodes.filter((element) => {
       if (element.tabIndex < 0) return false
@@ -494,10 +493,15 @@ async function expectCreditFollowsPage(page: Page) {
       ...visible.filter((element) => element.tabIndex > 0),
       ...visible.filter((element) => element.tabIndex === 0),
     ]
-    sequence[sequence.indexOf(creditLink!) - 1]?.focus()
+    sequence[sequence.indexOf(first!) - 1]?.focus()
   })
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'Colchuck Lake', exact: true })).toBeFocused()
+  await expect(page.locator('.site-footer').getByRole('link', { name: 'GitHub', exact: true })).toBeFocused()
+  if (credited) {
+    await page.locator('.site-footer').getByRole('link', { name: 'RSS', exact: true }).focus()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', { name: 'Colchuck Lake', exact: true })).toBeFocused()
+  }
 }
 
 test('publishes the Colchuck Lake backdrop credit', async ({ page }) => {
@@ -524,7 +528,8 @@ test('publishes the Colchuck Lake backdrop credit', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/ai-agents-changed-how-i-build-things')
   await expect(page.locator('.reading-status')).toBeVisible()
-  await credit.scrollIntoViewIfNeeded()
+  await expect(credit).toHaveCount(0)
+  await page.locator('.site-footer').scrollIntoViewIfNeeded()
   const separated = await page.evaluate(() => {
     const creditBox = document.querySelector('.site-footer')?.getBoundingClientRect()
     const statusBox = document.querySelector('.reading-status')?.getBoundingClientRect()

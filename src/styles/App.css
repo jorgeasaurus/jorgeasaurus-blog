@@ -1,9 +1,11 @@
 /*
-  One light source: the sky in the Colchuck Lake photograph, above the page.
+  One light source: the sky in the Colchuck Lake photograph, which shows as a
+  band across the top of the post listing and fades into the page's flat tone.
 
   Every surface is derived from it.
-  - Material: one glass (blur + tint of what is behind it). Surfaces differ
-    only in how much light they catch, never in drop shadow.
+  - Material: one solid sheet, a step off the page tone. Nothing is
+    translucent and nothing is blurred, so text never sits on the photograph.
+    Surfaces differ only in how much light they catch, never in drop shadow.
   - Specular edge: raised surfaces catch light on their top edge only, and
     the highlight fades from the left (toward the brightest sky) to the right.
     Recessed wells (code, inputs) catch it on their lower lip instead.
@@ -14,26 +16,18 @@
 */
 
 :root {
-  /* Material */
-  --glass-tint: 5, 13, 9;
-  --glass-filter: blur(24px) saturate(1.3) brightness(0.8);
+  /* Material: every sheet is one calm, solid colour a step above the page
+     tone (--deep-forest, index.css), so nothing behind a paragraph moves
+     while it is read. */
+  --reading-sheet: rgb(16, 24, 21);
+  /* A dark sheet is close to the page in tone; a faint 1px edge outlines it. */
+  --sheet-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   /* Retained for the social card, which keeps its published look. */
   --main-hero-glass-filter: blur(22px) saturate(1.12) brightness(0.84);
-  /* Tint density. The list sheet and its filter header are one surface, so
-     they share one value. 0.85 is the ceiling. */
-  --post-card-glass-scrim: 0.66;
-  --hero-glass-scrim: 0.66;
-  --reading-glass-scrim: 0.7;
-  --topbar-glass-scrim: 0.86;
   /* The bar floats over sheets of its own colour: an edge and a soft shadow
      keep it a separate plate. */
   --topbar-edge: 0 0 0 1px rgba(225, 255, 235, 0.16), 0 10px 28px rgba(0, 0, 0, 0.4);
   --nav-current-edge: rgba(225, 255, 235, 0.22);
-  --menu-glass-scrim: 0.97;
-  /* The article is not glass: long text sits on one calm, solid colour, the
-     shade the reading glass settles to over the valley, so nothing behind a
-     paragraph moves while it is read. */
-  --reading-sheet: rgb(16, 24, 21);
 
   /* Light catch: how bright a top edge gets at each elevation. */
   --catch-sheet: 0.2;
@@ -81,8 +75,7 @@
   --progress-start: rgba(215, 255, 227, 0.1);
   --spinner-track: rgba(235, 243, 237, 0.2);
   --spinner-head: rgba(245, 250, 247, 0.96);
-  --lightbox-scrim: rgba(1, 6, 4, 0.9);
-  --lightbox-scrim-solid: rgba(1, 6, 4, 0.97);
+  --lightbox-scrim: rgba(1, 6, 4, 0.97);
   --lightbox-image-bg: rgba(0, 0, 0, 0.28);
 
   /* Code */
@@ -103,10 +96,6 @@
   --warning-bar: #fbbf24;
   --warning-title: #fbbf24;
   --warning-ink: #fff4d6;
-
-  /* Solid surfaces, for reduced transparency */
-  --sheet-solid: rgb(9, 19, 14);
-  --chrome-solid: rgb(6, 16, 11);
 
   /* More contrast */
   --hairline-more: rgba(225, 255, 235, 0.32);
@@ -152,24 +141,19 @@
 
 /*
   Light (see index.css): the same light source over the same photograph. The
-  sheets are bright frost that lifts what is behind them, the reading sheet
-  is pale paper, and the ink is the forest's shade. Attention is still
-  luminance contrast: reading text is the darkest ink, chrome steps lighter.
+  sheets are pale paper on a page a shade darker, and the ink is the forest's
+  shade. Attention is still luminance contrast: reading text is the darkest
+  ink, chrome steps lighter.
   Light still catches on the top edge; wells (code, fields) are a shade below
   the sheet with a 1px edge; state still adds light: hover lifts toward white.
 */
 @media (prefers-color-scheme: light) {
   :root:not(:has(.social-card-page)) {
-    --glass-tint: 243, 247, 244;
-    --glass-filter: blur(24px) saturate(1.15) brightness(1.3);
-    --post-card-glass-scrim: 0.85;
-    --hero-glass-scrim: 0.85;
-    --reading-glass-scrim: 0.8;
-    --topbar-glass-scrim: 0.84;
+    --reading-sheet: rgb(239, 244, 241);
+    /* Paper on a darker page stands apart by its colour alone. */
+    --sheet-edge: 0 0 transparent;
     --topbar-edge: 0 0 0 1px rgba(11, 40, 24, 0.18), 0 8px 24px rgba(11, 40, 24, 0.14);
     --nav-current-edge: rgba(11, 40, 24, 0.3);
-    --menu-glass-scrim: 0.95;
-    --reading-sheet: rgb(239, 244, 241);
 
     --catch-sheet: 0.9;
     --catch-raised: 1;
@@ -211,8 +195,7 @@
     --progress-start: rgba(19, 85, 51, 0.12);
     --spinner-track: rgba(11, 40, 24, 0.15);
     --spinner-head: rgba(11, 26, 18, 0.85);
-    --lightbox-scrim: rgba(232, 238, 234, 0.92);
-    --lightbox-scrim-solid: rgba(232, 238, 234, 0.98);
+    --lightbox-scrim: rgba(232, 238, 234, 0.98);
     --lightbox-image-bg: rgba(11, 40, 24, 0.06);
 
     --code-ink: #0d2318;
@@ -231,9 +214,6 @@
     --warning-bar: #c98600;
     --warning-title: #6b4700;
     --warning-ink: #3a2a00;
-
-    --sheet-solid: rgb(239, 244, 241);
-    --chrome-solid: rgb(245, 248, 246);
 
     --hairline-more: rgba(11, 40, 24, 0.42);
     --contrast-edge: rgba(11, 40, 24, 0.85);
@@ -310,7 +290,7 @@
   min-width: 11rem;
   padding: 10px 18px;
   border-radius: 999px;
-  background: rgb(var(--glass-tint));
+  background: var(--reading-sheet);
   text-align: center;
   box-shadow: var(--topbar-edge);
   color: var(--ink-1);
@@ -335,23 +315,26 @@
   outline-offset: 3px;
 }
 
-/* The photograph comes in five widths, each as AVIF and as WebP, written by
-   scripts/optimize-images.mjs from public/images/site/wallpaper.webp. The
-   rules below pick the width from the viewport and its pixel density, so the
-   3840px master is never downloaded. */
+/* The photograph: a band across the top of the listing that scrolls away
+   with it and fades into the page tone. It comes in five widths, each as
+   AVIF and as WebP, written by scripts/optimize-images.mjs from
+   public/images/site/wallpaper.webp. The rules below pick the width from the
+   viewport and its pixel density, so the 3840px master is never downloaded. */
 .wallpaper-stage {
   --wallpaper-avif: url('/images/site/wallpaper-1080w.avif');
   --wallpaper-webp: url('/images/site/wallpaper-1080w.webp');
   --wallpaper-image: var(--wallpaper-webp);
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: 0 0 auto;
   z-index: 0;
+  height: clamp(260px, 56.25vw, 520px);
   pointer-events: none;
-  /* The sky stays the brightest region; the valley floor settles into shade. */
+  /* The sky stays the brightest region; the valley floor settles into the
+     page. */
   background:
+    linear-gradient(180deg, transparent 40%, var(--deep-forest)),
     var(--wallpaper-veil),
-    var(--wallpaper-image) center / cover no-repeat;
-  transform: translateZ(0);
+    var(--wallpaper-image) center 30% / cover no-repeat;
 }
 
 /* AVIF where the browser can choose a format by type; one file is fetched. */
@@ -362,7 +345,7 @@
 }
 
 /* Phones and small tablets keep the 1080px file whatever their density: a
-   fixed, veiled backdrop behind a narrow page gains nothing from more. */
+   veiled band across a narrow page gains nothing from more. */
 @media (min-width: 901px) {
   .wallpaper-stage {
     --wallpaper-avif: url('/images/site/wallpaper-1440w.avif');
@@ -392,7 +375,8 @@
 }
 
 /* The site footer: one quiet strip under the page. Where to find the author
-   elsewhere, the feed, and the photograph's credit share its glass. */
+   elsewhere, the feed and, on the listing, the photograph's credit share
+   its plate. */
 .site-footer {
   grid-area: credit;
   justify-self: start;
@@ -407,10 +391,8 @@
   margin: var(--s-2) 0 0;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(var(--glass-tint), 0.72);
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet));
+  background: var(--reading-sheet);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet)), var(--sheet-edge);
 }
 
 .site-footer__links {
@@ -505,7 +487,7 @@
   }
 }
 
-/* ── Glass ── */
+/* ── Sheets ── */
 .glass-panel {
   position: relative;
   z-index: 1;
@@ -515,10 +497,8 @@
   padding: var(--sheet-pad);
   border: 0;
   border-radius: var(--radius-sheet);
-  background: rgba(var(--glass-tint), var(--post-card-glass-scrim));
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
-  background-clip: padding-box;
+  background: var(--reading-sheet);
+  box-shadow: var(--sheet-edge);
   color: inherit;
 }
 
@@ -540,22 +520,6 @@
   z-index: 1;
 }
 
-/* Reading surfaces hold more tint so long text keeps its contrast. */
-.content-panel.glass-panel,
-.about-panel.glass-panel,
-.projects-sheet.glass-panel {
-  background: rgba(var(--glass-tint), var(--reading-glass-scrim));
-}
-
-/* An article's sheet is solid: the same shape, edge and ink as the glass,
-   with nothing of the photograph showing through and nothing to blur. The
-   wallpaper stays visible around it. */
-.reading-sheet.glass-panel {
-  background: var(--reading-sheet);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
 /* ── Topbar: the highest surface catches the most light ── */
 .topbar {
   position: fixed;
@@ -574,7 +538,6 @@
 }
 
 .topbar.glass-panel {
-  background: rgba(var(--glass-tint), var(--topbar-glass-scrim));
   box-shadow: var(--topbar-edge);
 }
 
@@ -585,8 +548,7 @@
 }
 
 /* The chrome that floats over the page (the top bar, its compact menu and
-   the reading status) is the hand-written glass above, drawn in the
-   reader's scheme. */
+   the reading status) is the sheet above, drawn in the reader's scheme. */
 .topbar,
 .reading-status {
   color-scheme: var(--scheme);
@@ -607,7 +569,7 @@
   gap: 2px;
 }
 
-/* Above the bar's glass. */
+/* Above the bar's sheet. */
 .topbar-links {
   position: relative;
   z-index: 1;
@@ -718,6 +680,8 @@
 }
 
 .social-card-page > .wallpaper-stage {
+  inset: 0;
+  height: auto;
   background:
     linear-gradient(115deg, rgba(1, 6, 4, 0.02), rgba(2, 10, 7, 0.34) 76%),
     radial-gradient(circle at 18% 12%, rgba(242, 255, 246, 0.12), transparent 22%),
@@ -869,23 +833,28 @@ code {
   font-weight: 500;
 }
 
-/* Home: what the site is, in one line under the top bar (SEO-2). It sits on
-   the photograph, so it carries the footer's plate. */
+/* Home: what the site is, in one line under the top bar (SEO-2). On the
+   listing it sits on the photograph, so it carries the footer's plate. */
 .site-tagline {
   justify-self: start;
   max-width: 100%;
   margin: 0;
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(var(--glass-tint), 0.72);
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet));
+  background: var(--reading-sheet);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet)), var(--sheet-edge);
   color: var(--ink-2);
   font-size: var(--fs-small);
   font-weight: 600;
   line-height: 1.4;
   text-wrap: balance;
+}
+
+/* Where the margin beside the sheet is too narrow to show the photograph,
+   the tagline sits lower on the listing, and the photograph shows between
+   it and the bar. Pages without the band have nothing to show there. */
+.blog-shell:has(> .wallpaper-stage) .site-tagline {
+  margin-top: clamp(0px, 1240px - 100vw, 80px);
 }
 
 /* ── Content column ── */
@@ -907,9 +876,9 @@ code {
 /* ── Controls ──
   The reader's controls are native elements (see src/components/Controls.tsx),
   every one 40px tall, set in the page's light: each idle control holds the
-  same faint pool of light as a card tag, and state adds light. Their glass
-  is set with --control-glass (its idle wash), --control-fill (a filled
-  button) and --control-tint (a tinted label).
+  same faint pool of light as a card tag, and state adds light. Their
+  colours are set with --control-glass (the idle wash), --control-fill (a
+  filled button) and --control-tint (a tinted label).
 */
 .control,
 .category-pill,
@@ -956,8 +925,6 @@ code {
   border-radius: 20px;
   background-color: var(--control-glass);
   box-shadow: var(--control-rim);
-  -webkit-backdrop-filter: var(--control-frost);
-  backdrop-filter: var(--control-frost);
   color: var(--control-foreground, var(--control-ink));
   font: inherit;
   font-size: 14px;
@@ -1012,9 +979,8 @@ code {
   outline-offset: 2px;
 }
 
-/* A rim lit along its top and bottom, and a light frost. */
+/* A rim lit along its top and bottom. */
 :root {
-  --control-frost: blur(3px) brightness(1.1) saturate(1.7);
   --control-rim:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     inset 0 -1px 0 rgba(255, 255, 255, 0.05);
@@ -1028,21 +994,7 @@ code {
   }
 }
 
-/* Asked for less transparency or more contrast, the controls turn solid:
-   their tint over the canvas colour, frosting nothing. */
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root {
-    --control-frost: none;
-  }
-
-  :where(.control, .category-pill):not([data-tint], [data-variant]),
-  .email-field {
-    background-color: Canvas;
-    background-image: linear-gradient(var(--control-glass), var(--control-glass));
-  }
-}
-
-/* Forced colours take the glass away: every control keeps an edge, the
+/* Forced colours take the washes away: every control keeps an edge, the
    pressed filter is drawn in the system's selection colours, and focus is
    the system's highlight. */
 @media (forced-colors: active) {
@@ -1073,8 +1025,6 @@ code {
   .glass-panel,
   .post-card {
     background: Canvas !important;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 
   .post-sheet,
@@ -1115,13 +1065,22 @@ code {
   pointer-events: none;
 }
 
+/* The sheet's edge, drawn over its segments. */
+.post-sheet::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: var(--sheet-edge);
+  pointer-events: none;
+}
+
 /* Segments of the sheet: same material, no edges of their own; a hairline
    between them. */
 .post-sheet > .glass-panel {
   border-radius: 0;
-  background: rgba(var(--glass-tint), var(--post-card-glass-scrim));
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
+  box-shadow: none;
 }
 
 .post-sheet > .glass-panel::before {
@@ -1312,8 +1271,6 @@ code {
   max-width: 100%;
   padding-inline: 12px;
   box-shadow: inset 0 0 0 1px var(--hairline);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   font-family: var(--font-mono);
   font-size: var(--fs-meta);
   font-weight: 600;
@@ -1327,13 +1284,11 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
-/* The current pill is lit: a sprout label (the link's `tint`) on glass that
-   holds the lit wash and catches more light on its rim. */
+/* The current pill is lit: a sprout label (the link's `tint`) on the lit
+   wash, inside a sprout edge. */
 .category-pill--active {
   --control-glass: var(--wash-lit);
   box-shadow: inset 0 0 0 1px var(--pill-active-edge);
-  -webkit-backdrop-filter: var(--control-frost);
-  backdrop-filter: var(--control-frost);
 }
 
 .category-pill--active .category-pill__count {
@@ -1855,8 +1810,6 @@ code {
   border-radius: 20px;
   background-color: var(--control-glass);
   box-shadow: var(--control-rim);
-  -webkit-backdrop-filter: var(--control-frost);
-  backdrop-filter: var(--control-frost);
   color: var(--field-ink);
   cursor: text;
 }
@@ -1951,8 +1904,6 @@ code {
 
 .image-lightbox {
   background: var(--lightbox-scrim);
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
 }
 
 .image-lightbox__figure {
@@ -2024,10 +1975,8 @@ code {
   margin: 0;
   padding: 9px 14px;
   border-radius: 999px;
-  background: rgba(var(--glass-tint), 0.9);
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet));
+  background: var(--reading-sheet);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet)), var(--sheet-edge);
   color: var(--ink-2);
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -2322,7 +2271,7 @@ code {
 }
 
 @media (min-width: 1040px) {
-  /* The credit sits under the text column, clear of the outline's scroll area. */
+  /* The footer sits under the text column, clear of the outline's scroll area. */
   .blog-shell:has(.post-frame--with-wayfinder) .site-footer {
     max-width: calc(100% - var(--rail) - var(--s-4) - 8.5rem);
     margin-left: calc(var(--rail) + var(--s-4));
@@ -3513,8 +3462,8 @@ a.control {
   }
 }
 
-/* Opacity on a wrapper would cut its children off from the photo behind
-   (a backdrop root), so the sheet's segments fade, not the sheet. */
+/* Each sheet lights up as it arrives. On a listing its segments do, so one a
+   pill or a search brings in (a hub's intro, the empty search) lights up too. */
 .post-sheet > *,
 .newsletter-signup--panel,
 .post-frame,
@@ -3531,51 +3480,6 @@ a.control {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.001ms !important;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-reduced-motion: reduce) {
-  .glass-panel,
-  .post-sheet > .glass-panel,
-  .content-panel.glass-panel:not(.reading-sheet),
-  .about-panel.glass-panel,
-  .projects-sheet.glass-panel {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background-color: var(--sheet-solid);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .topbar.glass-panel {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background-color: var(--sheet-solid);
-  }
-
-  /* The compact menu (the selector outweighs its own rule below). */
-  .topbar.glass-panel > .topbar-menu {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background-color: var(--sheet-solid);
-  }
-
-  .image-lightbox,
-  .reading-status,
-  .site-footer,
-  .site-tagline {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .image-lightbox {
-    background: var(--lightbox-scrim-solid);
-  }
-
-  .site-footer,
-  .site-tagline,
-  .reading-status {
-    background: var(--chrome-solid);
   }
 }
 
@@ -3687,8 +3591,8 @@ a.control {
     outline-offset: 3px;
   }
 
-  /* The menu is a raised sheet: denser tint, brighter edge, no shadow.
-     The panel holds the glass; the list inside it scrolls. */
+  /* The menu is a raised sheet: a brighter edge, no shadow. The panel holds
+     the sheet; the list inside it scrolls. */
   .topbar > .topbar-menu {
     position: absolute;
     top: calc(100% + 8px);
@@ -3699,9 +3603,7 @@ a.control {
     margin: 0;
     padding: 0;
     border-radius: 20px;
-    background: rgba(var(--glass-tint), var(--menu-glass-scrim));
-    -webkit-backdrop-filter: var(--glass-filter);
-    backdrop-filter: var(--glass-filter);
+    background: var(--reading-sheet);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, var(--catch-raised)),
       inset 0 0 0 1px var(--hairline);
@@ -3711,8 +3613,8 @@ a.control {
     display: none;
   }
 
-  /* Over a bright sheet, light frost alone does not separate the menu from
-     the page under it: a 1px edge does. */
+  /* Over a bright sheet, the menu's own colour does not separate it from the
+     page under it: a 1px edge does. */
   @media (prefers-color-scheme: light) {
     .topbar > .topbar-menu::after {
       content: '';
@@ -3793,8 +3695,8 @@ a.control {
     font-size: 0.8rem;
   }
 
-  /* The footer stacks: the links, then the credit under a hairline. It takes
-     the column's full width. */
+  /* The footer stacks: the links, then the listing's credit under a
+     hairline, across the column's full width. */
   .site-footer {
     max-width: 100%;
     border-radius: 22px;

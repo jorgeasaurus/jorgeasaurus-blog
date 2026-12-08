@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { decodePng, maxChannelDelta, measureBrightestGlass } from './contrast.mjs'
+import { decodePng, maxChannelDelta, measureBrightestGlass, measureText } from './contrast.mjs'
 
 const minimumContrast = 4.5
 
@@ -298,7 +298,7 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
   await expect(compactMenu).toHaveAttribute('aria-expanded', 'false')
 })
 
-test('small glass text clears WCAG AA on the brightest backdrop', async ({ page }) => {
+test('small text on a sheet, and the tagline on the photograph, clear WCAG AA', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(async () => {
     const image = getComputedStyle(document.querySelector('.wallpaper-stage')!).backgroundImage
@@ -330,14 +330,14 @@ test('small glass text clears WCAG AA on the brightest backdrop', async ({ page 
     .join('; ')
   test.info().annotations.push({
     type: 'contrast',
-    description: `scrims card ${reading.scrims.card} hero ${reading.scrims.hero} nav ${reading.scrims.nav}; bright window ${reading.bright.x},${reading.bright.y} L=${reading.bright.luminance.toFixed(3)}; ${described}`,
+    description: `bright window ${reading.bright.x},${reading.bright.y} L=${reading.bright.luminance.toFixed(3)}; ${described}`,
   })
   console.log(test.info().annotations.at(-1)?.description)
-  expect(reading.scrims.card).toBeLessThanOrEqual(0.85)
-  expect(reading.scrims.card).toBeGreaterThan(0)
-  expect(reading.scrims.hero).toBeLessThanOrEqual(0.85)
   for (const sample of reading.card) expect(sample.ratio).toBeGreaterThanOrEqual(minimumContrast)
   for (const sample of reading.hero) expect(sample.ratio).toBeGreaterThanOrEqual(minimumContrast)
+  // The tagline sits on the photograph itself, on its plate.
+  const tagline = await measureText(page, '.site-tagline')
+  expect(tagline.ratio, `the tagline on rgb(${tagline.background.join(',')})`).toBeGreaterThanOrEqual(minimumContrast)
 })
 
 test('sticky nav hides card text scrolling underneath', async ({ page }) => {

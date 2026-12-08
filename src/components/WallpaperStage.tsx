@@ -1,4 +1,4 @@
-/** The Colchuck Lake photograph every surface sits on. */
+/** The Colchuck Lake photograph: the listing's band, and the social card's backdrop. */
 export default function WallpaperStage() {
   return <div className="wallpaper-stage" aria-hidden="true" />
 }
