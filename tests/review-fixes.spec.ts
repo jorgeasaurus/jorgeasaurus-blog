@@ -36,7 +36,7 @@ function pillLink(page: Page, name: RegExp) {
 }
 
 test('the pills open the sheet and a pressed pill stays where it was', async ({ page }) => {
-  for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
+  for (const [width, height] of [[1440, 900], [1024, 800], [390, 844], [320, 740]] as const) {
     await page.setViewportSize({ width, height })
     await page.goto('/')
     await settle(page)

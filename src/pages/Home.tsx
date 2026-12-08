@@ -41,8 +41,11 @@ export default function Home() {
   below the pills and never moves them. A hub names its topic under them.
   A search narrows the listing as it is typed; when it finds nothing, the
   sheet says so and offers the way back. The photograph shows across the top
-  of the listing, the home page and every hub alike, with the site's name and
-  what it is set on it.
+  of the listing, the home page and every hub alike. On the home page the
+  site's name is set on it as the page's heading, with the tagline under it.
+  On a hub the topic's own heading leads, so the hero is the tagline alone.
+  The name's line stays, unpainted and hidden from assistive technology, so
+  the tagline and the pills sit where they do on the home page.
 */
 function Listing({ topic }: { topic?: Topic }) {
   const listed = topic?.posts ?? allPosts
@@ -50,9 +53,6 @@ function Listing({ topic }: { topic?: Topic }) {
   const shown = searchPosts(listed, search.query)
   const [lead, ...rest] = shown
   const term = search.query.trim()
-  // The same hero on the home page and every hub, so a pill never moves; on
-  // a hub the topic's own name under the pills is the page's heading.
-  const Name = topic ? 'p' : 'h1'
 
   usePageMetadata(topic ? 'topic' : 'home', { topic })
 
@@ -67,7 +67,9 @@ function Listing({ topic }: { topic?: Topic }) {
     <PageShell band>
       <section className="content-area">
         <div className="listing-hero">
-          <Name className="listing-hero__name">{siteName}</Name>
+          {topic
+            ? <p className="listing-hero__name" aria-hidden="true">{siteName}</p>
+            : <h1 className="listing-hero__name">{siteName}</h1>}
           <p className="site-tagline">{siteTagline}</p>
         </div>
         {!topic && <h2 className="visually-hidden">Posts</h2>}

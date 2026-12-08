@@ -349,7 +349,7 @@ function paintedNames(page: Page) {
 
 /*
   On the home page the hero carries the name, so the top bar does not paint
-  its wordmark: the mark stays, and so does the link home with the name as
+  its wordmark. The mark stays, and so does the link home, with the name as
   its accessible name. Focused from the keyboard, the link shows the name.
 */
 test('on the home page the name is painted once, in the hero, and the bar keeps its named link home', async ({ page }) => {
@@ -366,6 +366,50 @@ test('on the home page the name is painted once, in the hero, and the bar keeps 
     await page.keyboard.press('Tab')
     await expect(home).toBeFocused()
     expect(await paintedNames(page), `focused at ${width}`).toEqual(['header', 'main'])
+  }
+})
+
+/*
+  On a hub the topic's own h1 leads. The hero is the tagline alone, on the
+  line it holds on the home page. The name's line stays, empty, so the
+  tagline and the pills under it do not move when a pill is pressed. The
+  name is in the bar.
+*/
+test('a hub\'s hero is the tagline alone, on its home-page line, and the topic\'s heading leads', async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [1024, 800], [390, 844], [320, 740]] as const) {
+    await page.setViewportSize({ width, height })
+    await arrive(page, '/')
+    const tagline = () => page.locator('main .site-tagline').evaluate((element) => element.getBoundingClientRect().toJSON())
+    const home = await tagline()
+    expect(await paintedNames(page), `home at ${width}`).toEqual(['main'])
+
+    await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
+    await expect(page).toHaveURL(/\/topics\/intune$/)
+    await expect(page.locator('.topic-intro')).toBeVisible()
+    expect(await paintedNames(page), `hub at ${width}`).toEqual(['header'])
+    await expect(page.getByRole('main').getByText(siteName, { exact: true })).toBeHidden()
+    const hub = await tagline()
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      expect(Math.abs(hub[key] - home[key]), `tagline ${key} at ${width}: ${home[key]} -> ${hub[key]}`).toBeLessThanOrEqual(1)
+    }
+
+    // The page's one h1 is the topic's: its first heading, and nothing in
+    // the page's main is set larger.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Intune')
+    const read = await page.evaluate(() => {
+      const size = (element: Element) => Number.parseFloat(getComputedStyle(element).fontSize)
+      const painted = [...document.querySelectorAll('main *')]
+        .filter((element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()))
+        .filter((element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+      return {
+        first: document.querySelector('main :is(h1, h2, h3, h4)')!.tagName,
+        heading: size(document.querySelector('main h1')!),
+        largest: Math.max(...painted.map(size)),
+      }
+    })
+    expect(read.first, `at ${width}`).toBe('H1')
+    expect(read.largest, `at ${width}`).toBe(read.heading)
   }
 })
 
@@ -401,9 +445,9 @@ test('the top bar holds still between the home page, a hub and a post', async ({
 
 /*
   The hero's type against the worst pixel of the photograph and its mist
-  under it, read once the photograph has drawn: the name is large text (3:1),
-  the tagline is not (4.5:1). With more contrast asked for, the mist is
-  denser.
+  under it, read once the photograph has drawn. The name, painted on the
+  home page alone, is large text (3:1). The tagline is not (4.5:1). With
+  more contrast asked for, the mist is denser.
 */
 const heroWidths = [320, 390, 768, 1024, 1440, 1920]
 for (const scheme of ['dark', 'light'] as const) {
@@ -417,7 +461,9 @@ for (const scheme of ['dark', 'light'] as const) {
         await page.emulateMedia({ colorScheme: scheme, contrast })
         for (const path of banded) {
           await arrive(page, path)
-          for (const [label, selector, floor] of [['name', 'main .listing-hero__name', 3], ['tagline', 'main .listing-hero .site-tagline', 4.5]] as const) {
+          const type = [['tagline', 'main .listing-hero .site-tagline', 4.5]] as [string, string, number][]
+          if (path === '/') type.unshift(['name', 'main h1.listing-hero__name', 3])
+          for (const [label, selector, floor] of type) {
             const reading = await measureText(page, selector)
             readings.push(`${path} ${width} ${label} ${reading.ratio.toFixed(2)}`)
             expect(reading.ratio, `${label} on ${path} at ${width} on rgb(${reading.background.join(',')})`).toBeGreaterThanOrEqual(floor)

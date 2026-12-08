@@ -901,8 +901,10 @@ code {
   text-wrap: balance;
 }
 
-/* The listing's opening, on the home page and every hub alike: the site's
-   name in display type and the tagline under it, set on the photograph. */
+/* The listing's opening, set on the photograph. On the home page it is the
+   site's name in display type with the tagline under it. On a hub the
+   name's line is kept but not painted, so the topic's heading leads and the
+   tagline and the pills stay where they are on the home page. */
 .listing-hero {
   justify-self: start;
   display: grid;
@@ -922,6 +924,10 @@ code {
   font-weight: 700;
   line-height: 0.92;
   letter-spacing: -0.05em;
+}
+
+.listing-hero__name[aria-hidden='true'] {
+  visibility: hidden;
 }
 
 .listing-hero .site-tagline {
