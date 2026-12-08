@@ -4,7 +4,8 @@
 
   Every surface is derived from it.
   - Material: one solid sheet, a step off the page tone. Nothing is
-    translucent and nothing is blurred, so text never sits on the photograph.
+    translucent and nothing is blurred, so reading text never sits on the
+    photograph; only the listing's name and tagline do, over a mist.
     Surfaces differ in how much light they catch; in the dark scheme a soft
     shade under each sheet also lifts it off the page.
   - Specular edge: raised surfaces catch light on their top edge only, and
@@ -354,14 +355,31 @@
   position: absolute;
   inset: 0 0 auto;
   z-index: 0;
-  height: clamp(260px, 56.25vw, 520px);
+  height: clamp(360px, 56.25vw, 520px);
   pointer-events: none;
+  /* Behind the listing's name and tagline, the page's tone lies over the
+     photograph as a mist: even across the type, which ends near the middle
+     of a wide page, then thinning out so the peaks keep their light. On a
+     narrower page the type spans most of the band, and so does the mist. */
+  --hero-mist: color-mix(in srgb, var(--deep-forest) 50%, transparent);
+  --hero-mist-hold: 100%;
+  --hero-mist-end: 100%;
   /* The sky stays the brightest region; the valley floor settles into the
      page. */
   background:
     linear-gradient(180deg, transparent 40%, var(--deep-forest)),
+    linear-gradient(90deg, var(--hero-mist) var(--hero-mist-hold), transparent var(--hero-mist-end)),
     var(--wallpaper-veil),
     var(--wallpaper-image) center 30% / cover no-repeat;
+}
+
+/* In em, so the width scales with the reader's font size setting as the
+   type does. At twice the default size the mist spans the band up to 2000px. */
+@media (min-width: 62.5em) {
+  .wallpaper-stage {
+    --hero-mist-hold: 56%;
+    --hero-mist-end: 90%;
+  }
 }
 
 /* AVIF where the browser can choose a format by type; one file is fetched. */
@@ -635,6 +653,14 @@
   white-space: nowrap;
 }
 
+/* On the home page the hero sets the name, so the bar does not paint it a
+   second time. The word keeps its place, so nothing in the bar moves from
+   page to page, and the link keeps it as its name. Focused from the
+   keyboard, the link shows it. */
+.blog-shell:has(.listing-hero h1) .brand-link:not(:focus-visible) .brand-name {
+  opacity: 0;
+}
+
 .nav-link {
   appearance: none;
   display: inline-flex;
@@ -856,8 +882,9 @@ code {
   font-weight: 500;
 }
 
-/* Home: what the site is, in one line under the top bar (SEO-2). On the
-   listing it sits on the photograph, so it carries the footer's plate. */
+/* What the site is, in one line under the top bar (SEO-2). Where there is
+   no photograph (/topics) it carries the footer's plate; on the listing it
+   is the hero's second line. */
 .site-tagline {
   justify-self: start;
   max-width: 100%;
@@ -873,11 +900,44 @@ code {
   text-wrap: balance;
 }
 
-/* Where the margin beside the sheet is too narrow to show the photograph,
-   the tagline sits lower on the listing, and the photograph shows between
-   it and the bar. Pages without the band have nothing to show there. */
-.blog-shell:has(> .wallpaper-stage) .site-tagline {
-  margin-top: clamp(0px, 1240px - 100vw, 80px);
+/* The listing's opening, set on the photograph. On the home page it is the
+   site's name in display type with the tagline under it. On a hub the
+   name's line is kept but not painted, so the topic's heading leads and the
+   tagline and the pills stay where they are on the home page. */
+.listing-hero {
+  justify-self: start;
+  display: grid;
+  justify-items: start;
+  gap: var(--s-4);
+  max-width: 100%;
+  margin: clamp(40px, 5vw, 56px) 0 clamp(12px, 2vw, 24px);
+}
+
+/* The name is one word and cannot break. The 16vw cap keeps a larger root
+   font from setting it wider than the column, and binds only then. */
+.listing-hero__name {
+  max-width: 100%;
+  margin: 0;
+  color: var(--ink-strong);
+  font-size: min(clamp(2.75rem, 1.25rem + 9vw, 5.5rem), 16vw);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+}
+
+.listing-hero__name[aria-hidden='true'] {
+  visibility: hidden;
+}
+
+.listing-hero .site-tagline {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-1);
+  font-size: var(--fs-2);
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 /* ── Content column ── */
@@ -3575,6 +3635,15 @@ a.control {
   .site-tagline,
   .related-notes a {
     border: 1px solid var(--contrast-edge);
+  }
+
+  /* On the photograph, a denser mist instead of an edge. */
+  .listing-hero .site-tagline {
+    border: 0;
+  }
+
+  .wallpaper-stage {
+    --hero-mist: color-mix(in srgb, var(--deep-forest) 72%, transparent);
   }
 
   .category-pill,

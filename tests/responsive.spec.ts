@@ -24,8 +24,9 @@ for (const width of [320, 390]) {
       await page.addInitScript(() => localStorage.setItem('newsletter-popup-subscribed', 'true'))
     })
 
+    // Read where the bar paints it: on the home page the hero carries the name.
     test('the wordmark fits in the navigation', async ({ page }) => {
-      await page.goto('/')
+      await page.goto('/powershell-try-catch-misses-errors')
       await loadFonts(page)
       const name = page.locator('.brand-name')
       await expect(name).toHaveText('Jorgeasaurus')
