@@ -20,14 +20,14 @@ export const descriptionLimit = 160
 // scripts/generate-og-cards.mjs: the site's card, for every page but a post,
 // and one per post that has no `socialImage` of its own.
 export const siteCardImage = {
-  src: '/images/social-card.jpg',
+  src: '/images/social-card.png',
   width: 1200,
   height: 630,
-  type: 'image/jpeg',
+  type: 'image/png',
 }
 
 export function postCardImage(slug) {
-  return { ...siteCardImage, src: `/images/og/${slug}.jpg` }
+  return { ...siteCardImage, src: `/images/og/${slug}.png` }
 }
 
 const pages = {

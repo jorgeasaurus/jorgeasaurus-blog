@@ -29,8 +29,6 @@
      and a soft shade under it lifts it off the page. */
   --sheet-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
   --sheet-lift: 0 1px 2px rgba(0, 0, 0, 0.6), 0 24px 48px -20px rgba(0, 0, 0, 0.9);
-  /* Retained for the social card, which keeps its published look. */
-  --main-hero-glass-filter: blur(22px) saturate(1.12) brightness(0.84);
   /* The bar floats over sheets of its own colour: an edge and a soft shadow
      keep it a separate plate. */
   --topbar-edge: 0 0 0 1px rgba(225, 255, 235, 0.16), 0 10px 28px rgba(0, 0, 0, 0.4);
@@ -606,143 +604,34 @@
   outline-offset: 3px;
 }
 
-/* ── Social preview card (published image; unchanged) ── */
-/* The social card's photograph. It comes in five widths, each as AVIF and
-   as WebP, written by scripts/optimize-images.mjs from
-   public/images/site/wallpaper.webp. The rules below pick the width from the
-   viewport and its pixel density, so the 3840px master is never downloaded. */
-.wallpaper-stage {
-  --wallpaper-avif: url('/images/site/wallpaper-1080w.avif');
-  --wallpaper-webp: url('/images/site/wallpaper-1080w.webp');
-  --wallpaper-image: var(--wallpaper-webp);
-}
-
-/* AVIF where the browser can choose a format by type; one file is fetched. */
-@supports (background-image: image-set(url('wallpaper.avif') type('image/avif'))) {
-  .wallpaper-stage {
-    --wallpaper-image: image-set(var(--wallpaper-avif) type('image/avif'), var(--wallpaper-webp) type('image/webp'));
-  }
-}
-
-/* Phones and small tablets keep the 1080px file whatever their density. */
-@media (min-width: 901px) {
-  .wallpaper-stage {
-    --wallpaper-avif: url('/images/site/wallpaper-1440w.avif');
-    --wallpaper-webp: url('/images/site/wallpaper-1440w.webp');
-  }
-}
-
-@media (min-width: 1441px), (min-width: 901px) and (min-resolution: 1.5dppx) {
-  .wallpaper-stage {
-    --wallpaper-avif: url('/images/site/wallpaper-1920w.avif');
-    --wallpaper-webp: url('/images/site/wallpaper-1920w.webp');
-  }
-}
-
-@media (min-width: 1921px), (min-width: 1101px) and (min-resolution: 1.5dppx) {
-  .wallpaper-stage {
-    --wallpaper-avif: url('/images/site/wallpaper-2560w.avif');
-    --wallpaper-webp: url('/images/site/wallpaper-2560w.webp');
-  }
-}
-
-@media (min-width: 2561px), (min-width: 1921px) and (min-resolution: 1.5dppx) {
-  .wallpaper-stage {
-    --wallpaper-avif: url('/images/site/wallpaper-3840w.avif');
-    --wallpaper-webp: url('/images/site/wallpaper-3840w.webp');
-  }
-}
-
+/* ── Social preview card ── */
+/* The link-preview card as a page (pages/SocialCard.tsx): the listing's
+   field, held still, quieted round the name and tagline, which sit on the
+   page's tone. At 1200x630 it matches the card scripts/generate-og-cards.mjs
+   draws; below that the type scales with the viewport. */
 .social-card-page {
   position: relative;
-  width: 100vw;
   min-height: 100vh;
   display: grid;
-  place-items: center;
-  padding: 42px;
+  align-items: center;
+  padding: 42px clamp(24px, 9.34vw, 112px);
   overflow: hidden;
   background: var(--deep-forest);
 }
 
-.social-card-page > .wallpaper-stage {
+.social-card-field {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    linear-gradient(115deg, rgba(1, 6, 4, 0.02), rgba(2, 10, 7, 0.34) 76%),
-    radial-gradient(circle at 18% 12%, rgba(242, 255, 246, 0.12), transparent 22%),
-    radial-gradient(circle at 86% 4%, rgba(157, 240, 182, 0.12), transparent 26%),
-    var(--wallpaper-image) center / cover no-repeat;
-}
-
-.social-card-page > .wallpaper-stage::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.014) 1px, transparent 1px);
-  background-size: 42px 42px;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.75), transparent 78%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.75), transparent 78%);
 }
 
 .social-card-panel {
   position: relative;
   z-index: 1;
-  width: min(1120px, calc(100vw - 84px));
-  min-height: min(546px, calc(100vh - 84px));
+  width: fit-content;
   display: grid;
-  align-content: center;
   gap: 28px;
-  padding: 72px;
-  border: 0;
-  border-radius: 56px;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.045), rgba(4, 18, 12, 0.2) 46%, rgba(0, 0, 0, 0.14)),
-    rgba(255, 255, 255, 0.012);
-  background-blend-mode: luminosity;
-  -webkit-backdrop-filter: var(--main-hero-glass-filter);
-  backdrop-filter: var(--main-hero-glass-filter);
-  box-shadow:
-    0 30px 90px rgba(0, 0, 0, 0.34),
-    4px 4px 4px rgba(0, 0, 0, 0.05),
-    inset 0 1px 1px rgba(255, 255, 255, 0.15);
-  overflow: hidden;
-}
-
-.social-card-panel::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  padding: 1.4px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.5) 0%,
-    rgba(255, 255, 255, 0.2) 20%,
-    rgba(255, 255, 255, 0) 40%,
-    rgba(255, 255, 255, 0) 60%,
-    rgba(255, 255, 255, 0.2) 80%,
-    rgba(255, 255, 255, 0.5) 100%
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-}
-
-.social-card-brand,
-.social-card-panel p {
-  position: relative;
-  z-index: 1;
 }
 
 .social-card-brand {
@@ -754,34 +643,27 @@
 .social-card-brand span {
   color: var(--sprout-bright);
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 7rem;
+  font-size: min(7rem, 9.4vw);
   font-weight: 700;
   line-height: 0.82;
-  text-shadow: 0 0 30px rgba(157, 240, 182, 0.28);
 }
 
 .social-card-brand h1 {
   max-width: none;
-  font-size: 7.6rem;
+  font-size: min(7.6rem, 10.2vw);
   line-height: 0.84;
   letter-spacing: -0.07em;
-  text-shadow:
-    0 2px 10px rgba(0, 0, 0, 0.5),
-    0 1px 1px rgba(0, 0, 0, 0.5);
 }
 
 .social-card-panel p {
   margin: 0 0 0 6px;
   color: var(--sprout-bright);
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 2rem;
+  font-size: min(2rem, 4.2vw);
   font-weight: 700;
   letter-spacing: 0.18em;
   line-height: 1.2;
   text-transform: uppercase;
-  text-shadow:
-    0 2px 10px rgba(0, 0, 0, 0.42),
-    0 0 22px rgba(157, 240, 182, 0.2);
 }
 
 /* ── Typography ── */

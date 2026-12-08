@@ -5,9 +5,6 @@
 //                 PNG stays lossless (UI screenshots) when that fits the budget
 //                 and is no bigger than the PNG; everything else is lossy,
 //                 stepping quality down until it fits.
-//   Backdrop      public/images/site/wallpaper.webp
-//                 -> wallpaper-<width>w.avif and .webp for each width in
-//                 BACKDROP_WIDTHS (chosen in src/styles/App.css).
 //
 // Runs at the start of `npm run build`. It is idempotent: scripts/image-manifest.json
 // records the hash of each source and the settings it was encoded with, and a
@@ -34,15 +31,6 @@ const MAX_WIDTH = 1600
 // The audit's ceiling for a post image is 300 KB; leave some room under it.
 const MAX_BYTES = 280_000
 const LOSSY_QUALITIES = [86, 80, 74, 68, 60, 50]
-
-const BACKDROP_SOURCE = 'images/site/wallpaper.webp'
-const BACKDROP_WIDTHS = [1080, 1440, 1920, 2560, 3840]
-// The two largest are only used on dense or very wide screens, where a lower
-// AVIF quality is not visible; it keeps them near a quarter and a half megabyte.
-const BACKDROP_FORMATS = {
-  avif: (width) => ({ quality: width > 1920 ? 50 : 60, effort: 6 }),
-  webp: () => ({ quality: 60, effort: 6 }),
-}
 
 const posix = (path) => path.split(sep).join('/')
 const hashOf = (buffer) => createHash('sha256').update(buffer).digest('hex').slice(0, 16)
@@ -129,41 +117,17 @@ for (const file of sources) {
   console.log(`${file}: ${input.length} -> ${data.length} bytes (${mode}, ${width}x${height})`)
 }
 
-// Backdrop
-{
-  const input = readFileSync(join(publicDir, BACKDROP_SOURCE))
-  const sourceHash = hashOf(input)
-  const variants = BACKDROP_WIDTHS.flatMap((width) =>
-    Object.keys(BACKDROP_FORMATS).map((format) => ({ width, format, output: `images/site/wallpaper-${width}w.${format}` })),
-  )
-  if (current(BACKDROP_SOURCE, sourceHash, variants.map(({ output }) => output))) {
-    manifest[BACKDROP_SOURCE] = previous[BACKDROP_SOURCE]
-  } else if (checkOnly) {
-    stale.push(BACKDROP_SOURCE)
-  } else {
-    const record = { settings: SETTINGS, sourceHash, sourceBytes: input.length, outputs: {} }
-    for (const { width, format, output } of variants) {
-      const data = await (await sharp(input)).resize({ width, withoutEnlargement: true })[format](BACKDROP_FORMATS[format](width)).toBuffer()
-      writeFileSync(join(publicDir, output), data)
-      record.outputs[output] = data.length
-      written += 1
-      console.log(`${output}: ${data.length} bytes`)
-    }
-    manifest[BACKDROP_SOURCE] = record
-  }
-}
-
 if (checkOnly) {
   if (stale.length > 0) {
     console.error(`Images without a current optimized copy (run \`npm run optimize:images\`):\n  ${stale.join('\n  ')}`)
     process.exit(1)
   }
-  console.log(`optimize-images: ${sources.length + 1} sources are current`)
+  console.log(`optimize-images: ${sources.length} sources are current`)
 } else {
   const serialized = `${JSON.stringify(manifest, null, 2)}\n`
   if (!existsSync(manifestPath) || readFileSync(manifestPath, 'utf8') !== serialized) writeFileSync(manifestPath, serialized)
   const over = Object.entries(manifest).filter(([, record]) => record.bytes > MAX_BYTES)
   if (over.length > 0) throw new Error(`Over budget: ${over.map(([file]) => file).join(', ')}`)
-  const total = Object.values(manifest).reduce((sum, record) => sum + (record.bytes ?? 0), 0)
-  console.log(`optimize-images: ${written} written, ${sources.length + 1} sources tracked, post images total ${total} bytes (${statSync(manifestPath).size} byte manifest)`)
+  const total = Object.values(manifest).reduce((sum, record) => sum + record.bytes, 0)
+  console.log(`optimize-images: ${written} written, ${sources.length} sources tracked, post images total ${total} bytes (${statSync(manifestPath).size} byte manifest)`)
 }

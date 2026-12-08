@@ -768,22 +768,5 @@
     "width": 1200,
     "height": 800,
     "mode": "q86"
-  },
-  "images/site/wallpaper.webp": {
-    "settings": 1,
-    "sourceHash": "a05e56c7844e5192",
-    "sourceBytes": 1081130,
-    "outputs": {
-      "images/site/wallpaper-1080w.avif": 85536,
-      "images/site/wallpaper-1080w.webp": 74064,
-      "images/site/wallpaper-1440w.avif": 142843,
-      "images/site/wallpaper-1440w.webp": 123854,
-      "images/site/wallpaper-1920w.avif": 237523,
-      "images/site/wallpaper-1920w.webp": 208098,
-      "images/site/wallpaper-2560w.avif": 236820,
-      "images/site/wallpaper-2560w.webp": 294184,
-      "images/site/wallpaper-3840w.avif": 445132,
-      "images/site/wallpaper-3840w.webp": 521918
-    }
   }
 }

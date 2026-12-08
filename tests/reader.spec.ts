@@ -387,7 +387,7 @@ test('the footer follows navigation and page content in tab order', async ({ pag
 
     await page.goto('/social-card')
     await expect(page.locator('.backdrop-credit')).toHaveCount(0)
-    await expect(page.locator('.wallpaper-stage')).toHaveCount(1)
+    await expect(page.locator('.social-card-field')).toHaveCount(1)
   } finally {
     releaseChunk()
   }
@@ -520,7 +520,7 @@ test('the footer sits clear of the reading status and the post\'s controls, and 
 
   await page.goto('/social-card')
   await expect(page.locator('.backdrop-credit')).toHaveCount(0)
-  await expect(page.locator('.wallpaper-stage')).toHaveCount(1)
+  await expect(page.locator('.social-card-field')).toHaveCount(1)
 })
 
 for (const width of [375, 768, 1024, 1440]) {

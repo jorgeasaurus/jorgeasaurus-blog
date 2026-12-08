@@ -35,7 +35,7 @@ function builtFiles(dir = distDir) {
 
 test('CON-2: /hello-world is deleted: no entry, no source, no page or card built for it', () => {
   assert.equal(posts.some((post) => post.slug === 'hello-world'), false)
-  for (const path of ['../src/content/hello-world.mdx', '../public/images/og/hello-world.jpg', '../dist/hello-world/index.html']) {
+  for (const path of ['../src/content/hello-world.mdx', `../public${postCardImage('hello-world').src}`, '../dist/hello-world/index.html']) {
     assert.equal(existsSync(new URL(path, import.meta.url)), false, path)
   }
   assert.equal(read('../public/sitemap.xml').includes('/hello-world'), false)
@@ -182,6 +182,28 @@ test('SEO-5: every other page points at the compressed site card', async () => {
     assert.ok(card.size < 100_000, `${file}: ${card.size} bytes`)
   }
   assert.match(read('../index.html'), new RegExp(`<meta property="og:image" content="${siteUrl}${siteCardImage.src}" />`, 'u'))
+})
+
+// The cards are the listing's field round the text, which sits on the page's
+// tone: most of a card is that tone (--deep-forest), and the field shows in
+// its full green (--sprout). A photograph has neither.
+test('SEO-5: every generated card is the field on the page\'s tone, not a photograph', async () => {
+  const near = (pixel, [red, green, blue], tolerance) =>
+    Math.abs(pixel[0] - red) <= tolerance && Math.abs(pixel[1] - green) <= tolerance && Math.abs(pixel[2] - blue) <= tolerance
+  const files = [siteCardImage.src, ...posts.filter((post) => !post.socialImage).map((post) => postCardImage(post.slug).src)]
+  for (const file of files) {
+    const { data, info } = await sharp(fileURLToPath(new URL(`../public${file}`, import.meta.url))).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+    let tone = 0
+    let ink = 0
+    for (let index = 0; index < data.length; index += 3) {
+      const pixel = data.subarray(index, index + 3)
+      if (near(pixel, [4, 8, 6], 6)) tone += 1
+      if (near(pixel, [157, 240, 182], 16)) ink += 1
+    }
+    const pixels = info.width * info.height
+    assert.ok(tone / pixels > 0.5, `${file}: ${(100 * tone / pixels).toFixed(1)}% on the page's tone`)
+    assert.ok(ink / pixels > 0.002, `${file}: ${(100 * ink / pixels).toFixed(2)}% in the field's green`)
+  }
 })
 
 test('SEO-5: the cards are served with the image cache rule and allowed by the CSP', () => {

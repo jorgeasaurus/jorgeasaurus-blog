@@ -1,4 +1,5 @@
 import { background, drift, type BackgroundHandle } from 'asciify-engine/kit'
+import { fieldLook } from './fieldLook.mjs'
 
 /*
   The listing's band: a field of small square cells drifting in slow, broad
@@ -21,11 +22,9 @@ export type Motion = 'playing' | 'paused' | undefined
 export function mountListingField(band: HTMLElement, hero: HTMLElement, motion: Motion) {
   const field = background(band, {
     preset: drift,
-    palette: '--sprout',
-    cellSize: 5,
+    ...fieldLook,
     cursor: 'lantern',
     clear: hero,
-    look: { mark: 'bayer', scale: 2, cellAspect: 1 },
     reducedMotion: override(motion),
   })
   follow(field, motion)

@@ -8,9 +8,8 @@ import { decodePng } from './contrast.mjs'
   excerpt line on wide screens; the pressed pill has a 3:1 edge; no post
   scrolls a phone sideways; prose is 18px in one measure of about 66
   characters on desktop, with code, tables and images wider; tags
-  are quiet links again; the chrome keeps a plate in forced colours; phones
-  get the social card's smaller photograph; scrollable code takes keyboard
-  focus.
+  are quiet links again; the chrome keeps a plate in forced colours; the social
+  card loads no photograph; scrollable code takes keyboard focus.
 */
 
 const slugs = [...readFileSync(new URL('../src/content/posts.ts', import.meta.url), 'utf8').matchAll(/slug: '([^']+)'/g)].map((match) => match[1])
@@ -488,35 +487,19 @@ test('in forced colours the top bar keeps a Canvas plate and a CanvasText edge',
   }
 })
 
-// SPD-2: the social card's photograph is chosen by viewport width and pixel
-// density, as AVIF where the browser takes it, and the 3840px master is
-// never downloaded. No other page fetches it.
-for (const [width, height, scale, expected] of [
-  [390, 844, 3, '/images/site/wallpaper-1080w.avif'],
-  [900, 1200, 2, '/images/site/wallpaper-1080w.avif'],
-  [1280, 800, 1, '/images/site/wallpaper-1440w.avif'],
-  [1440, 900, 1, '/images/site/wallpaper-1440w.avif'],
-  [1024, 768, 2, '/images/site/wallpaper-1920w.avif'],
-  [1920, 1080, 1, '/images/site/wallpaper-1920w.avif'],
-  [1280, 800, 2, '/images/site/wallpaper-2560w.avif'],
-  [1440, 900, 2, '/images/site/wallpaper-2560w.avif'],
-  [2560, 1440, 1, '/images/site/wallpaper-2560w.avif'],
-  [2560, 1440, 2, '/images/site/wallpaper-3840w.avif'],
-] as const) {
-  test(`a ${width}px viewport at ${scale}x loads ${expected} and no other backdrop`, async ({ browser, baseURL }) => {
-    const context = await browser.newContext({ baseURL, viewport: { width, height }, deviceScaleFactor: scale, colorScheme: 'dark' })
-    await context.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
-    const page = await context.newPage()
-    const requested: string[] = []
-    page.on('request', (request) => requested.push(new URL(request.url()).pathname))
-    await page.goto('/social-card')
-    await expect(page.locator('.social-card-panel')).toBeVisible()
-    await expect.poll(() => requested.includes(expected)).toBe(true)
-    await page.waitForTimeout(300)
-    expect(requested.filter((path) => path.startsWith('/images/site/'))).toEqual([expected])
-    await context.close()
+// /social-card draws the listing's field where it once loaded a photograph:
+// it loads no image at all.
+test('/social-card loads no image', async ({ page }) => {
+  const images: string[] = []
+  page.on('request', (request) => {
+    if (request.resourceType() === 'image') images.push(new URL(request.url()).pathname)
   })
-}
+  await page.goto('/social-card')
+  await expect(page.locator('.social-card-panel')).toBeVisible()
+  await page.waitForLoadState('load')
+  await page.waitForTimeout(500)
+  expect(images).toEqual([])
+})
 
 test('scrollable code takes keyboard focus with a name; the active top-bar link is the current page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
