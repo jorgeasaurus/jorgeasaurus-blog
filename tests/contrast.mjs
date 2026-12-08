@@ -310,8 +310,9 @@ export async function measureBrightestGlass(page, pick = brightestWindow) {
    read from the screen with the text and its underline taken away, inside the
    boxes of the text itself, one per line (not the element's, whose rounded
    corners show what is behind it, nor one box around a wrapped link, which
-   takes in the text beside it). */
-export async function measureText(page, selector) {
+   takes in the text beside it). Over a moving backdrop, `frames` screens are
+   read `interval` ms apart and the worst of them is kept. */
+export async function measureText(page, selector, { frames = 1, interval = 0 } = {}) {
   const element = page.locator(selector).first()
   const sample = await element.evaluate((node) => {
     const range = document.createRange()
@@ -325,12 +326,16 @@ export async function measureText(page, selector) {
     node.style.setProperty('color', 'transparent', 'important')
     node.style.setProperty('text-decoration-color', 'transparent', 'important')
   })
-  const image = decodePng(await page.screenshot({ type: 'png' }))
+  const images = []
+  for (let frame = 0; frame < frames; frame += 1) {
+    if (frame > 0) await page.waitForTimeout(interval)
+    images.push(decodePng(await page.screenshot({ type: 'png' })))
+  }
   await element.evaluate((node) => {
     node.style.removeProperty('color')
     node.style.removeProperty('text-decoration-color')
   })
-  return sample.boxes
-    .map((box) => worstContrast(image, box, sample.color))
+  return images
+    .flatMap((image) => sample.boxes.map((box) => worstContrast(image, box, sample.color)))
     .reduce((worst, next) => (next.ratio < worst.ratio ? next : worst))
 }

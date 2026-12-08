@@ -61,6 +61,22 @@ export function IconChevron({ className }: IconProps) {
   )
 }
 
+export function IconPause({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M9 6v12M15 6v12" />
+    </StrokeIcon>
+  )
+}
+
+export function IconPlay({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M8.5 6.2v11.6a.6.6 0 0 0 .9.5l9.2-5.8a.6.6 0 0 0 0-1L9.4 5.7a.6.6 0 0 0-.9.5Z" />
+    </StrokeIcon>
+  )
+}
+
 export function IconSearch({ className }: IconProps) {
   return (
     <StrokeIcon className={className}>

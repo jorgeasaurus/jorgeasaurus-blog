@@ -343,7 +343,7 @@ test('wayfinder collapses on a narrow screen', async ({ page }) => {
   await expect(page.locator('#the-real-change')).toBeFocused()
 })
 
-test('the footer, and on the home page the backdrop credit, follow navigation and page content in tab order', async ({ page }) => {
+test('the footer follows navigation and page content in tab order', async ({ page }) => {
   let releaseChunk = () => {}
   const chunkGate = new Promise<void>((resolve) => {
     releaseChunk = resolve
@@ -359,7 +359,7 @@ test('the footer, and on the home page the backdrop credit, follow navigation an
     await page.goto('/ai-agents-changed-how-i-build-things', { waitUntil: 'domcontentloaded' })
     await expect(page.locator('.post-content')).toBeVisible()
     await expect(page.locator('.loading-inline')).toHaveCount(0)
-    await expectFooterFollowsPage(page, false)
+    await expectFooterFollowsPage(page)
     await page.goto('/')
     await expect.poll(() => page.evaluate(() => {
       const main = document.querySelector('#root main')
@@ -367,10 +367,10 @@ test('the footer, and on the home page the backdrop credit, follow navigation an
     })).toBe(true)
     await page.locator('.archive-row__link[href="/ai-agents-changed-how-i-build-things"]').click()
     await expect(page.locator('.loading-inline')).toBeVisible()
-    await expectFooterFollowsPage(page, false)
+    await expectFooterFollowsPage(page)
     releaseChunk()
     await expect(page.locator('.post-content')).toBeVisible()
-    await expectFooterFollowsPage(page, false)
+    await expectFooterFollowsPage(page)
 
     for (const path of ['/', '/about', '/projects', '/missing/seo/route', '/missing-seo-regression-post']) {
       await page.goto(path)
@@ -382,8 +382,7 @@ test('the footer, and on the home page the backdrop credit, follow navigation an
         const main = document.querySelector('#root main')
         return Boolean(main && Object.keys(main).some((key) => key.startsWith('__reactFiber$')))
       })).toBe(true)
-      // The photograph, and so its credit, is on the listing only.
-      await expectFooterFollowsPage(page, path === '/')
+      await expectFooterFollowsPage(page)
     }
 
     await page.goto('/social-card')
@@ -394,9 +393,8 @@ test('the footer, and on the home page the backdrop credit, follow navigation an
   }
 })
 
-async function expectFooterFollowsPage(page: Page, credited: boolean) {
+async function expectFooterFollowsPage(page: Page) {
   await expect(page.locator('.site-footer')).toHaveCount(1)
-  await expect(page.locator('.backdrop-credit')).toHaveCount(credited ? 1 : 0)
   await page.evaluate(() => {
     const probe = document.createElement('button')
     probe.type = 'button'
@@ -423,7 +421,7 @@ async function expectFooterFollowsPage(page: Page, credited: boolean) {
     const following = Node.DOCUMENT_POSITION_FOLLOWING
     const content = [...main.children].filter((child) =>
       child !== footer
-      && !child.classList.contains('wallpaper-stage')
+      && !child.classList.contains('listing-field')
       && !child.classList.contains('topbar')
       && !child.classList.contains('reading-progress')
       && !child.classList.contains('reading-status')
@@ -443,11 +441,9 @@ async function expectFooterFollowsPage(page: Page, credited: boolean) {
       .map((item) => item.element)
     const sequence = [...positive, ...visible.filter((element) => element.tabIndex === 0)]
     const label = (element: HTMLElement) => {
-      const group = element.closest('.backdrop-credit')
-        ? 'credit'
-        : element.closest('.site-footer')
-          ? 'footer'
-          : element.closest('nav[aria-label="Primary navigation"]')
+      const group = element.closest('.site-footer')
+        ? 'footer'
+        : element.closest('nav[aria-label="Primary navigation"]')
           ? 'nav'
           : 'content'
       const name = (element.getAttribute('aria-label') || element.textContent || element.tagName).replace(/\s+/g, ' ').trim()
@@ -475,10 +471,9 @@ async function expectFooterFollowsPage(page: Page, credited: boolean) {
     'footer:LinkedIn',
     'footer:YouTube',
     'footer:RSS',
-    ...(credited ? ['credit:Colchuck Lake', 'credit:Buidhe', 'credit:CC BY-SA 4.0'] : []),
   ])
 
-  // Tab reaches the footer from the stop before it, and the credit from the feed.
+  // Tab reaches the footer from the stop before it.
   await page.evaluate(() => {
     const first = document.querySelector<HTMLElement>('.site-footer a')
     const nodes = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')]
@@ -497,55 +492,30 @@ async function expectFooterFollowsPage(page: Page, credited: boolean) {
   })
   await page.keyboard.press('Tab')
   await expect(page.locator('.site-footer').getByRole('link', { name: 'GitHub', exact: true })).toBeFocused()
-  if (credited) {
-    await page.locator('.site-footer').getByRole('link', { name: 'RSS', exact: true }).focus()
-    await page.keyboard.press('Tab')
-    await expect(page.getByRole('link', { name: 'Colchuck Lake', exact: true })).toBeFocused()
-  }
 }
 
-test('publishes the Colchuck Lake backdrop credit', async ({ page }) => {
-  await page.goto('/')
-  const credit = page.locator('.backdrop-credit')
-  await expect(credit).toBeVisible()
-  await expect(credit).toContainText('Backdrop:')
-  await expect(credit).toContainText('(cropped to 16:9, WebP)')
-
-  const links = [
-    ['Colchuck Lake', 'https://commons.wikimedia.org/wiki/File:Colchuck_Lake_(11_October_2024)_10.jpg'],
-    ['Buidhe', 'https://commons.wikimedia.org/wiki/User:Buidhe'],
-    ['CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
-  ] as const
-
-  for (const [name, href] of links) {
-    const link = credit.getByRole('link', { name, exact: true })
-    await expect(link).toHaveAttribute('href', href)
-    await expect(link).toHaveAttribute('target', '_blank')
-    await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-  }
-
+test('the footer sits clear of the reading status and the post\'s controls, and the page does not overflow', async ({ page }) => {
   // The reading status shows where the window leaves room beside the column.
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/ai-agents-changed-how-i-build-things')
   await expect(page.locator('.reading-status')).toBeVisible()
-  await expect(credit).toHaveCount(0)
   await page.locator('.site-footer').scrollIntoViewIfNeeded()
   const separated = await page.evaluate(() => {
-    const creditBox = document.querySelector('.site-footer')?.getBoundingClientRect()
+    const footerBox = document.querySelector('.site-footer')?.getBoundingClientRect()
     const statusBox = document.querySelector('.reading-status')?.getBoundingClientRect()
-    if (!creditBox || !statusBox) return false
+    if (!footerBox || !statusBox) return false
     const hits = (a: DOMRect, b: DOMRect) =>
       a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1
     const coversControl = [...document.querySelectorAll('.wayfinder a, .article-action, .pagination-link')]
-      .some((element) => hits(creditBox, element.getBoundingClientRect()))
-    return !hits(creditBox, statusBox) && !coversControl && getComputedStyle(document.querySelector('.site-footer')!).position !== 'fixed'
+      .some((element) => hits(footerBox, element.getBoundingClientRect()))
+    return !hits(footerBox, statusBox) && !coversControl && getComputedStyle(document.querySelector('.site-footer')!).position !== 'fixed'
   })
   expect(separated).toBe(true)
   await expectNoHorizontalOverflow(page)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await expect(page.locator('.backdrop-credit')).toBeVisible()
+  await expect(page.locator('.site-footer')).toHaveCount(1)
   await expectNoHorizontalOverflow(page)
 
   await page.goto('/social-card')
