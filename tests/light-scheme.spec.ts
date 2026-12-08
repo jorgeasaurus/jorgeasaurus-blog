@@ -40,7 +40,7 @@ test('small text on a sheet clears WCAG AA over the brightest and the darkest of
       expect(sample.ratio, `${sample.name} over the ${label} of the band`).toBeGreaterThanOrEqual(4.5)
     }
   }
-  // The tagline sits on the band, where the field quiets round the hero.
+  // The tagline sits on the band, over the field, with its halo and scrim.
   const tagline = await measureText(page, '.site-tagline', { frames: 3, interval: 300 })
   expect(tagline.ratio, `the tagline on rgb(${tagline.background.join(',')})`).toBeGreaterThanOrEqual(4.5)
 })

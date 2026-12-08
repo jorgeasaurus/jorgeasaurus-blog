@@ -65,15 +65,14 @@ export default function ListingField() {
     let unmount: (() => void) | undefined
     let left = false
     void import('../lib/listingField').then(({ mountListingField }) => {
-      const hero = band.current?.parentElement?.querySelector<HTMLElement>('.listing-hero')
-      if (left || !band.current || !hero) return
+      if (left || !band.current) return
       // A kept choice the system now asks for anyway is no longer a choice.
       let stored = storedMotion()
       if (stored && (stored === 'paused') === reducedNow()) {
         stored = undefined
         storeMotion(undefined)
       }
-      const mounted = mountListingField(band.current, hero, stored)
+      const mounted = mountListingField(band.current, stored)
       unmount = mounted.unmount
       follow.current = mounted.follow
       setMotion(stored)

@@ -4,10 +4,10 @@
   fades into it (src/lib/listingField.ts).
 
   Every surface is derived from it.
-  - Material: one solid sheet, a step off the page tone. Nothing is
-    translucent and nothing is blurred, so reading text never sits on the
-    field; the listing's name and tagline sit on the page's tone where the
-    field quiets around them.
+  - Material: one solid sheet, a step off the page tone. No sheet is
+    translucent or blurred, so reading text never sits on the field. The
+    listing's name and tagline do: each glyph is haloed in the page's tone,
+    over a soft scrim of that tone.
     Surfaces differ in how much light they catch; in the dark scheme a soft
     shade under each sheet also lifts it off the page.
   - Specular edge: raised surfaces catch light on their top edge only, and
@@ -62,6 +62,10 @@
 
   /* Ink for particular roles */
   --ink-strong: #fff;
+  /* How much of the listing's field the scrim under each line of the hero
+     takes away (.listing-hero). */
+  --hero-scrim-name: 0.35;
+  --hero-scrim-tagline: 0.5;
   --control-ink: #fff;
   --field-ink: #fff;
   --field-placeholder: rgba(255, 255, 255, 0.66);
@@ -196,6 +200,9 @@
       inset 0 0 0 1px rgba(11, 40, 24, 0.18);
 
     --ink-strong: #04100a;
+    /* The name's halo carries it alone here. */
+    --hero-scrim-name: 0;
+    --hero-scrim-tagline: 0.25;
     --control-ink: var(--ink-1);
     --field-ink: var(--ink-1);
     --field-placeholder: rgba(11, 26, 18, 0.62);
@@ -731,6 +738,8 @@ code {
   gap: var(--s-4);
   max-width: 100%;
   margin: clamp(40px, 5vw, 56px) 0 clamp(12px, 2vw, 24px);
+  /* Both lines' scrims lie under both lines' type and halos. */
+  isolation: isolate;
 }
 
 /* The name is one word and cannot break. The 16vw cap keeps a larger root
@@ -758,6 +767,62 @@ code {
   font-size: var(--fs-2);
   font-weight: 500;
   line-height: 1.35;
+}
+
+/* The field runs on behind the hero, so each painted line carries a halo of
+   the page's tone: a stroke painted under the fill, and soft shadows that
+   reach about half an em. */
+h1.listing-hero__name,
+.listing-hero .site-tagline {
+  --halo: var(--deep-forest);
+  position: relative;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.12em var(--halo);
+  text-shadow:
+    0 0 0.05em var(--halo),
+    0 0 0.1em var(--halo),
+    0 0 0.2em var(--halo),
+    0 0 0.3em var(--halo),
+    0 0 0.45em var(--halo),
+    0 0 0.45em var(--halo),
+    0 0 0.6em var(--halo),
+    0 0 0.6em var(--halo);
+}
+
+/* Under each line lies a soft scrim of the page's tone, at full strength
+   over the line's box and a little past it, where the halo does not reach,
+   and falling off beyond. It dims the field there by --hero-scrim-name or
+   --hero-scrim-tagline. Its reach past the line is a spread shadow, which
+   paints but adds nothing to scroll, so on a phone it cannot widen the
+   page. */
+h1.listing-hero__name::before,
+.listing-hero .site-tagline::before {
+  content: '';
+  position: absolute;
+  inset: -0.16em 0;
+  z-index: -1;
+  background: var(--halo);
+  box-shadow: 0 0 0 12px var(--halo);
+  opacity: var(--hero-scrim-tagline);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+h1.listing-hero__name::before {
+  opacity: var(--hero-scrim-name);
+}
+
+/* Forced colours keep the field's own colours, but would take the halo's
+   shadows away, paint its stroke in the text's colour and leave the scrim a
+   bare box. The lines keep their halo and scrim instead, in the system's
+   page colour, under the system's text colour. */
+@media (forced-colors: active) {
+  h1.listing-hero__name,
+  .listing-hero .site-tagline {
+    --halo: Canvas;
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
 }
 
 /* ── Content column ── */
