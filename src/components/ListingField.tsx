@@ -11,8 +11,9 @@ import type { Motion } from '../lib/listingField'
   arrives. The button comes with the field.
 
   The reader's choice is kept only where it differs from what the system
-  asks (still under reduced motion, moving otherwise), so a reader who later
-  turns reduced motion on is not held to an old "play".
+  asks (still under reduced motion, moving otherwise), and it ends when the
+  system's setting changes, so a reader who later turns reduced motion on is
+  not held to an old "play".
 */
 const motionKey = 'listing-field-motion'
 const reducedQuery = '(prefers-reduced-motion: reduce)'
@@ -51,6 +52,14 @@ export default function ListingField() {
   const [field, setField] = useState<{ follow: (motion: Motion) => void }>()
   const [motion, setMotion] = useState<Motion>()
   const reduced = useSyncExternalStore(subscribeReduced, reducedNow, reducedInBuiltHtml)
+  const follow = useRef<(motion: Motion) => void>(undefined)
+
+  // A change in the system's setting is newer than the reader's choice.
+  useEffect(() => subscribeReduced(() => {
+    storeMotion(undefined)
+    setMotion(undefined)
+    follow.current?.(undefined)
+  }), [])
 
   useEffect(() => {
     let unmount: (() => void) | undefined
@@ -58,14 +67,21 @@ export default function ListingField() {
     void import('../lib/listingField').then(({ mountListingField }) => {
       const hero = band.current?.parentElement?.querySelector<HTMLElement>('.listing-hero')
       if (left || !band.current || !hero) return
-      const stored = storedMotion()
+      // A kept choice the system now asks for anyway is no longer a choice.
+      let stored = storedMotion()
+      if (stored && (stored === 'paused') === reducedNow()) {
+        stored = undefined
+        storeMotion(undefined)
+      }
       const mounted = mountListingField(band.current, hero, stored)
       unmount = mounted.unmount
+      follow.current = mounted.follow
       setMotion(stored)
       setField(mounted)
     })
     return () => {
       left = true
+      follow.current = undefined
       unmount?.()
     }
   }, [])

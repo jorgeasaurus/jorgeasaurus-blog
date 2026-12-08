@@ -411,6 +411,33 @@ for (const [renderer, hardware] of renderers) {
     await expectRenderer(page, hardware)
     await still.close()
   })
+
+  /*
+    A choice lasts only until the system's setting changes: played under
+    reduced motion, then the system allows motion and asks for stillness
+    again, the field goes still and the old "play" is no longer kept.
+  */
+  test(`a change in the system's setting ends the reader's choice, on the ${renderer} path`, async ({ browser, baseURL }) => {
+    test.setTimeout(60_000)
+    const context = await open(browser, baseURL!, 'dark', 1440, 900, { hardware, reducedMotion: 'reduce' })
+    const page = await context.newPage()
+    await arrive(page, '/')
+    await playButton(page).click()
+    await expectDrifting(page, 'played under reduced motion')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect(pauseButton(page), 'the system allows motion').toBeVisible()
+    await expectDrifting(page, 'the system allows motion')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(playButton(page), 'reduced motion again').toBeVisible()
+    await expectHeld(page, 'reduced motion again')
+    expect(await page.evaluate(() => localStorage.getItem('listing-field-motion')), 'no choice is kept').toBeNull()
+    await page.reload()
+    await arrive(page, '/')
+    await expect(playButton(page), 'reduced motion again, after a reload').toBeVisible()
+    await expectHeld(page, 'reduced motion again, after a reload')
+    await expectRenderer(page, hardware)
+    await context.close()
+  })
 }
 
 /*
