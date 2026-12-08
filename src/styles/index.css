@@ -63,10 +63,9 @@ body {
   background: var(--deep-forest);
 }
 
-button,
-input,
-textarea,
-select {
+/* At zero specificity, so the controls' own :where() rules in App.css, which
+   come later, set their 14px on a button too. */
+:where(button, input, textarea, select) {
   font: inherit;
 }
 

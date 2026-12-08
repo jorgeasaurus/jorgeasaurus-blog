@@ -748,14 +748,20 @@ test('on a search address, the address wins over text typed before the script ru
   await expect(searchBox(page)).toHaveValue('bitlocker')
 })
 
+// robots.txt lets a crawler fetch a search address, so it reads this tag and
+// folds the address into the listing's own.
 test('a search address is its listing to a crawler: same canonical, every post in the built HTML', async ({ page, request }) => {
-  await page.goto('/?q=bitlocker')
-  await hydrated(page)
-  await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/')
-  await expect(page.locator('head meta[name="robots"]')).toHaveAttribute('content', 'index,follow')
-  await page.goto('/topics/intune?q=bitlocker')
-  await hydrated(page)
-  await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/topics/intune')
+  for (const [address, canonical] of [
+    ['/?q=intune', 'https://www.jorgeasaur.us/'],
+    ['/topics/intune?q=graph', 'https://www.jorgeasaur.us/topics/intune'],
+  ]) {
+    const served = await (await request.get(address)).text()
+    expect([...served.matchAll(/<link rel="canonical" href="([^"]*)"/gu)].map(([, href]) => href), address).toEqual([canonical])
+    await page.goto(address)
+    await hydrated(page)
+    await expect(page.locator('head link[rel="canonical"]'), address).toHaveAttribute('href', canonical)
+    await expect(page.locator('head meta[name="robots"]'), address).toHaveAttribute('content', 'index,follow')
+  }
 
   const html = await (await request.get('/?q=bitlocker')).text()
   for (const post of sortedPosts) expect(html, post.slug).toContain(`href="/${post.slug}"`)

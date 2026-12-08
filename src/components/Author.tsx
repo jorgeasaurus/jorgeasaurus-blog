@@ -15,8 +15,8 @@ interface AuthorBylineProps {
   read (CON-1). The name is the one in the page's structured data. The photo
   sits beside the name and says nothing the name does not, so it has no text
   alternative. "Updated" appears only when the article changed on a later day
-  than it was published. The reading time is here at every width; the
-  reading status shows only from 1320px wide.
+  than it was published. From 1320px wide the reading status gives the
+  reading time instead (App.css), so it is read once at any width.
 */
 export function AuthorByline({ published, modified, minutes }: AuthorBylineProps) {
   return (
@@ -42,7 +42,7 @@ export function AuthorByline({ published, modified, minutes }: AuthorBylineProps
               Updated <time dateTime={formatPostDateIso(modified)}>{formatDate(modified)}</time>
             </span>
           )}
-          {minutes > 0 && <span>{minutes} min read</span>}
+          {minutes > 0 && <span className="post-byline__minutes">{minutes} min read</span>}
         </p>
       </div>
     </div>

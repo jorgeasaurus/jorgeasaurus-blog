@@ -13,7 +13,8 @@ const primaryLinks = [
   { to: '/projects', label: 'Projects' },
   { to: '/about', label: 'About' },
 ] as const
-const compactQuery = '(max-width: 840px)'
+// The compact layout's query in App.css, in em to follow the font size.
+const compactQuery = '(max-width: 52.5em)'
 let focusMenuAfterNavigation = false
 
 function subscribeCompact(onChange: () => void) {
