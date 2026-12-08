@@ -92,3 +92,27 @@ test('every category and every tag lands on a hub that is built', () => {
   assert.deepEqual(vercel('?page=2'), { path: '/', search: '?page=2' })
   assert.equal(landing(vercel('?page=2')), '/')
 })
+
+// The link-preview cards were JPEGs until they became PNGs; sites that cached
+// a card's old address are sent on to the card that replaced it.
+test('vercel.json sends each old JPEG card address to its PNG', async () => {
+  const { existsSync } = await import('node:fs')
+  const cardRules = config.redirects.filter((entry) => entry.source.startsWith('/images/'))
+  const send = (path) => {
+    for (const { source, destination } of cardRules) {
+      const pattern = new RegExp(`^${source.replace(/\./g, '\\.').replace(/:([a-z]+)/g, '(?<$1>[^/]+?)')}$`)
+      const match = pattern.exec(path)
+      if (match) return destination.replace(/:([a-z]+)/g, (_, name) => match.groups[name])
+    }
+  }
+  const { readdirSync } = await import('node:fs')
+  const cards = readdirSync(new URL('../public/images/og/', import.meta.url)).filter((name) => name.endsWith('.png'))
+  assert.ok(cards.length > 0)
+  const old = ['/images/social-card.jpg', ...cards.map((name) => `/images/og/${name.replace(/\.png$/, '.jpg')}`)]
+  for (const path of old) {
+    const target = send(path)
+    assert.equal(target, path.replace(/\.jpg$/, '.png'), path)
+    assert.ok(existsSync(new URL(`../public${target}`, import.meta.url)), target)
+  }
+  assert.equal(send('/images/posts/some-post/socialcard.jpg'), undefined)
+})

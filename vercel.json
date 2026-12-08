@@ -2,6 +2,16 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
+      "source": "/images/social-card.jpg",
+      "destination": "/images/social-card.png",
+      "permanent": true
+    },
+    {
+      "source": "/images/og/:slug.jpg",
+      "destination": "/images/og/:slug.png",
+      "permanent": true
+    },
+    {
       "source": "/post/:slug",
       "destination": "/:slug",
       "permanent": true
