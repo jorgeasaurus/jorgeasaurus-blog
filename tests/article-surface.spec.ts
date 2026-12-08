@@ -50,7 +50,7 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
       }
     })
     expect(style.backdrop).toBe('none')
-    expect(style.color).toBe('rgb(16, 24, 21)')
+    expect(style.color).toBe('rgb(22, 33, 28)')
     expect(style.radius).toBe(style.sheetRadius)
     expect(style.rimContent).not.toBe('none')
     expect(style.rimHeight).toBe('1px')
@@ -82,7 +82,7 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     const scrolled = decodePng(await page.screenshot({ type: 'png' }))
     const probe = { x: frameRight - 12, y: height / 2 }
     const index = (Math.round(probe.y) * scrolled.width + Math.round(probe.x)) * 4
-    expect([...scrolled.pixels.slice(index, index + 3)]).toEqual([16, 24, 21])
+    expect([...scrolled.pixels.slice(index, index + 3)]).toEqual([22, 33, 28])
   })
 }
 
@@ -220,5 +220,5 @@ test('reduced transparency keeps the article sheet the same solid colour', async
   expect(await page.locator('.post-frame').evaluate((element) => {
     const style = getComputedStyle(element)
     return [style.backgroundColor, style.backdropFilter]
-  })).toEqual(['rgb(16, 24, 21)', 'none'])
+  })).toEqual(['rgb(22, 33, 28)', 'none'])
 })
