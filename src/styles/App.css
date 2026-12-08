@@ -5,10 +5,12 @@
   Every surface is derived from it.
   - Material: one solid sheet, a step off the page tone. Nothing is
     translucent and nothing is blurred, so text never sits on the photograph.
-    Surfaces differ only in how much light they catch, never in drop shadow.
+    Surfaces differ in how much light they catch; in the dark scheme a soft
+    shade under each sheet also lifts it off the page.
   - Specular edge: raised surfaces catch light on their top edge only, and
     the highlight fades from the left (toward the brightest sky) to the right.
-    Recessed wells (code, inputs) catch it on their lower lip instead.
+    Code sits below the sheet in a darker well with a faint edge; in the
+    dark scheme the well takes the lake's cool tint.
   - Attention is luminance: reading text is the brightest ink on the page,
     secondary copy is one step down, chrome another step down.
   - State is light: hover, focus, pressed and the active filter raise or
@@ -19,9 +21,11 @@
   /* Material: every sheet is one calm, solid colour a step above the page
      tone (--deep-forest, index.css), so nothing behind a paragraph moves
      while it is read. */
-  --reading-sheet: rgb(16, 24, 21);
-  /* A dark sheet is close to the page in tone; a faint 1px edge outlines it. */
-  --sheet-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --reading-sheet: rgb(22, 33, 28);
+  /* A dark sheet is close to the page in tone; a faint 1px edge outlines it,
+     and a soft shade under it lifts it off the page. */
+  --sheet-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --sheet-lift: 0 1px 2px rgba(0, 0, 0, 0.6), 0 24px 48px -20px rgba(0, 0, 0, 0.9);
   /* Retained for the social card, which keeps its published look. */
   --main-hero-glass-filter: blur(22px) saturate(1.12) brightness(0.84);
   /* The bar floats over sheets of its own colour: an edge and a soft shadow
@@ -52,8 +56,6 @@
   --pill-lit-rim: inset 0 1px 0 rgba(255, 255, 255, var(--catch-lit)), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
   /* The pressed filter's edge: at least 3:1 against the sheet behind it. */
   --pill-active-edge: rgba(157, 240, 182, 0.72);
-  /* Wells (code) sit below the sheet: shade on the upper lip, light on the lower. */
-  --well-rim: inset 0 1px 0 rgba(0, 0, 0, 0.4), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
   --well-divider: rgba(255, 255, 255, 0.05);
   --kbd-lip: rgba(255, 255, 255, 0.2);
 
@@ -68,7 +70,10 @@
   --field-ink: #fff;
   --field-placeholder: rgba(255, 255, 255, 0.66);
   --error-ink: #ffd2d2;
-  --link-underline: rgba(157, 240, 182, 0.4);
+  /* The author's name, under the title and at the end, is the page's own
+     chrome, not a link in the prose: it keeps the neutral ink and this quiet
+     underline rather than the accent. */
+  --name-underline: rgba(157, 240, 182, 0.4);
   --quote-bar: rgba(157, 240, 182, 0.6);
   --credit-underline: rgba(215, 255, 227, 0.3);
   --credit-underline-hover: rgba(215, 255, 227, 0.7);
@@ -78,10 +83,23 @@
   --lightbox-scrim: rgba(1, 6, 4, 0.97);
   --lightbox-image-bg: rgba(0, 0, 0, 0.28);
 
-  /* Code */
+  /* The accent: one green, kept for what leads somewhere or marks where the
+     reader is: links in an article or on /about, an article's heading
+     markers, and the outline's current item. */
+  --accent: #6ee7a2;
+  --link-ink: var(--accent);
+  --link-underline: rgba(110, 231, 162, 0.45);
+  --marker-ink: var(--accent);
+  --toc-current-ink: var(--accent);
+  --toc-current-wash: rgba(110, 231, 162, 0.08);
+
+  /* Code: a well of its own tint, darker than the sheet and cool like the
+     lake, so the green stays the accent's. */
+  --code-surface: rgb(12, 20, 27);
+  --code-rim: inset 0 0 0 1px rgba(147, 199, 255, 0.12);
   --code-ink: #e8fff0;
   --code-inline-ink: #dcfbe5;
-  --code-inline-bg: rgba(255, 255, 255, 0.08);
+  --code-inline-bg: var(--code-surface);
   --syntax-comment: #7fae90;
   --syntax-keyword: #7ceaa2;
   --syntax-string: #f5dc87;
@@ -152,6 +170,7 @@
     --reading-sheet: rgb(239, 244, 241);
     /* Paper on a darker page stands apart by its colour alone. */
     --sheet-edge: 0 0 transparent;
+    --sheet-lift: 0 0 transparent;
     --topbar-edge: 0 0 0 1px rgba(11, 40, 24, 0.18), 0 8px 24px rgba(11, 40, 24, 0.14);
     --nav-current-edge: rgba(11, 40, 24, 0.3);
 
@@ -173,7 +192,6 @@
     --hairline-strong: rgba(11, 40, 24, 0.24);
     --pill-lit-rim: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(19, 85, 51, 0.24);
     --pill-active-edge: rgba(19, 85, 51, 0.8);
-    --well-rim: inset 0 0 0 1px rgba(11, 40, 24, 0.14);
     --well-divider: rgba(11, 40, 24, 0.08);
     --kbd-lip: rgba(11, 40, 24, 0.2);
     --control-rim:
@@ -189,6 +207,7 @@
     --field-placeholder: rgba(11, 26, 18, 0.62);
     --error-ink: #a3241b;
     --link-underline: rgba(19, 85, 51, 0.4);
+    --name-underline: var(--link-underline);
     --quote-bar: rgba(35, 115, 71, 0.6);
     --credit-underline: rgba(19, 85, 51, 0.35);
     --credit-underline-hover: rgba(19, 85, 51, 0.75);
@@ -198,6 +217,13 @@
     --lightbox-scrim: rgba(232, 238, 234, 0.98);
     --lightbox-image-bg: rgba(11, 40, 24, 0.06);
 
+    --link-ink: var(--sprout-bright);
+    --marker-ink: var(--sprout);
+    --toc-current-ink: var(--ink-1);
+    --toc-current-wash: var(--wash-idle);
+
+    --code-surface: var(--well);
+    --code-rim: inset 0 0 0 1px rgba(11, 40, 24, 0.14);
     --code-ink: #0d2318;
     --code-inline-ink: #123a24;
     --code-inline-bg: rgba(16, 52, 32, 0.07);
@@ -498,7 +524,7 @@
   border: 0;
   border-radius: var(--radius-sheet);
   background: var(--reading-sheet);
-  box-shadow: var(--sheet-edge);
+  box-shadow: var(--sheet-edge), var(--sheet-lift);
   color: inherit;
 }
 
@@ -1050,6 +1076,7 @@ code {
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   border-radius: var(--radius-sheet);
+  box-shadow: var(--sheet-lift);
   overflow: hidden;
 }
 
@@ -2223,7 +2250,7 @@ code {
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: var(--link-underline);
+  text-decoration-color: var(--name-underline);
   text-underline-offset: 0.2em;
   transition: text-decoration-color var(--t-light) var(--ease-light);
 }
@@ -2350,9 +2377,9 @@ code {
 
 /* The reader's position is where the light is. */
 .wayfinder__list a[aria-current='location'] {
-  background: var(--wash-idle);
-  color: var(--ink-1);
-  box-shadow: inset 2px 0 0 var(--sprout);
+  background: var(--toc-current-wash);
+  color: var(--toc-current-ink);
+  box-shadow: inset 2px 0 0 var(--marker-ink);
 }
 
 .wayfinder__list a:focus-visible {
@@ -2548,7 +2575,7 @@ a.control {
 }
 
 .post-content a {
-  color: var(--sprout-bright);
+  color: var(--link-ink);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -2600,7 +2627,7 @@ a.control {
   justify-content: center;
   width: 0.9em;
   height: 1.18em;
-  color: var(--sprout);
+  color: var(--marker-ink);
   font-family: var(--font-mono);
   font-size: 1em;
   font-weight: 500;
@@ -2700,14 +2727,14 @@ a.control {
   font-weight: 600;
 }
 
-/* Wells: code sits below the sheet's surface, so it is darker and only its
-   lower lip catches light. */
+/* Wells: code sits below the sheet's surface, so it is darker, in a tint of
+   its own. */
 .post-content pre {
   margin: 1.4em 0;
   padding: var(--s-5);
   border-radius: var(--radius-block);
-  background: var(--well);
-  box-shadow: var(--well-rim);
+  background: var(--code-surface);
+  box-shadow: var(--code-rim);
   overflow-x: auto;
 }
 
@@ -2732,8 +2759,8 @@ a.control {
   margin: 1.4em 0;
   overflow: hidden;
   border-radius: var(--radius-block);
-  background: var(--well);
-  box-shadow: var(--well-rim);
+  background: var(--code-surface);
+  box-shadow: var(--code-rim);
 }
 
 .code-block__header {
@@ -3318,7 +3345,7 @@ a.control {
 }
 
 .about-content a {
-  color: var(--sprout-bright);
+  color: var(--link-ink);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;

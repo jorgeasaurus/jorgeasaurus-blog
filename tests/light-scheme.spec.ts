@@ -4,12 +4,12 @@ import { brightestWindow, darkestWindow, decodePng, maxChannelDelta, measureBrig
 /*
   The light interface: chosen by the reader's system alone. Every check here
   runs with `prefers-color-scheme: light` unless it says otherwise; the last
-  ones prove that dark reads exactly the values it always had.
+  ones pin the values dark reads.
 */
 
 const post = '/powershell-try-catch-misses-errors'
 const lightSheet = 'rgb(239, 244, 241)'
-const darkSheet = 'rgb(16, 24, 21)'
+const darkSheet = 'rgb(22, 33, 28)'
 
 test.use({ colorScheme: 'light' })
 
@@ -322,7 +322,7 @@ test('dark keeps every dark value', async ({ browser, baseURL }) => {
     washes: ['rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.1)', 'rgba(157, 240, 182, 0.2)', 'rgba(1, 5, 3, 0.58)', 'rgba(225, 255, 235, 0.1)'],
     sheet: darkSheet,
     body: 'rgb(247, 253, 249)',
-    link: 'rgb(215, 255, 227)',
+    link: 'rgb(110, 231, 162)',
     code: 'rgb(232, 255, 240)',
     bar: chromeTint.dark.bar,
     status: chromeTint.dark.status,

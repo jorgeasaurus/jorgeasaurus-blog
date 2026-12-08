@@ -307,18 +307,30 @@ export async function measureBrightestGlass(page, pick = brightestWindow) {
 }
 
 /* The worst contrast of an element's text against what is drawn under it,
-   read from the screen with the text taken away, inside the box of the text
-   itself (not the element's, whose rounded corners show what is behind it). */
+   read from the screen with the text and its underline taken away, inside the
+   boxes of the text itself, one per line (not the element's, whose rounded
+   corners show what is behind it, nor one box around a wrapped link, which
+   takes in the text beside it). */
 export async function measureText(page, selector) {
   const element = page.locator(selector).first()
   const sample = await element.evaluate((node) => {
     const range = document.createRange()
     range.selectNodeContents(node)
-    const rect = range.getBoundingClientRect()
-    return { color: getComputedStyle(node).color, box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } }
+    const boxes = [...range.getClientRects()]
+      .filter((rect) => rect.width > 0 && rect.height > 0)
+      .map((rect) => ({ x: rect.x, y: rect.y, width: rect.width, height: rect.height }))
+    return { color: getComputedStyle(node).color, boxes }
   })
-  await element.evaluate((node) => node.style.setProperty('color', 'transparent', 'important'))
+  await element.evaluate((node) => {
+    node.style.setProperty('color', 'transparent', 'important')
+    node.style.setProperty('text-decoration-color', 'transparent', 'important')
+  })
   const image = decodePng(await page.screenshot({ type: 'png' }))
-  await element.evaluate((node) => node.style.removeProperty('color'))
-  return worstContrast(image, sample.box, sample.color)
+  await element.evaluate((node) => {
+    node.style.removeProperty('color')
+    node.style.removeProperty('text-decoration-color')
+  })
+  return sample.boxes
+    .map((box) => worstContrast(image, box, sample.color))
+    .reduce((worst, next) => (next.ratio < worst.ratio ? next : worst))
 }
