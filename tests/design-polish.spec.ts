@@ -4,17 +4,30 @@ import { decodePng } from './contrast.mjs'
 
 const post = 'powershell-try-catch-misses-errors'
 
-// The reading status shows only from 1320px wide, so a laptop or a phone
-// learns the reading time from the byline.
-test('the byline gives the reading time at every width', async ({ page }) => {
-  for (const width of [1280, 390]) {
+// The reading status shows only from 1320px wide and opens with the reading
+// time, so there the byline leaves it out; a laptop or a phone learns it
+// from the byline. Seen or read aloud, it is given once at any width.
+test('the reading time is given once: by the byline, or from 1320px by the reading status', async ({ page }) => {
+  for (const width of [390, 1280, 1319, 1320, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     for (const slug of [post, 'ai-agents-changed-how-i-build-things']) {
       await page.goto(`/${slug}`)
       const minutes = readingMinutesBySlug[slug]
       expect(minutes, slug).toBeGreaterThan(0)
-      const dates = page.locator('.post__header .post-byline .post-byline__dates')
-      await expect(dates.getByText(`${minutes} min read`, { exact: true }), `${slug} at ${width}`).toBeVisible()
+      const where = `${slug} at ${width}`
+      const time = `${minutes} min read`
+      const byline = page.locator('.post__header .post-byline .post-byline__dates').getByText(time, { exact: true })
+      const status = page.locator('.reading-status')
+      if (width >= 1320) {
+        await expect(status, where).toBeVisible()
+        await expect(status, where).toHaveText(time)
+        await expect(byline, where).toBeHidden()
+      } else {
+        await expect(byline, where).toBeVisible()
+        await expect(status, where).toBeHidden()
+      }
+      const spoken = (await page.locator('body').ariaSnapshot()).match(/\b\d+ min read\b/g)
+      expect(spoken, where).toEqual([time])
     }
   }
 })

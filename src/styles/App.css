@@ -2162,9 +2162,19 @@ code {
 /* The status floats beside the article's column, never over its text or
    code. The column ends 520px right of the window's centre and the status
    takes up to 130px from the window's edge, so it shows from 1320px wide.
-   Narrower, the progress bar along the top is the reading meter. */
-@media (max-width: 1319.98px) {
+   Narrower, the progress bar along the top is the reading meter. Where the
+   status shows it opens with the reading time, to the eye and to a screen
+   reader, so the byline leaves its own out. */
+.reading-status {
+  display: none;
+}
+
+@media (min-width: 1320px) {
   .reading-status {
+    display: block;
+  }
+
+  .post-byline__minutes {
     display: none;
   }
 }
