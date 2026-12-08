@@ -1,17 +1,26 @@
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { formatDate, type PostMeta } from '../lib/posts'
 import { categoryLabel, listingPath } from '../lib/postSearch.mjs'
 import PostTags from './PostTags'
+import { leadImages } from '../generated/leadImages'
 
 interface PostCardProps {
   post: PostMeta
   minutes?: number
 }
 
-/* The lead: the newest note in the listing, set large above the archive. */
+/* The lead: the newest note in the listing, set large above the archive. On
+   a wide page its post's image, when one qualifies (scripts/lib/lead-images.mjs),
+   sits in a well beside the text; a lead without one sets its title across
+   the card instead. The image repeats what the title links to, so it is
+   decorative here, and a phone, which does not show it, does not fetch it. */
 export default function PostCard({ post, minutes = 0 }: PostCardProps) {
+  const image = leadImages[post.slug]
   return (
-    <article className="post-card post-card--featured glass-panel liquid-glass-surface">
+    <article
+      className={`post-card post-card--featured glass-panel liquid-glass-surface ${image ? 'post-card--with-image' : 'post-card--text'}`}
+    >
       <div className="post-card-body">
         <h3 className="post-card-title">
           <Link to={`/${post.slug}`} className="post-card-link">
@@ -28,6 +37,14 @@ export default function PostCard({ post, minutes = 0 }: PostCardProps) {
         </p>
         <PostTags tags={post.tags} className="post-card__tags" />
       </div>
+      {image && (
+        <div
+          className={image.cutout ? 'post-card__image post-card__image--cutout' : 'post-card__image'}
+          style={{ '--aspect': image.width / image.height } as CSSProperties}
+        >
+          <img src={image.src} width={image.width} height={image.height} alt="" loading="lazy" decoding="async" />
+        </div>
+      )}
     </article>
   )
 }

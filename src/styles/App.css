@@ -1260,6 +1260,96 @@ code {
   border-radius: 4px;
 }
 
+/* The lead's image shows only on a wide page, in a well beside the text that
+   takes the image's own shape (--aspect, its width over its height), so
+   nothing is cropped or letterboxed: at most 21rem tall and under half the
+   card wide, and the text takes the rest. scripts/lib/lead-images.mjs keeps
+   that shape between square and twice as wide as tall. */
+.post-card__image {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .post-card--with-image {
+    container-type: inline-size;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-7);
+  }
+
+  .post-card__image {
+    position: relative;
+    display: block;
+    width: min(21rem * var(--aspect), 46cqi);
+    aspect-ratio: var(--aspect);
+    overflow: hidden;
+    border-radius: var(--radius-block);
+    background: var(--well);
+  }
+
+  /* The well's rim, drawn over the image's edge. */
+  .post-card__image::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--well-rim);
+    pointer-events: none;
+  }
+
+  .post-card__image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /* A cutout (an image with a transparent ground) is drawn for a light page,
+     so it sits on the light scheme's paper, with a margin, in both schemes
+     and in forced colours. */
+  .post-card__image--cutout {
+    padding: var(--s-5);
+    background: rgb(239, 244, 241);
+    forced-color-adjust: none;
+  }
+
+  /* Without an image, the lead under the filters (the home page, and any
+     search of it) sets its title across the card in larger type. */
+  .listing-tools + .post-card--text .post-card-body > * {
+    max-width: none;
+  }
+
+  .listing-tools + .post-card--text .post-card-title {
+    max-width: 30ch;
+    font-size: clamp(2.75rem, 1rem + 2.9vw, 3.75rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .listing-tools + .post-card--text .post-card-desc {
+    max-width: 62ch;
+    font-size: var(--fs-2);
+    line-height: 1.5;
+  }
+
+  /* On a hub the topic's name heads the page, so the lead under it keeps its
+     usual size and spreads across the card instead: the title on the left,
+     the summary, date and tags on the right. */
+  .topic-intro + .post-card--text .post-card-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: var(--s-7);
+  }
+
+  .topic-intro + .post-card--text .post-card-title {
+    grid-row: 1 / -1;
+  }
+
+  .topic-intro + .post-card--text .post-card-body > :not(.post-card-title) {
+    grid-column: 2;
+  }
+}
+
 /* Filters: they open the sheet, quieter than the lead under them. Idle pills
    hold the faint idle wash inside a hairline, so they read as buttons; the
    pressed one holds the lit wash inside a sprout edge. */
