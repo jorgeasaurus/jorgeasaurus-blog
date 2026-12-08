@@ -65,11 +65,11 @@ function Listing({ topic }: { topic?: Topic }) {
         <p className="site-tagline">{siteTagline}</p>
         {!topic && <h2 className="visually-hidden">Posts</h2>}
         <div className="post-sheet">
-          <div className="listing-tools glass-panel liquid-glass-surface">
+          <div className="listing-tools glass-panel">
             <PostFilters topic={topic} search={search} shown={shown.length} />
           </div>
           {topic && (
-            <header className="topic-intro glass-panel liquid-glass-surface">
+            <header className="topic-intro glass-panel">
               <h1>{topic.label}</h1>
               <p>{topic.intro}</p>
               <h2 className="visually-hidden">Posts</h2>
@@ -78,7 +78,7 @@ function Listing({ topic }: { topic?: Topic }) {
           {lead && <PostCard post={lead} minutes={readingMinutes(lead.slug)} />}
           <PostArchive posts={rest} />
           {!lead && (
-            <div className="search-empty glass-panel liquid-glass-surface">
+            <div className="search-empty glass-panel">
               <p>Try fewer words, or another spelling.</p>
               <div className="search-empty__actions">
                 <ControlButton onClick={clearSearch}>Clear search</ControlButton>

@@ -369,7 +369,8 @@ test('filter panel shares the lead and archive sheet and sits quietly above the 
   const panel = page.locator('.listing-tools')
   await expect(panel).toBeVisible()
   await expect(panel).not.toHaveClass(/frosted/)
-  await expect(panel).toHaveClass(/liquid-glass-surface/)
+  // The sheets are drawn by .glass-panel alone; the old class with no style is gone.
+  await expect(page.locator('.liquid-glass-surface')).toHaveCount(0)
 
   // The filters come first; the lead follows them, then the archive.
   const order = await page.locator('.post-sheet > *').evaluateAll((nodes) => nodes.map((node) => node.className.split(' ')[0]))

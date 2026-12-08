@@ -24,7 +24,7 @@ export default function PostArchive({ posts }: PostArchiveProps) {
   if (groups.length === 0) return null
 
   return (
-    <div className="post-archive glass-panel liquid-glass-surface">
+    <div className="post-archive glass-panel">
       {groups.map((group) => (
         <section className="archive-year" key={group.year}>
           <h3 className="archive-year__heading">{group.year}</h3>

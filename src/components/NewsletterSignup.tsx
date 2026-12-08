@@ -134,7 +134,7 @@ export default function NewsletterSignup({
 
   return (
     <section
-      className={`newsletter-signup newsletter-signup--${surface}${isPanel ? ' glass-panel liquid-glass-surface' : ''}`}
+      className={`newsletter-signup newsletter-signup--${surface}${isPanel ? ' glass-panel' : ''}`}
       aria-labelledby={`${emailId}-heading`}
     >
       <div className="newsletter-signup__content">

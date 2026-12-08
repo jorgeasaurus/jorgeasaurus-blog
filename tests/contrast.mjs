@@ -239,8 +239,8 @@ const probeMarkup = {
 
 export async function measureSurface(page, kind, bright) {
   const className = kind === 'hero'
-    ? 'listing-tools glass-panel liquid-glass-surface'
-    : 'post-card glass-panel liquid-glass-surface'
+    ? 'listing-tools glass-panel'
+    : 'post-card glass-panel'
   await page.evaluate(({ className: surfaceClass, html, bright: origin }) => {
     document.getElementById('contrast-probe')?.remove()
     const probe = document.createElement('section')
