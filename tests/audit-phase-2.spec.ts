@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from 'node:fs'
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { graphics, waitForField, watchGraphics } from './field.mjs'
 
 /*
   Audit baseline 2026-12-05, phase 2: SPD-2 (backdrop; its viewport matrix is
@@ -331,6 +332,33 @@ test('security headers: every kind of page loads under the enforced policy with 
     `${origin}/_vercel/insights/view`,
   ]))
 })
+
+/*
+  The listing's field draws under the enforced policy on either of its
+  engine's paths (tests/field.mjs): its code is a chunk from this origin, and
+  it runs nothing inline and starts no worker. The pointer is moved over the
+  band, which the field answers, and a pill leads to a hub.
+*/
+for (const [renderer, hardware] of [['2D', false], ['WebGL', true]] as const) {
+  test(`security headers: the listing's field draws under the enforced policy on the ${renderer} path, with nothing refused`, async ({ page, baseURL }) => {
+    await watchGraphics(page.context(), { hardware })
+    const { refused } = await serveLikeProduction(page, baseURL!)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await settled(page)
+    await waitForField(page)
+    await page.mouse.move(1200, 120)
+    await page.mouse.move(1260, 200, { steps: 6 })
+    await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
+    await expect(page.locator('.topic-intro')).toBeVisible()
+    await waitForField(page)
+    await page.mouse.move(1200, 120, { steps: 6 })
+    await page.waitForTimeout(500)
+    expect((await graphics(page)).draws > 0, 'drawn with WebGL').toBe(hardware)
+    expect(page.workers()).toEqual([])
+    expect(refused).toEqual([])
+  })
+}
 
 test('security headers: nothing is refused while following an old address, filtering, opening a post, subscribing and opening an image', async ({ page, baseURL }) => {
   const { refused } = await serveLikeProduction(page, baseURL!)

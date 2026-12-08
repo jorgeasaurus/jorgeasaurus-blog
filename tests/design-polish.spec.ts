@@ -74,7 +74,7 @@ test('the article actions are set alike', async ({ page }) => {
 
 // Four radii: sheets and the panels that float like them (28px, 22px on a
 // phone), blocks and rows inside a sheet (14px), marks inside a line of
-// text (6px), and the pill (999px). The tagline over the photograph belongs
+// text (6px), and the pill (999px). The tagline on the listing's band belongs
 // to the listing's hero, which is styled apart from this scale.
 test('every rounded corner is on the radius scale', async ({ page }) => {
   const paths = ['/', '/topics/intune', '/topics', `/${post}`, '/intune-deployments-schedule-the-rollout', '/ai-agents-changed-how-i-build-things', '/projects', '/about']
@@ -121,7 +121,7 @@ function luminance([r, g, b]: number[]) {
 
 // In light the paper sheets sit on a page a clear step darker, so a sheet's
 // edge reads at a glance. Read from the screen: the page beside a sheet and
-// the sheet just inside its edge, below the photograph's band. (Dark keeps
+// the sheet just inside its edge, below the listing's band. (Dark keeps
 // every value it had: tests/light-scheme.spec.ts.)
 for (const [name, path, sheet] of [['an article', `/${post}`, '.post-frame'], ['the listing', '/', '.post-sheet']] as const) {
   test(`in light the sheet stands apart from the page on ${name}`, async ({ browser, baseURL }) => {

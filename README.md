@@ -94,8 +94,10 @@ GitHub Actions uses the same three values as repository secrets. On pushes to `m
 - `src/pages/` contains the home, about, and post routes.
 - `src/components/` contains shared UI components.
 - `src/styles/` contains the global and app-level styling.
-- `public/images/` contains site and post assets. Post images are authored as PNG, JPEG, or GIF; `npm run build` (or `npm run optimize:images`) writes the WebP copy each article serves next to it, and the home page photograph's AVIF/WebP sizes. Commit the generated files together with `scripts/image-manifest.json`.
+- `public/images/` contains site and post assets. Post images are authored as PNG, JPEG, or GIF; `npm run build` (or `npm run optimize:images`) writes the WebP copy each article serves next to it, and the social card page's photograph in its AVIF/WebP sizes. Commit the generated files together with `scripts/image-manifest.json`.
 
 ## Notes
 
-The site is designed around a terminal-inspired aesthetic: solid sheets on a flat page, with the Colchuck Lake photograph as a band across the top of the home page and topic hubs. It has responsive mobile layouts, article hero media, and reduced-motion fallbacks.
+The site is designed around a terminal-inspired aesthetic: solid sheets on a flat page, with a drifting field of dithered green cells (drawn by [asciify-engine](https://www.npmjs.com/package/asciify-engine)) as a band across the top of the home page and topic hubs. It has responsive mobile layouts, article hero media, and reduced-motion fallbacks.
+
+The `/social-card` page's backdrop is [Colchuck Lake](https://commons.wikimedia.org/wiki/File:Colchuck_Lake_(11_October_2024)_10.jpg) by [Buidhe](https://commons.wikimedia.org/wiki/User:Buidhe), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cropped to 16:9 and converted to WebP.

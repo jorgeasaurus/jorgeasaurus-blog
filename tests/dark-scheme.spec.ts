@@ -3,7 +3,7 @@ import { contrastRatio, decodePng, measureText, parseCssColor } from './contrast
 
 /*
   The dark interface (the suite's default scheme). Code sits in a well of its
-  own, cool like the lake and darker than the green sheet. One green, the
+  own, cool and darker than the green sheet. One green, the
   accent, marks what leads somewhere or where the reader is: links in an
   article and on /about, an article's heading markers and the outline's
   current item. The author's name is the page's chrome, so it keeps the

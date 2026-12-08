@@ -1,14 +1,21 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { contrastRatio, decodePng, measureText, parseCssColor } from './contrast.mjs'
+import { contrastRatio, decodePng, maxChannelDelta, measureText, parseCssColor } from './contrast.mjs'
+import { drawn, graphics, watchGraphics } from './field.mjs'
 import { siteName } from '../src/lib/pageMetadata.mjs'
 
 /*
-  The Colchuck Lake photograph is a band across the top of the post listing
-  (the home page and each topic's hub) that fades into the page's flat tone.
-  Every other page is that tone alone. The
-  sheets are solid, nothing is frosted, and the photograph's credit is in the
-  footer only where the photograph shows. The listing's hero, the site's
-  name and its tagline, is set on the band over a mist of the page's tone.
+  A drifting field of small green cells is a band across the top of the post
+  listing (the home page and each topic's hub) that fades into the page's
+  flat tone. Every other page is that tone alone. The field's code is fetched
+  by the listing alone, once the page is up, and the field is taken down when
+  the listing is left. It holds still under reduced motion, stops drawing out
+  of view, and draws in the --sprout token of the scheme in force. The sheets
+  are solid and nothing is frosted. The listing's hero, the site's name and
+  its tagline, sits on the band where the field quiets to the page's tone.
+
+  The field is drawn with WebGL2 where the browser has hardware graphics, and
+  on a 2D canvas where it does not (tests/field.mjs): what it draws is checked
+  on both paths.
 */
 
 const post = '/powershell-try-catch-misses-errors'
@@ -29,6 +36,15 @@ const ready: Record<string, string> = {
 const banded = ['/', '/topics/intune']
 const elsewhere = Object.keys(ready).filter((path) => !banded.includes(path) && path !== '/404.html')
 const sheets = 'main .post-sheet, main .post-frame, main .about-panel, main .projects-sheet, main .content-panel'
+const fieldCode = /\/assets\/listingField-[^/]*\.js$/
+const renderers = [['2D', false], ['WebGL', true]] as const
+/* The field's paths, by the width they are read at. With WebGL, a narrower
+   field is drawn on a context the engine shares and copied onto a 2D canvas;
+   a wider one, at 1920px or 1440px on a 2x screen, gets a WebGL context of
+   its own. */
+const paths = [['2D', false, 1440], ['WebGL', true, 1440], ['WebGL on its own context', true, 1920]] as const
+// The least share of the band's upper part the field inks, by width.
+const SHARE: Record<number, number> = { 1440: 0.03, 390: 0.008 }
 
 test.beforeEach(async ({ context, baseURL }) => {
   const localOrigin = new URL(baseURL!).origin
@@ -36,9 +52,13 @@ test.beforeEach(async ({ context, baseURL }) => {
   await context.route('**/api/subscribe', (route) => route.abort())
 })
 
-async function open(browser: Browser, baseURL: string, colorScheme: 'dark' | 'light', width: number, height: number) {
-  const context = await browser.newContext({ baseURL, colorScheme, viewport: { width, height } })
+type Preferences = { reducedMotion?: 'reduce' | 'no-preference', contrast?: 'more' | 'no-preference', hardware?: boolean }
+
+async function open(browser: Browser, baseURL: string, colorScheme: 'dark' | 'light', width: number, height: number, preferences: Preferences = {}) {
+  const { reducedMotion = 'no-preference', contrast = 'no-preference', hardware = false } = preferences
+  const context = await browser.newContext({ baseURL, colorScheme, reducedMotion, contrast, viewport: { width, height } })
   await context.route((url) => url.origin !== new URL(baseURL).origin, (route) => route.abort())
+  await watchGraphics(context, { hardware })
   return context
 }
 
@@ -46,15 +66,34 @@ async function arrive(page: Page, path: string) {
   await page.goto(path)
   await expect(page.locator(ready[path])).toBeVisible()
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none !important;transition:none !important}' })
-  await page.evaluate(async () => {
-    await document.fonts.ready
-    const stage = document.querySelector('.wallpaper-stage')
-    const match = stage && getComputedStyle(stage).backgroundImage.match(/url\(["']?(.*?)["']?\)/)
-    if (!match) return
-    const image = new Image()
-    image.src = match[1]
-    await image.decode()
+  await page.evaluate(() => document.fonts.ready)
+  if (banded.includes(path)) await expect.poll(async () => (await drawn(page)).lit, `the field on ${path}`).toBeGreaterThan(0)
+}
+
+/* The field drew on the path asked for: WebGL draw calls on the one, none on
+   the other. */
+async function expectRenderer(page: Page, hardware: boolean) {
+  const { draws } = await graphics(page)
+  if (hardware) expect(draws, 'WebGL draw calls').toBeGreaterThan(0)
+  else expect(draws, 'WebGL draw calls').toBe(0)
+}
+
+/* Every error and warning the page reports. The site's analytics are not
+   reachable from the tests: they are answered with an empty script, so that
+   nothing but the page's own failures is reported. SwiftShader's notes on
+   its own speed (a "GL Driver Message" of type Performance) are not the
+   page's. */
+async function watchErrors(page: Page, baseURL: string) {
+  const origin = new URL(baseURL).origin
+  await page.route((url) => url.origin !== origin || url.pathname.startsWith('/_vercel/'), (route) => route.fulfill({ contentType: 'text/javascript', body: '' }))
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (!['error', 'warning'].includes(message.type())) return
+    if (/GL Driver Message \(OpenGL, Performance/.test(message.text())) return
+    errors.push(message.text())
   })
+  return errors
 }
 
 function pixel(image: ReturnType<typeof decodePng>, x: number, y: number) {
@@ -83,49 +122,205 @@ function frosted(page: Page) {
 }
 
 for (const [width, height] of [[1440, 900], [390, 844]] as const) {
-  test(`only the listing fetches and draws the photograph, and only it credits it, at ${width}px`, async ({ page }) => {
+  test(`only the listing fetches the field's code and draws the field, and no page credits a photograph, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const requested: string[] = []
     page.on('request', (request) => requested.push(new URL(request.url()).pathname))
     const photographs = () => requested.filter((path) => path.startsWith('/images/site/'))
+    const code = () => requested.filter((path) => fieldCode.test(path))
 
-    for (const path of elsewhere) {
+    for (const path of [...elsewhere, '/404.html']) {
       requested.length = 0
       await arrive(page, path)
       await page.waitForTimeout(200)
-      // Vercel answers a missing path with 404.html, checked below.
-      if (path !== missing) expect(photographs(), path).toEqual([])
-      await expect(page.locator('.wallpaper-stage'), path).toHaveCount(0)
+      expect(photographs(), path).toEqual([])
+      expect(code(), path).toEqual([])
+      await expect(page.locator('.listing-field'), path).toHaveCount(0)
+      await expect(page.locator('canvas'), path).toHaveCount(0)
       await expect(page.locator('footer.site-footer'), path).toHaveCount(1)
       await expect(page.locator('.backdrop-credit'), path).toHaveCount(0)
     }
-    requested.length = 0
-    await arrive(page, '/404.html')
-    await page.waitForTimeout(200)
-    expect(photographs(), '/404.html').toEqual([])
 
     requested.length = 0
     await arrive(page, '/')
-    await expect(page.locator('.wallpaper-stage')).toHaveCount(1)
-    await expect.poll(photographs).toHaveLength(1)
-    await expect(page.locator('footer.site-footer .backdrop-credit')).toHaveCount(1)
+    await expect(page.locator('.listing-field canvas')).toHaveCount(1)
+    await expect(page.locator('canvas')).toHaveCount(1)
+    expect(code()).toHaveLength(1)
+    expect(photographs()).toEqual([])
+    await expect(page.locator('.backdrop-credit')).toHaveCount(0)
 
-    // A pill leads to a hub on the same listing: the band and its credit stay,
-    // and so does All's way back.
+    // A pill leads to a hub on the same listing: the field stays, and so does
+    // All's way back.
     const pills = page.getByRole('group', { name: 'Category quick filters' })
     await pills.getByRole('link', { name: /^Intune\b/ }).click()
     await expect(page).toHaveURL(/\/topics\/intune$/)
-    await expect(page.locator('.wallpaper-stage')).toHaveCount(1)
-    await expect(page.locator('footer.site-footer .backdrop-credit')).toHaveCount(1)
+    await expect(page.locator('canvas')).toHaveCount(1)
     requested.length = 0
     await arrive(page, '/topics/intune')
-    await expect.poll(photographs).toHaveLength(1)
+    await expect(page.locator('.listing-field canvas')).toHaveCount(1)
+    expect(code()).toHaveLength(1)
     await pills.getByRole('link', { name: /^All\b/ }).click()
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.locator('.wallpaper-stage')).toHaveCount(1)
-    await expect(page.locator('.backdrop-credit')).toHaveCount(1)
+    await expect(page.locator('.listing-field canvas')).toHaveCount(1)
+    await expect(page.locator('.backdrop-credit')).toHaveCount(0)
   })
 }
+
+for (const [renderer, hardware, width] of paths) {
+  /*
+    Leaving the listing takes the field down: its canvas leaves the page and
+    a WebGL context of its own is lost, so the browser's cap on live contexts
+    (16 in Chrome) is never reached. Coming back mounts one field again.
+    Nothing on the way reports an error or a warning.
+  */
+  test(`leaving the listing takes the field down, and twenty round trips to a post leave one canvas and no more live contexts, on the ${renderer} path`, async ({ browser, baseURL }) => {
+    test.setTimeout(120_000)
+    const context = await open(browser, baseURL!, 'dark', width, 900, { hardware })
+    const page = await context.newPage()
+    const errors = await watchErrors(page, baseURL!)
+    await arrive(page, '/')
+    const first = await graphics(page)
+    expect(first.live, 'live WebGL contexts once the field is up').toBeLessThanOrEqual(2)
+
+    for (let trip = 1; trip <= 20; trip += 1) {
+      await page.locator('.post-card--featured .post-card-link').click()
+      await expect(page.locator('.post-frame'), `trip ${trip}`).toBeVisible()
+      await expect(page.locator('canvas'), `on the post, trip ${trip}`).toHaveCount(0)
+      await page.goBack()
+      await expect(page.locator(ready['/']), `trip ${trip}`).toBeVisible()
+      await expect(page.locator('canvas'), `home again, trip ${trip}`).toHaveCount(1)
+      expect((await graphics(page)).live, `live WebGL contexts, trip ${trip}`).toBeLessThanOrEqual(first.live)
+    }
+    await expect.poll(async () => (await drawn(page)).lit, 'the field draws again').toBeGreaterThan(0)
+
+    // By a pill to a hub, the field stays; by the bar to the about page, it goes.
+    await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
+    await expect(page.locator(ready['/topics/intune'])).toBeVisible()
+    await expect(page.locator('.listing-field canvas')).toHaveCount(1)
+    await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'About' }).click()
+    await expect(page.locator(ready['/about'])).toBeVisible()
+    await expect(page.locator('canvas')).toHaveCount(0)
+
+    expect((await graphics(page)).live, 'live WebGL contexts after the round trips').toBeLessThanOrEqual(first.live)
+    await expectRenderer(page, hardware)
+    expect(errors).toEqual([])
+    await context.close()
+  })
+
+  /*
+    Reduced motion asks for a still frame: it is drawn, and stays. The field
+    otherwise drifts, and stops drawing once scrolled out of view.
+  */
+  test(`the field drifts, holds a still frame under reduced motion, and stops drawing out of view, on the ${renderer} path`, async ({ browser, baseURL }) => {
+    test.setTimeout(60_000)
+    const still = await open(browser, baseURL!, 'dark', width, 900, { hardware, reducedMotion: 'reduce' })
+    let page = await still.newPage()
+    await arrive(page, '/')
+    const frame = await drawn(page)
+    expect(frame.lit, 'a frame is drawn').toBeGreaterThan(0)
+    await page.waitForTimeout(1000)
+    expect(await drawn(page), 'a still frame').toEqual(frame)
+    // Motion asked for again, it drifts.
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect.poll(async () => (await drawn(page)).print, 'drifting once motion is allowed').not.toBe(frame.print)
+    await expectRenderer(page, hardware)
+    await still.close()
+
+    const moving = await open(browser, baseURL!, 'dark', width, 900, { hardware })
+    page = await moving.newPage()
+    await arrive(page, '/')
+    const start = await drawn(page)
+    await expect.poll(async () => (await drawn(page)).print, 'drifting').not.toBe(start.print)
+
+    const bottom = await page.locator('.listing-field').evaluate((band) => band.getBoundingClientRect().bottom)
+    await page.evaluate((y) => window.scrollTo(0, y), bottom + 300)
+    await page.waitForTimeout(500)
+    const away = { frame: await drawn(page), draws: (await graphics(page)).draws }
+    await page.waitForTimeout(1200)
+    expect(await drawn(page), 'out of view, the frame stays').toEqual(away.frame)
+    expect((await graphics(page)).draws, 'out of view, no WebGL draw calls').toBe(away.draws)
+
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect.poll(async () => (await drawn(page)).print, 'drifting again in view').not.toBe(away.frame.print)
+    await moving.close()
+  })
+
+  /*
+    The field's ink is the --sprout token of the scheme in force, read again
+    when the scheme changes while the page is open.
+  */
+  test(`the field draws in the --sprout token and follows the scheme as it changes, on the ${renderer} path`, async ({ browser, baseURL }) => {
+    const context = await open(browser, baseURL!, 'dark', width, 900, { hardware })
+    const page = await context.newPage()
+    await arrive(page, '/')
+    for (const colorScheme of ['dark', 'light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      const token = await page.evaluate(() => {
+        const hex = getComputedStyle(document.documentElement).getPropertyValue('--sprout').trim()
+        return [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16))
+      })
+      await expect.poll(async () => {
+        const { ink } = await drawn(page)
+        return Math.max(...ink.map((channel, index) => Math.abs(channel - token[index])))
+      }, `the ink in ${colorScheme} against --sprout ${token}`).toBeLessThanOrEqual(3)
+    }
+    await expectRenderer(page, hardware)
+    await context.close()
+  })
+}
+
+/*
+  The band lies under the page, so the pointer reaches the field through the
+  shell, which passes its moves on: the cells round a pointer resting on the
+  band light up (the lantern), and cells far from it do not change. Read on
+  the still frame drawn under reduced motion, so the drift does not move them.
+*/
+test('a pointer resting on the band lights the field\'s cells round it', async ({ browser, baseURL }) => {
+  const context = await open(browser, baseURL!, 'dark', 1440, 900, { hardware: true, reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  await arrive(page, '/')
+  const resting = { x: 1320, y: 200 }
+  const far = { x: 80, y: 200 }
+  const before = decodePng(await page.screenshot({ type: 'png' }))
+  await page.mouse.move(resting.x - 40, resting.y)
+  await page.mouse.move(resting.x, resting.y, { steps: 8 })
+  await page.waitForTimeout(800)
+  const after = decodePng(await page.screenshot({ type: 'png' }))
+  expect(maxChannelDelta(before, after, resting, 48), 'the cells round the pointer').toBeGreaterThan(60)
+  expect(maxChannelDelta(before, after, far, 48), 'cells far from the pointer').toBe(0)
+  await expectRenderer(page, true)
+  await context.close()
+})
+
+/*
+  A listing left before the field's code arrives never mounts it, and the
+  field mounts when the listing is back.
+*/
+test('a listing left before the field\'s code arrives does not mount the field', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(fieldCode, async (route) => {
+    await held
+    await route.continue()
+  })
+  const asked = page.waitForRequest(fieldCode, { timeout: 10_000 })
+  await page.goto('/')
+  await expect(page.locator(ready['/'])).toBeVisible()
+  await asked
+  await page.locator('.post-card--featured .post-card-link').click()
+  await expect(page.locator(ready[post])).toBeVisible()
+  const answered = page.waitForResponse(fieldCode)
+  release()
+  await answered
+  await page.waitForTimeout(500)
+  await expect(page.locator('.listing-field')).toHaveCount(0)
+  await expect(page.locator('canvas')).toHaveCount(0)
+
+  await page.goBack()
+  await expect(page.locator('.listing-field canvas')).toHaveCount(1)
+})
 
 for (const scheme of ['dark', 'light'] as const) {
   test(`nothing is frosted on any page, its menu or its lightbox in ${scheme}`, async ({ browser, baseURL }) => {
@@ -156,29 +351,39 @@ for (const scheme of ['dark', 'light'] as const) {
   })
 
   for (const [width, height] of [[1440, 900], [390, 844]] as const) {
-    test(`the home band fades into the page tone and scrolls away at ${width}px in ${scheme}`, async ({ browser, baseURL }) => {
+    test(`the home band shows the field, fades into the page tone and scrolls away at ${width}px in ${scheme}`, async ({ browser, baseURL }) => {
       const context = await open(browser, baseURL!, scheme, width, height)
       const page = await context.newPage()
       await arrive(page, '/')
       const page_ = await tone(page)
       const read = await page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
-        return { band: box('.wallpaper-stage').toJSON(), bar: box('.topbar').toJSON(), sheet: box('.post-sheet').toJSON() }
+        return { band: box('.listing-field').toJSON(), bar: box('.topbar').toJSON(), sheet: box('.post-sheet').toJSON() }
       })
       // A band at the top of the page, shorter than the window: not a backdrop.
       expect(read.band.top).toBe(0)
       expect(read.band.bottom).toBeLessThan(height - 48)
 
-      // In the margin beside the sheet, clear of the bar and every sheet: the
-      // photograph between the bar and the sheet, the tone at the band's foot
-      // and below it.
+      // With the bar and the page's content hidden, the band's upper part is
+      // the field: a share of its pixels are ink, well off the page's tone.
+      const hidden = await page.addStyleTag({ content: '.site-header, main, .site-footer { visibility: hidden !important }' })
+      const bare = decodePng(await page.screenshot({ type: 'png' }))
+      await hidden.evaluate((style) => style.remove())
+      let inked = 0
+      let counted = 0
+      for (let y = 0; y < read.band.bottom * 0.6; y += 2) {
+        for (let x = 0; x < width; x += 2) {
+          counted += 1
+          if (Math.max(...pixel(bare, x, y).map((channel, index) => Math.abs(channel - page_[index]))) > 24) inked += 1
+        }
+      }
+      const share = inked / counted
+      test.info().annotations.push({ type: 'ink', description: share.toFixed(3) })
+      expect(share, 'the share of the band\'s upper part in ink').toBeGreaterThan(SHARE[width])
+
+      // In the margin beside the sheet: the tone at the band's foot and below it.
       const x = 3
       const image = decodePng(await page.screenshot({ type: 'png' }))
-      const photograph = [] as number[]
-      for (let y = read.bar.bottom + 8; y < read.sheet.top; y += 4) {
-        photograph.push(Math.max(...pixel(image, x, y).map((channel, index) => Math.abs(channel - page_[index]))))
-      }
-      expect(Math.max(...photograph), 'the photograph shows above the sheet').toBeGreaterThan(24)
       const foot = pixel(image, x, read.band.bottom - 1)
       expect(Math.max(...foot.map((channel, index) => Math.abs(channel - page_[index]))), `the band's foot ${foot}`).toBeLessThanOrEqual(3)
       // On a phone the margin is within reach of the sheet's shade in dark.
@@ -219,7 +424,7 @@ for (const scheme of ['dark', 'light'] as const) {
             box: sheet.getBoundingClientRect().toJSON(),
             radius: Number.parseFloat(getComputedStyle(sheet).borderTopLeftRadius),
             fill: getComputedStyle(segment).backgroundColor,
-            band: document.querySelector('.wallpaper-stage')?.getBoundingClientRect().bottom ?? 0,
+            band: document.querySelector('.listing-field')?.getBoundingClientRect().bottom ?? 0,
           }
         }, sheets)
         const fill = parseCssColor(read.fill).slice(0, 3)
@@ -255,7 +460,7 @@ for (const scheme of ['dark', 'light'] as const) {
   })
 
   // A listing's segments meet at a hairline drawn on the sheet: nothing
-  // behind the sheet, the photograph or the page, shows through the seam.
+  // behind the sheet, the field or the page, shows through the seam.
   test(`a listing's segments meet at a hairline drawn on the sheet in ${scheme}`, async ({ browser, baseURL }) => {
     for (const [width, height] of [[1440, 900], [390, 844]] as const) {
       const context = await open(browser, baseURL!, scheme, width, height)
@@ -294,7 +499,7 @@ test('on a phone the listing\'s hero sits on the band below the bar, and a page 
       await page.locator(ready[path]).first().waitFor()
       return page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().toJSON()
-        return { bar: box('.topbar'), hero: box('.listing-hero'), tagline: box('.site-tagline'), band: box('.wallpaper-stage') }
+        return { bar: box('.topbar'), hero: box('.listing-hero'), tagline: box('.site-tagline'), band: box('.listing-field') }
       })
     }
     for (const path of banded) {
@@ -322,7 +527,7 @@ test('the home page\'s heading is the site\'s name, set on the band with the tag
       const box = (selector: string) => element(selector).getBoundingClientRect().toJSON()
       const size = (selector: string) => Number.parseFloat(getComputedStyle(element(selector)).fontSize)
       return {
-        bar: box('.topbar'), band: box('.wallpaper-stage'), sheet: box('.post-sheet'),
+        bar: box('.topbar'), band: box('.listing-field'), sheet: box('.post-sheet'),
         name: box('main h1'), tagline: box('main .site-tagline'),
         nameSize: size('main h1'), taglineSize: size('main .site-tagline'),
         overflow: document.documentElement.scrollWidth - innerWidth,
@@ -444,74 +649,87 @@ test('the top bar holds still between the home page, a hub and a post', async ({
 })
 
 /*
-  The hero's type against the worst pixel of the photograph and its mist
-  under it, read once the photograph has drawn. The name, painted on the
-  home page alone, is large text (3:1). The tagline is not (4.5:1). With
-  more contrast asked for, the mist is denser.
+  The hero's type against the worst pixel of the field under it. The name,
+  painted on the home page alone, is large text (3:1); the tagline is not
+  (4.5:1). Each is read with the pointer resting on it, where the field's
+  lantern lights the cells, over several frames as the field drifts, and
+  again on the still frame drawn under reduced motion. The hub is reached by
+  its pill, as a reader reaches it, so the field is the home page's own.
 */
-const heroWidths = [320, 390, 768, 1024, 1440, 1920]
-for (const scheme of ['dark', 'light'] as const) {
-  for (const contrast of ['no-preference', 'more'] as const) {
-    test(`the hero's name and tagline clear AA on the band from 320 to 1920px in ${scheme}, contrast ${contrast}`, async ({ browser, baseURL }) => {
-      test.setTimeout(90_000)
-      const readings: string[] = []
-      for (const width of heroWidths) {
-        const context = await open(browser, baseURL!, scheme, width, 900)
-        const page = await context.newPage()
-        await page.emulateMedia({ colorScheme: scheme, contrast })
-        for (const path of banded) {
-          await arrive(page, path)
-          const type = [['tagline', 'main .listing-hero .site-tagline', 4.5]] as [string, string, number][]
-          if (path === '/') type.unshift(['name', 'main h1.listing-hero__name', 3])
-          for (const [label, selector, floor] of type) {
-            const reading = await measureText(page, selector)
-            readings.push(`${path} ${width} ${label} ${reading.ratio.toFixed(2)}`)
-            expect(reading.ratio, `${label} on ${path} at ${width} on rgb(${reading.background.join(',')})`).toBeGreaterThanOrEqual(floor)
-          }
-        }
-        await context.close()
-      }
-      test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
-      console.log(`${scheme}, contrast ${contrast}: ${readings.join('; ')}`)
-    })
+type Reading = [label: string, selector: string, floor: number]
+const hero: Record<string, Reading[]> = {
+  '/': [['name', 'main h1.listing-hero__name', 3], ['tagline', 'main .listing-hero .site-tagline', 4.5]],
+  '/topics/intune': [['tagline', 'main .listing-hero .site-tagline', 4.5]],
+}
+
+async function readHero(page: Page, path: string, frames: number, readings: string[], where: string, hideOthers = false) {
+  for (const [label, selector, floor] of hero[path]) {
+    const others = hideOthers ? hero[path].map(([, other]) => other).filter((other) => other !== selector) : []
+    const hidden = others.length > 0 ? await page.addStyleTag({ content: `${others.join(', ')} { visibility: hidden !important }` }) : null
+    const box = await page.locator(selector).evaluate((element) => element.getBoundingClientRect().toJSON())
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 })
+    await page.waitForTimeout(300)
+    const reading = await measureText(page, selector, { frames, interval: 300 })
+    await hidden?.evaluate((style) => style.remove())
+    readings.push(`${where} ${path} ${label} ${reading.ratio.toFixed(2)}`)
+    expect(reading.ratio, `${label} on ${path} ${where} on rgb(${reading.background.join(',')})`).toBeGreaterThanOrEqual(floor)
   }
 }
 
-/*
-  A reader may set a larger font size in the browser. The hero's type grows
-  with it and, at twice the default, runs far past the middle of the page,
-  so the mist must reach as far, up to where the narrower mist begins
-  (2000px here). The name and the tagline are each read with the other
-  hidden: at this size the glyphs of one reach into the other's text box.
-*/
-test('with the browser\'s font size doubled, the hero\'s name and tagline clear AA on the band in dark and light', async ({ browser, baseURL }) => {
-  test.setTimeout(90_000)
-  const readings: string[] = []
+const heroWidths = [320, 390, 768, 1024, 1440, 1920]
+for (const [renderer, hardware] of renderers) {
   for (const scheme of ['dark', 'light'] as const) {
-    for (const width of [1024, 1440, 2000]) {
-      const context = await open(browser, baseURL!, scheme, width, 900)
-      const page = await context.newPage()
-      // The browser's own font size setting: it sets the root's size and
-      // what an em in a media query measures.
-      const session = await context.newCDPSession(page)
-      await session.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } })
-      for (const path of banded) {
-        await arrive(page, path)
-        expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px')
-        const type = [['tagline', 'main .listing-hero .site-tagline', 4.5]] as [string, string, number][]
-        if (path === '/') type.unshift(['name', 'main h1.listing-hero__name', 3])
-        for (const [label, selector, floor] of type) {
-          const others = type.map(([, other]) => other).filter((other) => other !== selector)
-          const hidden = others.length > 0 ? await page.addStyleTag({ content: `${others.join(', ')} { visibility: hidden !important }` }) : null
-          const reading = await measureText(page, selector)
-          await hidden?.evaluate((style) => style.remove())
-          readings.push(`${scheme} ${path} ${width} ${label} ${reading.ratio.toFixed(2)}`)
-          expect(reading.ratio, `${label} on ${path} at ${width} in ${scheme} on rgb(${reading.background.join(',')})`).toBeGreaterThanOrEqual(floor)
+    for (const contrast of ['no-preference', 'more'] as const) {
+      test(`the hero's name and tagline clear AA over the field from 320 to 1920px, drifting and still, on the ${renderer} path in ${scheme}, contrast ${contrast}`, async ({ browser, baseURL }) => {
+        test.setTimeout(240_000)
+        const readings: string[] = []
+        for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+          for (const width of heroWidths) {
+            const context = await open(browser, baseURL!, scheme, width, 900, { hardware, reducedMotion, contrast })
+            const page = await context.newPage()
+            const where = `at ${width}${reducedMotion === 'reduce' ? ', still' : ''}`
+            await arrive(page, '/')
+            await readHero(page, '/', reducedMotion === 'reduce' ? 1 : 3, readings, where)
+            await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
+            await expect(page.locator(ready['/topics/intune'])).toBeVisible()
+            await readHero(page, '/topics/intune', reducedMotion === 'reduce' ? 1 : 3, readings, where)
+            await expectRenderer(page, hardware)
+            await context.close()
+          }
         }
-      }
-      await context.close()
+        test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
+        console.log(`${renderer}, ${scheme}, contrast ${contrast}: ${readings.join('; ')}`)
+      })
     }
   }
-  test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
-  console.log(`font size doubled: ${readings.join('; ')}`)
-})
+
+  /*
+    A reader may set a larger font size in the browser. The hero's type grows
+    with it, and the field quiets round the larger hero. The name and the
+    tagline are each read with the other hidden: at this size the glyphs of
+    one reach into the other's text box.
+  */
+  test(`with the browser's font size doubled, the hero's name and tagline clear AA over the field in dark and light, on the ${renderer} path`, async ({ browser, baseURL }) => {
+    test.setTimeout(180_000)
+    const readings: string[] = []
+    for (const scheme of ['dark', 'light'] as const) {
+      for (const width of [390, 1024, 1440, 2000]) {
+        const context = await open(browser, baseURL!, scheme, width, 900, { hardware })
+        const page = await context.newPage()
+        // The browser's own font size setting: it sets the root's size and
+        // what an em in a media query measures.
+        const session = await context.newCDPSession(page)
+        await session.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } })
+        for (const path of banded) {
+          await arrive(page, path)
+          expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px')
+          await readHero(page, path, 3, readings, `${scheme} at ${width}`, true)
+        }
+        await expectRenderer(page, hardware)
+        await context.close()
+      }
+    }
+    test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
+    console.log(`${renderer}, font size doubled: ${readings.join('; ')}`)
+  })
+}

@@ -1,12 +1,11 @@
 import type { MouseEvent, ReactNode } from 'react'
 import Topbar from './Topbar'
-import WallpaperStage from './WallpaperStage'
+import ListingField from './ListingField'
 import SiteFooter from './SiteFooter'
 
 interface PageShellProps {
   className?: string
-  // On the listing: the photograph as a band across the top of the page,
-  // and its credit in the footer.
+  // On the listing: the drifting field as a band across the top of the page.
   band?: boolean
   // On a post, its slug: the footer's YouTube link is tagged with it (CRO-2).
   campaign?: string
@@ -15,7 +14,7 @@ interface PageShellProps {
 
 /*
   Every page's frame (A11Y-3): a link past the navigation to the page's
-  content, the listing's photograph, the site header holding the
+  content, the listing's band, the site header holding the
   navigation, the page's own content in <main id="main">, and the footer. The
   header and the footer sit beside <main>, not inside it, so each is a
   landmark of its own.
@@ -24,14 +23,14 @@ export default function PageShell({ className, band = false, campaign, children 
   return (
     <div className={className ? `blog-shell ${className}` : 'blog-shell'}>
       <a className="skip-link" href="#main" onClick={skipToMain}>Skip to content</a>
-      {band && <WallpaperStage />}
+      {band && <ListingField />}
       <header className="site-header">
         <Topbar />
       </header>
       <main id="main" className="page-main" tabIndex={-1}>
         {children}
       </main>
-      <SiteFooter campaign={campaign} credit={band} />
+      <SiteFooter campaign={campaign} />
     </div>
   )
 }

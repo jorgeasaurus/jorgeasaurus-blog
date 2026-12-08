@@ -1,12 +1,11 @@
 import usePageMetadata from '../hooks/usePageMetadata'
-import WallpaperStage from '../components/WallpaperStage'
 
 export default function SocialCard() {
   usePageMetadata('social-card')
 
   return (
     <main className="social-card-page" aria-label="Jorgeasaurus social preview">
-      <WallpaperStage />
+      <div className="wallpaper-stage" aria-hidden="true" />
       <section className="social-card-panel" aria-label="Jorgeasaurus">
         <div className="social-card-brand">
           <span aria-hidden="true">&gt;</span>

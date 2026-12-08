@@ -9,7 +9,8 @@ import { decodePng } from './contrast.mjs'
   scrolls a phone sideways; prose is 18px in one measure of about 66
   characters on desktop, with code, tables and images wider; tags
   are quiet links again; the chrome keeps a plate in forced colours; phones
-  get the smaller wallpaper; scrollable code takes keyboard focus.
+  get the social card's smaller photograph; scrollable code takes keyboard
+  focus.
 */
 
 const slugs = [...readFileSync(new URL('../src/content/posts.ts', import.meta.url), 'utf8').matchAll(/slug: '([^']+)'/g)].map((match) => match[1])
@@ -469,7 +470,7 @@ test('in forced colours the top bar keeps a Canvas plate and a CanvasText edge',
     expect(read.widths).toEqual(['1px', '1px', '1px', '1px'])
     expect(read.colors).toEqual([read.system.text])
     expect(read.styles).toEqual(['solid'])
-    // The home sheets sit on the canvas too, not on the photograph.
+    // The home sheets sit on the canvas too, not on the band.
     const sheets = await page.locator('.post-sheet > *').evaluateAll((nodes) => [...new Set(nodes.map((node) => getComputedStyle(node).backgroundColor))])
     expect(sheets).toEqual([read.system.canvas])
     for (const path of ['/about', '/projects', '/no-such-page', post]) {
@@ -487,8 +488,9 @@ test('in forced colours the top bar keeps a Canvas plate and a CanvasText edge',
   }
 })
 
-// SPD-2: the backdrop is chosen by viewport width and pixel density, as AVIF
-// where the browser takes it, and the 3840px master is never downloaded.
+// SPD-2: the social card's photograph is chosen by viewport width and pixel
+// density, as AVIF where the browser takes it, and the 3840px master is
+// never downloaded. No other page fetches it.
 for (const [width, height, scale, expected] of [
   [390, 844, 3, '/images/site/wallpaper-1080w.avif'],
   [900, 1200, 2, '/images/site/wallpaper-1080w.avif'],
@@ -507,8 +509,8 @@ for (const [width, height, scale, expected] of [
     const page = await context.newPage()
     const requested: string[] = []
     page.on('request', (request) => requested.push(new URL(request.url()).pathname))
-    await page.goto('/')
-    await expect(page.locator('.post-card')).toBeVisible()
+    await page.goto('/social-card')
+    await expect(page.locator('.social-card-panel')).toBeVisible()
     await expect.poll(() => requested.includes(expected)).toBe(true)
     await page.waitForTimeout(300)
     expect(requested.filter((path) => path.startsWith('/images/site/'))).toEqual([expected])

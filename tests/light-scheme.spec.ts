@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { brightestWindow, darkestWindow, decodePng, maxChannelDelta, measureBrightestGlass, measureText } from './contrast.mjs'
+import { waitForField } from './field.mjs'
 
 /*
   The light interface: chosen by the reader's system alone. Every check here
@@ -38,10 +39,10 @@ async function waitForWallpaper(page: Page) {
   })
 }
 
-test('small text on a sheet clears WCAG AA over the brightest and the darkest of the photograph in light', async ({ page }) => {
+test('small text on a sheet clears WCAG AA over the brightest and the darkest of the band in light', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
-  await waitForWallpaper(page)
+  await waitForField(page)
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('light')
   for (const [label, pick] of [['brightest', brightestWindow], ['darkest', darkestWindow]] as const) {
     const reading = await measureBrightestGlass(page, pick)
@@ -50,11 +51,11 @@ test('small text on a sheet clears WCAG AA over the brightest and the darkest of
       .join('; ')
     console.log(`light ${label} window ${reading.bright.x},${reading.bright.y} L=${reading.bright.luminance.toFixed(3)}; ${described}`)
     for (const sample of [...reading.card, ...reading.hero]) {
-      expect(sample.ratio, `${sample.name} over the ${label} of the photograph`).toBeGreaterThanOrEqual(4.5)
+      expect(sample.ratio, `${sample.name} over the ${label} of the band`).toBeGreaterThanOrEqual(4.5)
     }
   }
-  // The tagline sits on the photograph itself, over the hero's mist.
-  const tagline = await measureText(page, '.site-tagline')
+  // The tagline sits on the band, where the field quiets round the hero.
+  const tagline = await measureText(page, '.site-tagline', { frames: 3, interval: 300 })
   expect(tagline.ratio, `the tagline on rgb(${tagline.background.join(',')})`).toBeGreaterThanOrEqual(4.5)
 })
 

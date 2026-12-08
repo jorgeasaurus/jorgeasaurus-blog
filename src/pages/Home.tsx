@@ -40,8 +40,8 @@ export default function Home() {
   same sheet (the page is not remounted), so pressing one changes what is
   below the pills and never moves them. A hub names its topic under them.
   A search narrows the listing as it is typed; when it finds nothing, the
-  sheet says so and offers the way back. The photograph shows across the top
-  of the listing, the home page and every hub alike. On the home page the
+  sheet says so and offers the way back. The drifting field shows across the
+  top of the listing, the home page and every hub alike. On the home page the
   site's name is set on it as the page's heading, with the tagline under it.
   On a hub the topic's own heading leads, so the hero is the tagline alone.
   The name's line stays, unpainted and hidden from assistive technology, so

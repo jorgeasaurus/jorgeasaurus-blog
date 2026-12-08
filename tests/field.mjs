@@ -1,0 +1,103 @@
+/*
+  Reading the listing's field (src/lib/listingField.ts) in a test.
+
+  The field is drawn with WebGL2 where the browser has hardware graphics, and
+  on a 2D canvas where it does not. Chrome here has no GPU: it draws WebGL
+  with SwiftShader, a software renderer, which the field's engine reads from
+  the renderer's name and passes over for the 2D path.
+
+  `watchGraphics(context)` counts, on every page of the context, the WebGL
+  contexts made, those of them not yet lost (live), and the draw calls made
+  with them. It holds every context it counts, so one is let go only when
+  the engine loses it. With `{ hardware: true }`
+  the renderer also reports a hardware name, so the engine takes its WebGL
+  path, which SwiftShader then draws. A test of either path reads the counts
+  with `graphics(page)` to show which path drew. Each WebGL context keeps its
+  last frame (preserveDrawingBuffer), so `drawn(page)` can copy what the
+  field's canvas shows, on either path, and read it.
+*/
+function watch(hardware) {
+  const counts = { contexts: 0, draws: 0 }
+  const made = []
+  Object.defineProperty(window, '__graphics', {
+    value: () => ({ ...counts, live: made.filter((context) => !context.isContextLost()).length }),
+  })
+  for (const Canvas of [globalThis.HTMLCanvasElement, globalThis.OffscreenCanvas].filter(Boolean)) {
+    const getContext = Canvas.prototype.getContext
+    Canvas.prototype.getContext = function (kind, attributes, ...rest) {
+      const webgl = String(kind).startsWith('webgl')
+      const context = getContext.call(this, kind, webgl ? { ...attributes, preserveDrawingBuffer: true } : attributes, ...rest)
+      if (context && webgl && !made.includes(context)) {
+        made.push(context)
+        counts.contexts += 1
+      }
+      return context
+    }
+  }
+  for (const Context of [globalThis.WebGLRenderingContext, globalThis.WebGL2RenderingContext].filter(Boolean)) {
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+      const draw = Context.prototype[name]
+      if (!draw) continue
+      Context.prototype[name] = function (...rest) {
+        counts.draws += 1
+        return draw.apply(this, rest)
+      }
+    }
+    if (!hardware) continue
+    const getParameter = Context.prototype.getParameter
+    Context.prototype.getParameter = function (name) {
+      // UNMASKED_RENDERER_WEBGL and RENDERER
+      if (name === 0x9246 || name === 0x1f01) return 'ANGLE (Hardware GPU)'
+      return getParameter.call(this, name)
+    }
+  }
+}
+
+export async function watchGraphics(context, { hardware = false } = {}) {
+  await context.addInitScript(watch, hardware)
+}
+
+export function graphics(page) {
+  return page.evaluate(() => window.__graphics())
+}
+
+/* What the field has drawn, copied from its canvas: how many pixels carry
+   ink, the commonest ink of those at least half covered, and a fingerprint
+   of the whole frame, which changes as the field moves. A WebGL canvas reads
+   back only under watchGraphics. */
+export function drawn(page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector('.listing-field canvas')
+    if (!canvas?.width || !canvas.height) return { lit: 0, ink: [], print: 0 }
+    const copy = document.createElement('canvas')
+    copy.width = canvas.width
+    copy.height = canvas.height
+    const context = copy.getContext('2d')
+    context.drawImage(canvas, 0, 0)
+    const data = context.getImageData(0, 0, copy.width, copy.height).data
+    const inks = new Map()
+    let lit = 0
+    let print = 0
+    for (let index = 0; index < data.length; index += 4) {
+      print = (Math.imul(print, 31) + data[index] + data[index + 1] * 257 + data[index + 2] * 65_537 + data[index + 3] * 16_777_259) | 0
+      if (data[index + 3] === 0) continue
+      lit += 1
+      if (data[index + 3] < 128) continue
+      const key = (data[index] << 16) | (data[index + 1] << 8) | data[index + 2]
+      inks.set(key, (inks.get(key) ?? 0) + 1)
+    }
+    const [key] = [...inks].reduce((most, next) => (next[1] > most[1] ? next : most), [0, 0])
+    return { lit, ink: [key >> 16, (key >> 8) & 255, key & 255], print }
+  })
+}
+
+/* Resolves once the field has drawn ink; throws if it has not within
+   `timeout` ms. */
+export async function waitForField(page, timeout = 5000) {
+  const start = Date.now()
+  for (;;) {
+    if ((await drawn(page)).lit > 0) return
+    if (Date.now() - start > timeout) throw new Error('the listing\'s field drew nothing')
+    await page.waitForTimeout(100)
+  }
+}

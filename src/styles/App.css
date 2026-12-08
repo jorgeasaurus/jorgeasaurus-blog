@@ -1,17 +1,19 @@
 /*
-  One light source: the sky in the Colchuck Lake photograph, which shows as a
-  band across the top of the post listing and fades into the page's flat tone.
+  One light source, high on the left, over the page's flat tone. Across the
+  top of the post listing a band of green cells drifts over that tone and
+  fades into it (src/lib/listingField.ts).
 
   Every surface is derived from it.
   - Material: one solid sheet, a step off the page tone. Nothing is
     translucent and nothing is blurred, so reading text never sits on the
-    photograph; only the listing's name and tagline do, over a mist.
+    field; the listing's name and tagline sit on the page's tone where the
+    field quiets around them.
     Surfaces differ in how much light they catch; in the dark scheme a soft
     shade under each sheet also lifts it off the page.
   - Specular edge: raised surfaces catch light on their top edge only, and
-    the highlight fades from the left (toward the brightest sky) to the right.
+    the highlight fades from the left (toward the light) to the right.
     Code sits below the sheet in a darker well with a faint edge; in the
-    dark scheme the well takes the lake's cool tint.
+    dark scheme the well takes a cool tint.
   - Attention is luminance: reading text is the brightest ink on the page,
     secondary copy is one step down, chrome another step down.
   - State is light: hover, focus, pressed and the active filter raise or
@@ -60,10 +62,6 @@
   --well-divider: rgba(255, 255, 255, 0.05);
   --kbd-lip: rgba(255, 255, 255, 0.2);
 
-  /* The photograph's veil: the sky stays the brightest region; the valley
-     floor settles into shade. */
-  --wallpaper-veil: linear-gradient(180deg, rgba(2, 8, 5, 0) 0%, rgba(2, 8, 5, 0.1) 40%, rgba(2, 8, 5, 0.42) 100%);
-
   /* Ink for particular roles */
   --ink-strong: #fff;
   --control-ink: #fff;
@@ -75,8 +73,6 @@
      underline rather than the accent. */
   --name-underline: rgba(157, 240, 182, 0.4);
   --quote-bar: rgba(157, 240, 182, 0.6);
-  --credit-underline: rgba(215, 255, 227, 0.3);
-  --credit-underline-hover: rgba(215, 255, 227, 0.7);
   --progress-start: rgba(215, 255, 227, 0.1);
   --spinner-track: rgba(235, 243, 237, 0.2);
   --spinner-head: rgba(245, 250, 247, 0.96);
@@ -93,8 +89,8 @@
   --toc-current-ink: var(--accent);
   --toc-current-wash: rgba(110, 231, 162, 0.08);
 
-  /* Code: a well of its own tint, darker than the sheet and cool like the
-     lake, so the green stays the accent's. */
+  /* Code: a well of its own tint, darker than the sheet and cool, so the
+     green stays the accent's. */
   --code-surface: rgb(12, 20, 27);
   --code-rim: inset 0 0 0 1px rgba(147, 199, 255, 0.12);
   --code-ink: #e8fff0;
@@ -161,7 +157,7 @@
 }
 
 /*
-  Light (see index.css): the same light source over the same photograph. The
+  Light (see index.css): the same light source over the same field. The
   sheets are pale paper on a page a shade darker, and the ink is the forest's
   shade. Attention is still luminance contrast: reading text is the darkest
   ink, chrome steps lighter.
@@ -201,8 +197,6 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.9),
       inset 0 0 0 1px rgba(11, 40, 24, 0.18);
 
-    --wallpaper-veil: linear-gradient(180deg, rgba(236, 242, 238, 0) 0%, rgba(236, 242, 238, 0.06) 40%, rgba(236, 242, 238, 0.3) 100%);
-
     --ink-strong: #04100a;
     --control-ink: var(--ink-1);
     --field-ink: var(--ink-1);
@@ -211,8 +205,6 @@
     --link-underline: rgba(19, 85, 51, 0.4);
     --name-underline: var(--link-underline);
     --quote-bar: rgba(35, 115, 71, 0.6);
-    --credit-underline: rgba(19, 85, 51, 0.35);
-    --credit-underline-hover: rgba(19, 85, 51, 0.75);
     --progress-start: rgba(19, 85, 51, 0.12);
     --spinner-track: rgba(11, 40, 24, 0.15);
     --spinner-head: rgba(11, 26, 18, 0.85);
@@ -263,7 +255,7 @@
   grid-template-columns: minmax(12px, 1fr) minmax(0, 1120px) minmax(12px, 1fr);
   grid-template-areas:
     '. content .'
-    '. credit .';
+    '. footer .';
   gap: var(--s-5) 8px;
 }
 
@@ -343,87 +335,23 @@
   outline-offset: 3px;
 }
 
-/* The photograph: a band across the top of the listing that scrolls away
-   with it and fades into the page tone. It comes in five widths, each as
-   AVIF and as WebP, written by scripts/optimize-images.mjs from
-   public/images/site/wallpaper.webp. The rules below pick the width from the
-   viewport and its pixel density, so the 3840px master is never downloaded. */
-.wallpaper-stage {
-  --wallpaper-avif: url('/images/site/wallpaper-1080w.avif');
-  --wallpaper-webp: url('/images/site/wallpaper-1080w.webp');
-  --wallpaper-image: var(--wallpaper-webp);
+/* The listing's band: a field of green cells drifting across the top of
+   the listing (src/lib/listingField.ts). It scrolls away with the listing
+   and fades into the page's tone at its foot. */
+.listing-field {
   position: absolute;
   inset: 0 0 auto;
   z-index: 0;
   height: clamp(360px, 56.25vw, 520px);
   pointer-events: none;
-  /* Behind the listing's name and tagline, the page's tone lies over the
-     photograph as a mist: even across the type, which ends near the middle
-     of a wide page, then thinning out so the peaks keep their light. On a
-     narrower page the type spans most of the band, and so does the mist. */
-  --hero-mist: color-mix(in srgb, var(--deep-forest) 50%, transparent);
-  --hero-mist-hold: 100%;
-  --hero-mist-end: 100%;
-  /* The sky stays the brightest region; the valley floor settles into the
-     page. */
-  background:
-    linear-gradient(180deg, transparent 40%, var(--deep-forest)),
-    linear-gradient(90deg, var(--hero-mist) var(--hero-mist-hold), transparent var(--hero-mist-end)),
-    var(--wallpaper-veil),
-    var(--wallpaper-image) center 30% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent);
+  mask-image: linear-gradient(180deg, #000 40%, transparent);
 }
 
-/* In em, so the width scales with the reader's font size setting as the
-   type does. At twice the default size the mist spans the band up to 2000px. */
-@media (min-width: 62.5em) {
-  .wallpaper-stage {
-    --hero-mist-hold: 56%;
-    --hero-mist-end: 90%;
-  }
-}
-
-/* AVIF where the browser can choose a format by type; one file is fetched. */
-@supports (background-image: image-set(url('wallpaper.avif') type('image/avif'))) {
-  .wallpaper-stage {
-    --wallpaper-image: image-set(var(--wallpaper-avif) type('image/avif'), var(--wallpaper-webp) type('image/webp'));
-  }
-}
-
-/* Phones and small tablets keep the 1080px file whatever their density: a
-   veiled band across a narrow page gains nothing from more. */
-@media (min-width: 901px) {
-  .wallpaper-stage {
-    --wallpaper-avif: url('/images/site/wallpaper-1440w.avif');
-    --wallpaper-webp: url('/images/site/wallpaper-1440w.webp');
-  }
-}
-
-@media (min-width: 1441px), (min-width: 901px) and (min-resolution: 1.5dppx) {
-  .wallpaper-stage {
-    --wallpaper-avif: url('/images/site/wallpaper-1920w.avif');
-    --wallpaper-webp: url('/images/site/wallpaper-1920w.webp');
-  }
-}
-
-@media (min-width: 1921px), (min-width: 1101px) and (min-resolution: 1.5dppx) {
-  .wallpaper-stage {
-    --wallpaper-avif: url('/images/site/wallpaper-2560w.avif');
-    --wallpaper-webp: url('/images/site/wallpaper-2560w.webp');
-  }
-}
-
-@media (min-width: 2561px), (min-width: 1921px) and (min-resolution: 1.5dppx) {
-  .wallpaper-stage {
-    --wallpaper-avif: url('/images/site/wallpaper-3840w.avif');
-    --wallpaper-webp: url('/images/site/wallpaper-3840w.webp');
-  }
-}
-
-/* The site footer: one quiet strip under the page. Where to find the author
-   elsewhere, the feed and, on the listing, the photograph's credit share
-   its plate. */
+/* The site footer: one quiet strip under the page, where to find the author
+   elsewhere and the feed. */
 .site-footer {
-  grid-area: credit;
+  grid-area: footer;
   justify-self: start;
   position: relative;
   z-index: 1;
@@ -488,44 +416,6 @@
 .site-footer__link:focus-visible {
   outline: 2px solid var(--sprout-bright);
   outline-offset: 2px;
-}
-
-.backdrop-credit {
-  flex: 1 1 15rem;
-  min-width: 0;
-  margin: 0 0 0 var(--s-2);
-  padding: 6px 14px 6px var(--s-3);
-  box-shadow: inset 1px 0 0 var(--hairline);
-  color: var(--ink-3);
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.45;
-}
-
-.backdrop-credit a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--credit-underline);
-  text-underline-offset: 2px;
-  transition: color var(--t-light) var(--ease-light), text-decoration-color var(--t-light) var(--ease-light);
-}
-
-.backdrop-credit a:hover {
-  color: var(--ink-1);
-  text-decoration-color: var(--credit-underline-hover);
-}
-
-.backdrop-credit a:focus-visible {
-  outline: 2px solid var(--sprout-bright);
-  outline-offset: 2px;
-  border-radius: var(--radius-inline);
-}
-
-/* Clear of the reading status, where it floats in the lower right corner. */
-@media (min-width: 1320px) {
-  .blog-shell:has(.reading-status) .site-footer {
-    max-width: calc(100% - 8.5rem);
-  }
 }
 
 /* ── Sheets ── */
@@ -717,6 +607,52 @@
 }
 
 /* ── Social preview card (published image; unchanged) ── */
+/* The social card's photograph. It comes in five widths, each as AVIF and
+   as WebP, written by scripts/optimize-images.mjs from
+   public/images/site/wallpaper.webp. The rules below pick the width from the
+   viewport and its pixel density, so the 3840px master is never downloaded. */
+.wallpaper-stage {
+  --wallpaper-avif: url('/images/site/wallpaper-1080w.avif');
+  --wallpaper-webp: url('/images/site/wallpaper-1080w.webp');
+  --wallpaper-image: var(--wallpaper-webp);
+}
+
+/* AVIF where the browser can choose a format by type; one file is fetched. */
+@supports (background-image: image-set(url('wallpaper.avif') type('image/avif'))) {
+  .wallpaper-stage {
+    --wallpaper-image: image-set(var(--wallpaper-avif) type('image/avif'), var(--wallpaper-webp) type('image/webp'));
+  }
+}
+
+/* Phones and small tablets keep the 1080px file whatever their density. */
+@media (min-width: 901px) {
+  .wallpaper-stage {
+    --wallpaper-avif: url('/images/site/wallpaper-1440w.avif');
+    --wallpaper-webp: url('/images/site/wallpaper-1440w.webp');
+  }
+}
+
+@media (min-width: 1441px), (min-width: 901px) and (min-resolution: 1.5dppx) {
+  .wallpaper-stage {
+    --wallpaper-avif: url('/images/site/wallpaper-1920w.avif');
+    --wallpaper-webp: url('/images/site/wallpaper-1920w.webp');
+  }
+}
+
+@media (min-width: 1921px), (min-width: 1101px) and (min-resolution: 1.5dppx) {
+  .wallpaper-stage {
+    --wallpaper-avif: url('/images/site/wallpaper-2560w.avif');
+    --wallpaper-webp: url('/images/site/wallpaper-2560w.webp');
+  }
+}
+
+@media (min-width: 2561px), (min-width: 1921px) and (min-resolution: 1.5dppx) {
+  .wallpaper-stage {
+    --wallpaper-avif: url('/images/site/wallpaper-3840w.avif');
+    --wallpaper-webp: url('/images/site/wallpaper-3840w.webp');
+  }
+}
+
 .social-card-page {
   position: relative;
   width: 100vw;
@@ -729,8 +665,10 @@
 }
 
 .social-card-page > .wallpaper-stage {
+  position: absolute;
   inset: 0;
-  height: auto;
+  z-index: 0;
+  pointer-events: none;
   background:
     linear-gradient(115deg, rgba(1, 6, 4, 0.02), rgba(2, 10, 7, 0.34) 76%),
     radial-gradient(circle at 18% 12%, rgba(242, 255, 246, 0.12), transparent 22%),
@@ -882,9 +820,9 @@ code {
   font-weight: 500;
 }
 
-/* What the site is, in one line under the top bar (SEO-2). Where there is
-   no photograph (/topics) it carries the footer's plate; on the listing it
-   is the hero's second line. */
+/* What the site is, in one line under the top bar (SEO-2). Off the listing
+   (/topics) it carries the footer's plate; on the listing it is the hero's
+   second line. */
 .site-tagline {
   justify-self: start;
   max-width: 100%;
@@ -900,7 +838,7 @@ code {
   text-wrap: balance;
 }
 
-/* The listing's opening, set on the photograph. On the home page it is the
+/* The listing's opening, set on the band. On the home page it is the
    site's name in display type with the tagline under it. On a hub the
    name's line is kept but not painted, so the topic's heading leads and the
    tagline and the pills stay where they are on the home page. */
@@ -1103,7 +1041,7 @@ code {
     outline-offset: 2px;
   }
 
-  /* Sheets sit on the system canvas, not on the photograph. */
+  /* Sheets sit on the system canvas, not on the band. */
   /* Every sheet, whichever rule set its tint. */
   .glass-panel,
   .post-card {
@@ -3643,13 +3581,9 @@ a.control {
     border: 1px solid var(--contrast-edge);
   }
 
-  /* On the photograph, a denser mist instead of an edge. */
+  /* On the band the hero's tagline is a line of type, not a plate. */
   .listing-hero .site-tagline {
     border: 0;
-  }
-
-  .wallpaper-stage {
-    --hero-mist: color-mix(in srgb, var(--deep-forest) 72%, transparent);
   }
 
   .category-pill,
@@ -3668,8 +3602,6 @@ a.control {
   .wayfinder__list a,
   .related-notes a,
   .related-notes a strong,
-  .backdrop-credit,
-  .backdrop-credit a,
   .site-footer__link,
   .post-card-tags a,
   .post-tags__link,
@@ -3845,23 +3777,9 @@ a.control {
     font-size: 0.8rem;
   }
 
-  /* The footer stacks: the links, then the listing's credit under a
-     hairline, across the column's full width. */
-  .site-footer {
-    max-width: 100%;
-    border-radius: var(--radius-sheet);
-  }
-
   /* The tagline may take two lines here. */
   .site-tagline {
     border-radius: 18px;
-  }
-
-  .backdrop-credit {
-    flex-basis: 100%;
-    margin: 2px 0 0;
-    padding: 8px 12px 6px;
-    box-shadow: inset 0 1px 0 var(--hairline);
   }
 
   .brand-name {

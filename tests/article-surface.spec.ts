@@ -191,10 +191,7 @@ test('the footer carries the social links and the feed on every page', async ({ 
         })
         expect(clear, `footer clear of the reading status at ${width}`).toBe(true)
       }
-      // The photograph's credit is in the footer where the photograph shows.
-      const credited = path === '/' ? 1 : 0
-      await expect(footer.locator('.backdrop-credit'), `${path} at ${width}`).toHaveCount(credited)
-      await expect(page.locator('.site-footer, .backdrop-credit').filter({ visible: true })).toHaveCount(1 + credited)
+      await expect(page.locator('.site-footer').filter({ visible: true })).toHaveCount(1)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
     }
   }

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { decodePng, maxChannelDelta, measureBrightestGlass, measureText } from './contrast.mjs'
+import { waitForField } from './field.mjs'
 
 const minimumContrast = 4.5
 
@@ -298,19 +299,9 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
   await expect(compactMenu).toHaveAttribute('aria-expanded', 'false')
 })
 
-test('small text on a sheet, and the tagline on the photograph, clear WCAG AA', async ({ page }) => {
+test('small text on a sheet, and the tagline on the band, clear WCAG AA', async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(async () => {
-    const image = getComputedStyle(document.querySelector('.wallpaper-stage')!).backgroundImage
-    const match = image.match(/url\(["']?(.*?)["']?\)/)
-    if (!match) return
-    await new Promise<void>((resolve, reject) => {
-      const loader = new Image()
-      loader.onload = () => resolve()
-      loader.onerror = () => reject(new Error('wallpaper failed'))
-      loader.src = match[1]
-    })
-  })
+  await waitForField(page)
 
   for (const selector of ['.post-card__meta', '.post-card__category', '.archive-row__date', '.category-pill']) {
     const metrics = await page.locator(selector).first().evaluate((element) => {
@@ -335,8 +326,8 @@ test('small text on a sheet, and the tagline on the photograph, clear WCAG AA', 
   console.log(test.info().annotations.at(-1)?.description)
   for (const sample of reading.card) expect(sample.ratio).toBeGreaterThanOrEqual(minimumContrast)
   for (const sample of reading.hero) expect(sample.ratio).toBeGreaterThanOrEqual(minimumContrast)
-  // The tagline sits on the photograph itself, over the hero's mist.
-  const tagline = await measureText(page, '.site-tagline')
+  // The tagline sits on the band, where the field quiets round the hero.
+  const tagline = await measureText(page, '.site-tagline', { frames: 3, interval: 300 })
   expect(tagline.ratio, `the tagline on rgb(${tagline.background.join(',')})`).toBeGreaterThanOrEqual(minimumContrast)
 })
 
