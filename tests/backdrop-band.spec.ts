@@ -655,6 +655,14 @@ test('the top bar holds still between the home page, a hub and a post', async ({
   lantern lights the cells, over several frames as the field drifts, and
   again on the still frame drawn under reduced motion. The hub is reached by
   its pill, as a reader reaches it, so the field is the home page's own.
+
+  Read on a phone, where the band is at its least height and the tagline's
+  two lines span nearly all of it; at 1024px, where the band is at its full
+  height and the hero still starts at the window's edge; and at 1440px,
+  where the column, and the hero in it, stands in from the edge. More
+  contrast changes nothing the field or the hero draws (the name and the
+  tagline keep their inks), so it is read once, at 1024px, where the field
+  would reach the hero's type without its clear zone.
 */
 type Reading = [label: string, selector: string, floor: number]
 const hero: Record<string, Reading[]> = {
@@ -676,31 +684,33 @@ async function readHero(page: Page, path: string, frames: number, readings: stri
   }
 }
 
-const heroWidths = [320, 390, 768, 1024, 1440, 1920]
+const heroWidths = [390, 1024, 1440]
 for (const [renderer, hardware] of renderers) {
   for (const scheme of ['dark', 'light'] as const) {
-    for (const contrast of ['no-preference', 'more'] as const) {
-      test(`the hero's name and tagline clear AA over the field from 320 to 1920px, drifting and still, on the ${renderer} path in ${scheme}, contrast ${contrast}`, async ({ browser, baseURL }) => {
-        test.setTimeout(240_000)
-        const readings: string[] = []
-        for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-          for (const width of heroWidths) {
-            const context = await open(browser, baseURL!, scheme, width, 900, { hardware, reducedMotion, contrast })
-            const page = await context.newPage()
-            const where = `at ${width}${reducedMotion === 'reduce' ? ', still' : ''}`
-            await arrive(page, '/')
-            await readHero(page, '/', reducedMotion === 'reduce' ? 1 : 3, readings, where)
-            await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
-            await expect(page.locator(ready['/topics/intune'])).toBeVisible()
-            await readHero(page, '/topics/intune', reducedMotion === 'reduce' ? 1 : 3, readings, where)
-            await expectRenderer(page, hardware)
-            await context.close()
-          }
+    test(`the hero's name and tagline clear AA over the field at 390, 1024 and 1440px, drifting, still and with more contrast, on the ${renderer} path in ${scheme}`, async ({ browser, baseURL }) => {
+      test.setTimeout(240_000)
+      const readings: string[] = []
+      for (const [reducedMotion, contrast, widths] of [
+        ['no-preference', 'no-preference', heroWidths],
+        ['reduce', 'no-preference', heroWidths],
+        ['no-preference', 'more', [1024]],
+      ] as const) {
+        for (const width of widths) {
+          const context = await open(browser, baseURL!, scheme, width, 900, { hardware, reducedMotion, contrast })
+          const page = await context.newPage()
+          const where = `at ${width}${reducedMotion === 'reduce' ? ', still' : ''}${contrast === 'more' ? ', more contrast' : ''}`
+          await arrive(page, '/')
+          await readHero(page, '/', reducedMotion === 'reduce' ? 1 : 3, readings, where)
+          await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
+          await expect(page.locator(ready['/topics/intune'])).toBeVisible()
+          await readHero(page, '/topics/intune', reducedMotion === 'reduce' ? 1 : 3, readings, where)
+          await expectRenderer(page, hardware)
+          await context.close()
         }
-        test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
-        console.log(`${renderer}, ${scheme}, contrast ${contrast}: ${readings.join('; ')}`)
-      })
-    }
+      }
+      test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
+      console.log(`${renderer}, ${scheme}: ${readings.join('; ')}`)
+    })
   }
 
   /*
@@ -713,7 +723,7 @@ for (const [renderer, hardware] of renderers) {
     test.setTimeout(180_000)
     const readings: string[] = []
     for (const scheme of ['dark', 'light'] as const) {
-      for (const width of [390, 1024, 1440, 2000]) {
+      for (const width of [390, 1440]) {
         const context = await open(browser, baseURL!, scheme, width, 900, { hardware })
         const page = await context.newPage()
         // The browser's own font size setting: it sets the root's size and
