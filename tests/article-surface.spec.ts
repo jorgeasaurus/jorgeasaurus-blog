@@ -179,7 +179,9 @@ test('the footer carries the social links and the feed on every page', async ({ 
         })
       })
       expect(contained, `footer links inside the footer on ${path} at ${width}`).toBe(true)
-      if (path === post) {
+      // The reading status shows from 1320px wide; narrower, there is nothing to clear.
+      if (path === post && width >= 1320) {
+        await expect(page.locator('.reading-status')).toBeVisible()
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
         await page.waitForTimeout(100)
         const clear = await page.evaluate(() => {
