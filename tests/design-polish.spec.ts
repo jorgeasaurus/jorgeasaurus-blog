@@ -4,17 +4,30 @@ import { decodePng } from './contrast.mjs'
 
 const post = 'powershell-try-catch-misses-errors'
 
-// The reading status shows only from 1320px wide, so a laptop or a phone
-// learns the reading time from the byline.
-test('the byline gives the reading time at every width', async ({ page }) => {
-  for (const width of [1280, 390]) {
+// The reading status shows only from 1320px wide and opens with the reading
+// time, so there the byline leaves it out; a laptop or a phone learns it
+// from the byline. Seen or read aloud, it is given once at any width.
+test('the reading time is given once: by the byline, or from 1320px by the reading status', async ({ page }) => {
+  for (const width of [390, 1280, 1319, 1320, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     for (const slug of [post, 'ai-agents-changed-how-i-build-things']) {
       await page.goto(`/${slug}`)
       const minutes = readingMinutesBySlug[slug]
       expect(minutes, slug).toBeGreaterThan(0)
-      const dates = page.locator('.post__header .post-byline .post-byline__dates')
-      await expect(dates.getByText(`${minutes} min read`, { exact: true }), `${slug} at ${width}`).toBeVisible()
+      const where = `${slug} at ${width}`
+      const time = `${minutes} min read`
+      const byline = page.locator('.post__header .post-byline .post-byline__dates').getByText(time, { exact: true })
+      const status = page.locator('.reading-status')
+      if (width >= 1320) {
+        await expect(status, where).toBeVisible()
+        await expect(status, where).toHaveText(time)
+        await expect(byline, where).toBeHidden()
+      } else {
+        await expect(byline, where).toBeVisible()
+        await expect(status, where).toBeHidden()
+      }
+      const spoken = (await page.locator('body').ariaSnapshot()).match(/\b\d+ min read\b/g)
+      expect(spoken, where).toEqual([time])
     }
   }
 })
@@ -57,6 +70,34 @@ test('small monospace capitals are kept for code and dates', async ({ page }) =>
       expect(strays, `${path} at ${width}`).toEqual([])
     }
   }
+})
+
+// The controls and fields are set at 14px, a button as much as a link drawn
+// as one: Notify me, Clear search and the image's Close among them. A
+// button's own font reset does not outrank that. The filter pills are chips
+// set a step smaller.
+test('every control is set at the controls\' 14px', async ({ page }) => {
+  const paths = ['/', `/${post}`, '/?q=zzqqxxnomatch', '/topics/intune?q=zzqqxxnomatch', '/ai-agents-changed-how-i-build-things']
+  const sizes = (path: string) => page.locator('.control:not(.category-pill), .email-field input').evaluateAll((elements, path) => elements
+    .filter((element) => element.getBoundingClientRect().width > 0)
+    .map((element) => `${path} ${element.tagName.toLowerCase()} ${(element.getAttribute('aria-label') ?? element.textContent)!.trim()} ${getComputedStyle(element).fontSize}`), path)
+  const seen: string[] = []
+  for (const path of paths) {
+    await page.goto(path)
+    await expect(page.locator('main h1')).toBeVisible()
+    // The built HTML is the whole listing; the script applies the search.
+    if (path.includes('?q=')) await expect(page.getByRole('button', { name: 'Clear search' })).toBeVisible()
+    seen.push(...await sizes(path))
+  }
+  // The image opens once the script has taken over the page.
+  await expect.poll(() => page.evaluate(() => Object.keys(document.querySelector('#root main') ?? {}).some((key) => key.startsWith('__react')))).toBe(true)
+  await page.getByRole('button', { name: /^Open image/ }).first().click()
+  await expect(page.locator('dialog.image-lightbox')).toBeVisible()
+  seen.push(...await sizes('lightbox'))
+  for (const name of ['Notify me', 'Clear search', 'Copy link', 'Close expanded image']) {
+    expect(seen.some((line) => line.includes(` button ${name} `)), name).toBe(true)
+  }
+  expect(seen.filter((line) => !line.endsWith(' 14px'))).toEqual([])
 })
 
 // Off the monospace, the Watch link and the Copy link button are still one

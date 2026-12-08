@@ -2162,9 +2162,19 @@ code {
 /* The status floats beside the article's column, never over its text or
    code. The column ends 520px right of the window's centre and the status
    takes up to 130px from the window's edge, so it shows from 1320px wide.
-   Narrower, the progress bar along the top is the reading meter. */
-@media (max-width: 1319.98px) {
+   Narrower, the progress bar along the top is the reading meter. Where the
+   status shows it opens with the reading time, to the eye and to a screen
+   reader, so the byline leaves its own out. */
+.reading-status {
+  display: none;
+}
+
+@media (min-width: 1320px) {
   .reading-status {
+    display: block;
+  }
+
+  .post-byline__minutes {
     display: none;
   }
 }
@@ -2484,11 +2494,8 @@ code {
   gap: var(--s-2);
 }
 
-/* The controls' 14px, set here too: a button's own font reset outranks the
-   controls' size, and Copy link sits beside the Watch link. */
 .article-action {
   --control-foreground: var(--ink-2);
-  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -3683,7 +3690,10 @@ a.control {
 }
 
 /* ── Navigation: compact ── */
-@media (min-width: 841px) {
+/* In em, so the bar folds into its menu at the width the reader's font size
+   setting needs: 840px at the default 16px, 1680px at twice that. The two
+   queries are exact complements at any size. */
+@media not all and (max-width: 52.5em) {
   .topbar-links[hidden] {
     display: flex !important;
   }
@@ -3693,7 +3703,7 @@ a.control {
   }
 }
 
-@media (max-width: 840px) {
+@media (max-width: 52.5em) {
   .blog-shell {
     --fixed-nav-block-size: 60px;
   }
@@ -3749,7 +3759,7 @@ a.control {
     right: 0;
     z-index: 30;
     display: block;
-    width: min(248px, calc(100vw - 28px));
+    width: min(15.5rem, calc(100vw - 28px));
     margin: 0;
     padding: 0;
     border-radius: var(--radius-sheet);

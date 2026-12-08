@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { decodePng, maxChannelDelta, measureBrightestGlass, measureText } from './contrast.mjs'
 
 const minimumContrast = 4.5
@@ -138,6 +138,87 @@ test('the top bar holds the wordmark, five destinations and RSS just above 840px
     expect(box!.x + box!.width).toBeLessThanOrEqual(navBox!.x + navBox!.width + 1)
   }
   expect(await nav.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+})
+
+// The bar's labels that show, those set on more than one line, what is drawn
+// past the bar's edge, and where the bar ends above the hero's name.
+function topBar(page: Page) {
+  return page.evaluate(() => {
+    const nav = document.querySelector('nav.topbar')!
+    const bar = nav.getBoundingClientRect()
+    const drawn = (element: Element) => {
+      const box = element.getBoundingClientRect()
+      return box.width > 0 && box.height > 0
+    }
+    const lines = (element: Element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+      let most = 0
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent!.trim()) continue
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        most = Math.max(most, new Set([...range.getClientRects()].filter((box) => box.width > 0).map((box) => Math.round(box.top))).size)
+      }
+      return most
+    }
+    const links = [...nav.querySelectorAll('a.nav-link')].filter(drawn)
+    const menu = nav.querySelector('#primary-menu')!
+    return {
+      labels: links.map((link) => link.textContent!.trim()),
+      wrapped: [...nav.querySelectorAll('a, button')].filter(drawn).filter((element) => lines(element) > 1).map((element) => element.textContent!.trim()),
+      outside: [...nav.querySelectorAll('*')].filter(drawn).filter((element) => {
+        const box = element.getBoundingClientRect()
+        return box.left < bar.left - 0.5 || box.right > bar.right + 0.5 || box.top < bar.top - 0.5 || box.bottom > bar.bottom + 0.5
+      }).map((element) => `${element.tagName.toLowerCase()} ${element.textContent!.trim()}`),
+      barRight: bar.right,
+      barBottom: bar.bottom,
+      nameTop: document.querySelector('main h1')!.getBoundingClientRect().top,
+      menuLeft: menu.getBoundingClientRect().left,
+      menuRight: menu.getBoundingClientRect().right,
+      menuScroll: menu.scrollWidth - menu.clientWidth,
+      viewport: window.innerWidth,
+    }
+  })
+}
+
+// The browser's own font size setting sets the root's size and what an em
+// in a media query measures. At twice and three times the default, the bar
+// folds into its menu before a label wraps or the row runs past its edge.
+test('with the browser font size doubled or tripled, the top bar keeps every label on one line inside it', async ({ browser, baseURL }) => {
+  const destinations = ['Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS']
+  for (const scale of [2, 3]) {
+    for (const width of [1024, 1440]) {
+      const where = `${scale}x at ${width}px`
+      const context = await browser.newContext({ baseURL, viewport: { width, height: 900 } })
+      const page = await context.newPage()
+      const session = await context.newCDPSession(page)
+      await session.send('Page.setFontSizes', { fontSizes: { standard: 16 * scale, fixed: 13 * scale } })
+      await page.goto('/')
+      await expect(page.locator('main h1')).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(`${16 * scale}px`)
+
+      const closed = await topBar(page)
+      expect(closed.wrapped, where).toEqual([])
+      expect(closed.outside, where).toEqual([])
+      expect(closed.barRight, where).toBeLessThanOrEqual(closed.viewport)
+      expect(closed.barBottom, `${where}: the bar ends above the hero's name`).toBeLessThanOrEqual(closed.nameTop)
+
+      const toggle = page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('button', { name: 'Menu' })
+      let shown = closed
+      if (await toggle.isVisible()) {
+        await toggle.click()
+        await expect(page.locator('#primary-menu')).toBeVisible()
+        shown = await topBar(page)
+        expect(shown.wrapped, `${where}, menu open`).toEqual([])
+        expect(shown.menuLeft, `${where}, menu open`).toBeGreaterThanOrEqual(0)
+        expect(shown.menuRight, `${where}, menu open`).toBeLessThanOrEqual(shown.viewport)
+        expect(shown.menuScroll, `${where}, menu open`).toBeLessThanOrEqual(0)
+      }
+      expect(shown.labels, where).toEqual(destinations)
+      await context.close()
+    }
+  }
 })
 
 test('mobile header discloses navigation from one row', async ({ page }) => {
