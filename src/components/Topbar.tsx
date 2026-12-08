@@ -157,10 +157,6 @@ export default function Topbar() {
     })
   }
 
-  const name = pathname === '/'
-    ? <h1 className="brand-name">Jorgeasaurus</h1>
-    : <span className="brand-name">Jorgeasaurus</span>
-
   return (
     <nav
       className="topbar glass-panel"
@@ -169,7 +165,7 @@ export default function Topbar() {
     >
       <Link to="/" className="brand-link" onClick={scrollListingToTop}>
         <span className="brand-prompt" aria-hidden="true">&gt;</span>
-        {name}
+        <span className="brand-name">Jorgeasaurus</span>
       </Link>
       <button
         className="nav-toggle"

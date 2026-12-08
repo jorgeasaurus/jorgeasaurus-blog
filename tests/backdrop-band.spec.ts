@@ -1,12 +1,14 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { contrastRatio, decodePng, parseCssColor } from './contrast.mjs'
+import { contrastRatio, decodePng, measureText, parseCssColor } from './contrast.mjs'
+import { siteName } from '../src/lib/pageMetadata.mjs'
 
 /*
   The Colchuck Lake photograph is a band across the top of the post listing
   (the home page and each topic's hub) that fades into the page's flat tone.
   Every other page is that tone alone. The
   sheets are solid, nothing is frosted, and the photograph's credit is in the
-  footer only where the photograph shows.
+  footer only where the photograph shows. The listing's hero, the site's
+  name and its tagline, is set on the band over a mist of the page's tone.
 */
 
 const post = '/powershell-try-catch-misses-errors'
@@ -284,15 +286,232 @@ for (const scheme of ['dark', 'light'] as const) {
   })
 }
 
-test('on a phone the listing\'s tagline drops to show the band, and a page without it keeps no empty strip', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  const gap = async (path: string) => {
-    await page.goto(path)
-    await page.locator(ready[path]).first().waitFor()
-    return page.evaluate(() =>
-      document.querySelector('.site-tagline')!.getBoundingClientRect().top -
-      document.querySelector('.topbar')!.getBoundingClientRect().bottom)
+test('on a phone the listing\'s hero sits on the band below the bar, and a page without it keeps no empty strip', async ({ page }) => {
+  for (const [width, height] of [[390, 844], [320, 740]] as const) {
+    await page.setViewportSize({ width, height })
+    const read = async (path: string) => {
+      await page.goto(path)
+      await page.locator(ready[path]).first().waitFor()
+      return page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().toJSON()
+        return { bar: box('.topbar'), hero: box('.listing-hero'), tagline: box('.site-tagline'), band: box('.wallpaper-stage') }
+      })
+    }
+    for (const path of banded) {
+      const { bar, hero, tagline, band } = await read(path)
+      expect(hero.top - bar.bottom, `${path} at ${width}`).toBeGreaterThanOrEqual(40)
+      expect(tagline.bottom, `${path} at ${width}`).toBeLessThanOrEqual(band.bottom)
+    }
+    const { bar, tagline } = await read('/topics')
+    expect(tagline.top - bar.bottom, `/topics at ${width}`).toBeLessThan(40)
   }
-  for (const path of banded) expect(await gap(path), path).toBeGreaterThanOrEqual(80)
-  expect(await gap('/topics'), '/topics').toBeLessThan(40)
+})
+
+/*
+  The home page opens with the site's name, its one h1, in display type on
+  the band, and the tagline under it, both above the sheet.
+*/
+test('the home page\'s heading is the site\'s name, set on the band with the tagline under it', async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
+    await page.setViewportSize({ width, height })
+    await arrive(page, '/')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText(siteName)
+    const read = await page.evaluate(() => {
+      const element = (selector: string) => document.querySelector(selector)!
+      const box = (selector: string) => element(selector).getBoundingClientRect().toJSON()
+      const size = (selector: string) => Number.parseFloat(getComputedStyle(element(selector)).fontSize)
+      return {
+        bar: box('.topbar'), band: box('.wallpaper-stage'), sheet: box('.post-sheet'),
+        name: box('main h1'), tagline: box('main .site-tagline'),
+        nameSize: size('main h1'), taglineSize: size('main .site-tagline'),
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      }
+    })
+    const where = `at ${width}`
+    expect(read.name.top, where).toBeGreaterThanOrEqual(read.bar.bottom)
+    expect(read.tagline.top, where).toBeGreaterThanOrEqual(read.name.bottom)
+    expect(read.tagline.bottom, where).toBeLessThanOrEqual(Math.min(read.sheet.top, read.band.bottom))
+    expect(read.nameSize, where).toBeGreaterThanOrEqual(2 * read.taglineSize)
+    expect(read.overflow, where).toBeLessThanOrEqual(0)
+  }
+})
+
+/* Where the site's name is painted on the first screen: in the top bar's
+   header, in the page's main, or elsewhere. */
+function paintedNames(page: Page) {
+  return page.evaluate((name) => [...document.querySelectorAll('body *')]
+    .filter((element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim() === name))
+    .filter((element) => element.getBoundingClientRect().top < innerHeight)
+    .filter((element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+    .map((element) => element.closest('header') ? 'header' : element.closest('main') ? 'main' : 'elsewhere'), siteName)
+}
+
+/*
+  On the home page the hero carries the name, so the top bar does not paint
+  its wordmark. The mark stays, and so does the link home, with the name as
+  its accessible name. Focused from the keyboard, the link shows the name.
+*/
+test('on the home page the name is painted once, in the hero, and the bar keeps its named link home', async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
+    await page.setViewportSize({ width, height })
+    await arrive(page, '/')
+    expect(await paintedNames(page), `at ${width}`).toEqual(['main'])
+    const nav = page.getByRole('navigation', { name: 'Primary navigation' })
+    const home = nav.getByRole('link', { name: siteName, exact: true })
+    await expect(home).toHaveAttribute('href', '/')
+    expect(await nav.locator('.brand-prompt').evaluate((mark) => mark.checkVisibility({ opacityProperty: true })), `the mark at ${width}`).toBe(true)
+
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(home).toBeFocused()
+    expect(await paintedNames(page), `focused at ${width}`).toEqual(['header', 'main'])
+  }
+})
+
+/*
+  On a hub the topic's own h1 leads. The hero is the tagline alone, on the
+  line it holds on the home page. The name's line stays, empty, so the
+  tagline and the pills under it do not move when a pill is pressed. The
+  name is in the bar.
+*/
+test('a hub\'s hero is the tagline alone, on its home-page line, and the topic\'s heading leads', async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [1024, 800], [390, 844], [320, 740]] as const) {
+    await page.setViewportSize({ width, height })
+    await arrive(page, '/')
+    const tagline = () => page.locator('main .site-tagline').evaluate((element) => element.getBoundingClientRect().toJSON())
+    const home = await tagline()
+    expect(await paintedNames(page), `home at ${width}`).toEqual(['main'])
+
+    await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
+    await expect(page).toHaveURL(/\/topics\/intune$/)
+    await expect(page.locator('.topic-intro')).toBeVisible()
+    expect(await paintedNames(page), `hub at ${width}`).toEqual(['header'])
+    await expect(page.getByRole('main').getByText(siteName, { exact: true })).toBeHidden()
+    const hub = await tagline()
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      expect(Math.abs(hub[key] - home[key]), `tagline ${key} at ${width}: ${home[key]} -> ${hub[key]}`).toBeLessThanOrEqual(1)
+    }
+
+    // The page's one h1 is the topic's: its first heading, and nothing in
+    // the page's main is set larger.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Intune')
+    const read = await page.evaluate(() => {
+      const size = (element: Element) => Number.parseFloat(getComputedStyle(element).fontSize)
+      const painted = [...document.querySelectorAll('main *')]
+        .filter((element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()))
+        .filter((element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+      return {
+        first: document.querySelector('main :is(h1, h2, h3, h4)')!.tagName,
+        heading: size(document.querySelector('main h1')!),
+        largest: Math.max(...painted.map(size)),
+      }
+    })
+    expect(read.first, `at ${width}`).toBe('H1')
+    expect(read.largest, `at ${width}`).toBe(read.heading)
+  }
+})
+
+/*
+  The bar is the same on every page: whether its wordmark is painted or not,
+  the mark, the wordmark's place and the links beside it do not move.
+*/
+test('the top bar holds still between the home page, a hub and a post', async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
+    await page.setViewportSize({ width, height })
+    const bars: Record<string, Record<string, number[]>> = {}
+    for (const path of ['/', '/topics/intune', post]) {
+      await arrive(page, path)
+      bars[path] = await page.evaluate(() => Object.fromEntries(
+        ['.topbar', '.brand-link', '.brand-prompt', '.brand-name', '.nav-toggle', '#primary-menu a']
+          .flatMap((selector) => [...document.querySelectorAll(selector)].map((element, index) => {
+            const box = element.getBoundingClientRect()
+            return [`${selector} ${index}`, [box.x, box.y, box.width, box.height]]
+          })),
+      ))
+    }
+    for (const path of ['/topics/intune', post]) {
+      for (const [element, box] of Object.entries(bars['/'])) {
+        const other = bars[path][element]
+        expect(other, `${element} on ${path} at ${width}`).toBeDefined()
+        for (const [index, value] of box.entries()) {
+          expect(Math.abs(other[index] - value), `${element} on ${path} at ${width}: ${box} -> ${other}`).toBeLessThanOrEqual(1)
+        }
+      }
+    }
+  }
+})
+
+/*
+  The hero's type against the worst pixel of the photograph and its mist
+  under it, read once the photograph has drawn. The name, painted on the
+  home page alone, is large text (3:1). The tagline is not (4.5:1). With
+  more contrast asked for, the mist is denser.
+*/
+const heroWidths = [320, 390, 768, 1024, 1440, 1920]
+for (const scheme of ['dark', 'light'] as const) {
+  for (const contrast of ['no-preference', 'more'] as const) {
+    test(`the hero's name and tagline clear AA on the band from 320 to 1920px in ${scheme}, contrast ${contrast}`, async ({ browser, baseURL }) => {
+      test.setTimeout(90_000)
+      const readings: string[] = []
+      for (const width of heroWidths) {
+        const context = await open(browser, baseURL!, scheme, width, 900)
+        const page = await context.newPage()
+        await page.emulateMedia({ colorScheme: scheme, contrast })
+        for (const path of banded) {
+          await arrive(page, path)
+          const type = [['tagline', 'main .listing-hero .site-tagline', 4.5]] as [string, string, number][]
+          if (path === '/') type.unshift(['name', 'main h1.listing-hero__name', 3])
+          for (const [label, selector, floor] of type) {
+            const reading = await measureText(page, selector)
+            readings.push(`${path} ${width} ${label} ${reading.ratio.toFixed(2)}`)
+            expect(reading.ratio, `${label} on ${path} at ${width} on rgb(${reading.background.join(',')})`).toBeGreaterThanOrEqual(floor)
+          }
+        }
+        await context.close()
+      }
+      test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
+      console.log(`${scheme}, contrast ${contrast}: ${readings.join('; ')}`)
+    })
+  }
+}
+
+/*
+  A reader may set a larger font size in the browser. The hero's type grows
+  with it and, at twice the default, runs far past the middle of the page,
+  so the mist must reach as far, up to where the narrower mist begins
+  (2000px here). The name and the tagline are each read with the other
+  hidden: at this size the glyphs of one reach into the other's text box.
+*/
+test('with the browser\'s font size doubled, the hero\'s name and tagline clear AA on the band in dark and light', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000)
+  const readings: string[] = []
+  for (const scheme of ['dark', 'light'] as const) {
+    for (const width of [1024, 1440, 2000]) {
+      const context = await open(browser, baseURL!, scheme, width, 900)
+      const page = await context.newPage()
+      // The browser's own font size setting: it sets the root's size and
+      // what an em in a media query measures.
+      const session = await context.newCDPSession(page)
+      await session.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } })
+      for (const path of banded) {
+        await arrive(page, path)
+        expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px')
+        const type = [['tagline', 'main .listing-hero .site-tagline', 4.5]] as [string, string, number][]
+        if (path === '/') type.unshift(['name', 'main h1.listing-hero__name', 3])
+        for (const [label, selector, floor] of type) {
+          const others = type.map(([, other]) => other).filter((other) => other !== selector)
+          const hidden = others.length > 0 ? await page.addStyleTag({ content: `${others.join(', ')} { visibility: hidden !important }` }) : null
+          const reading = await measureText(page, selector)
+          await hidden?.evaluate((style) => style.remove())
+          readings.push(`${scheme} ${path} ${width} ${label} ${reading.ratio.toFixed(2)}`)
+          expect(reading.ratio, `${label} on ${path} at ${width} in ${scheme} on rgb(${reading.background.join(',')})`).toBeGreaterThanOrEqual(floor)
+        }
+      }
+      await context.close()
+    }
+  }
+  test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
+  console.log(`font size doubled: ${readings.join('; ')}`)
 })

@@ -36,7 +36,7 @@ function pillLink(page: Page, name: RegExp) {
 }
 
 test('the pills open the sheet and a pressed pill stays where it was', async ({ page }) => {
-  for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
+  for (const [width, height] of [[1440, 900], [1024, 800], [390, 844], [320, 740]] as const) {
     await page.setViewportSize({ width, height })
     await page.goto('/')
     await settle(page)
@@ -282,7 +282,7 @@ test('at a 200% root font size home and a post do not scroll sideways on phones'
     for (const path of ['/', post, '/learn-intune-powershell-automation']) {
       await page.goto(path)
       await page.addStyleTag({ content: 'html { font-size: 200% }' })
-      // The page's one h1: on the home page, the wordmark in the header (A11Y-3).
+      // The page's one h1: on the home page, the site's name in the hero.
       await expect(page.locator('h1')).toBeVisible()
       await page.waitForTimeout(100)
       expect(await pageOverflow(page), `${path} at ${width}`).toBeLessThanOrEqual(0)
