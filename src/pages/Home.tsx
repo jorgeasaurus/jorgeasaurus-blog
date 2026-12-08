@@ -14,7 +14,7 @@ import { readingMinutes } from '../lib/readingTime'
 import { topicBySlug } from '../lib/siteTopics'
 import type { Topic } from '../lib/topics.mjs'
 import posts from '../content/posts'
-import { siteTagline } from '../lib/pageMetadata.mjs'
+import { siteName, siteTagline } from '../lib/pageMetadata.mjs'
 import PageShell from '../components/PageShell'
 
 const allPosts = sortPostsByDate(posts)
@@ -41,7 +41,8 @@ export default function Home() {
   below the pills and never moves them. A hub names its topic under them.
   A search narrows the listing as it is typed; when it finds nothing, the
   sheet says so and offers the way back. The photograph shows across the top
-  of the listing, the home page and every hub alike.
+  of the listing, the home page and every hub alike, with the site's name and
+  what it is set on it.
 */
 function Listing({ topic }: { topic?: Topic }) {
   const listed = topic?.posts ?? allPosts
@@ -49,6 +50,9 @@ function Listing({ topic }: { topic?: Topic }) {
   const shown = searchPosts(listed, search.query)
   const [lead, ...rest] = shown
   const term = search.query.trim()
+  // The same hero on the home page and every hub, so a pill never moves; on
+  // a hub the topic's own name under the pills is the page's heading.
+  const Name = topic ? 'p' : 'h1'
 
   usePageMetadata(topic ? 'topic' : 'home', { topic })
 
@@ -62,7 +66,10 @@ function Listing({ topic }: { topic?: Topic }) {
   return (
     <PageShell band>
       <section className="content-area">
-        <p className="site-tagline">{siteTagline}</p>
+        <div className="listing-hero">
+          <Name className="listing-hero__name">{siteName}</Name>
+          <p className="site-tagline">{siteTagline}</p>
+        </div>
         {!topic && <h2 className="visually-hidden">Posts</h2>}
         <div className="post-sheet">
           <div className="listing-tools glass-panel liquid-glass-surface">

@@ -53,7 +53,7 @@ test('small text on a sheet clears WCAG AA over the brightest and the darkest of
       expect(sample.ratio, `${sample.name} over the ${label} of the photograph`).toBeGreaterThanOrEqual(4.5)
     }
   }
-  // The tagline sits on the photograph itself, on its plate.
+  // The tagline sits on the photograph itself, over the hero's mist.
   const tagline = await measureText(page, '.site-tagline')
   expect(tagline.ratio, `the tagline on rgb(${tagline.background.join(',')})`).toBeGreaterThanOrEqual(4.5)
 })

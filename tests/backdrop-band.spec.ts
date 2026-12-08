@@ -1,12 +1,14 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { contrastRatio, decodePng, parseCssColor } from './contrast.mjs'
+import { contrastRatio, decodePng, measureText, parseCssColor } from './contrast.mjs'
+import { siteName } from '../src/lib/pageMetadata.mjs'
 
 /*
   The Colchuck Lake photograph is a band across the top of the post listing
   (the home page and each topic's hub) that fades into the page's flat tone.
   Every other page is that tone alone. The
   sheets are solid, nothing is frosted, and the photograph's credit is in the
-  footer only where the photograph shows.
+  footer only where the photograph shows. The listing's hero, the site's
+  name and its tagline, is set on the band over a mist of the page's tone.
 */
 
 const post = '/powershell-try-catch-misses-errors'
@@ -284,15 +286,85 @@ for (const scheme of ['dark', 'light'] as const) {
   })
 }
 
-test('on a phone the listing\'s tagline drops to show the band, and a page without it keeps no empty strip', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  const gap = async (path: string) => {
-    await page.goto(path)
-    await page.locator(ready[path]).first().waitFor()
-    return page.evaluate(() =>
-      document.querySelector('.site-tagline')!.getBoundingClientRect().top -
-      document.querySelector('.topbar')!.getBoundingClientRect().bottom)
+test('on a phone the listing\'s hero sits on the band below the bar, and a page without it keeps no empty strip', async ({ page }) => {
+  for (const [width, height] of [[390, 844], [320, 740]] as const) {
+    await page.setViewportSize({ width, height })
+    const read = async (path: string) => {
+      await page.goto(path)
+      await page.locator(ready[path]).first().waitFor()
+      return page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().toJSON()
+        return { bar: box('.topbar'), hero: box('.listing-hero'), tagline: box('.site-tagline'), band: box('.wallpaper-stage') }
+      })
+    }
+    for (const path of banded) {
+      const { bar, hero, tagline, band } = await read(path)
+      expect(hero.top - bar.bottom, `${path} at ${width}`).toBeGreaterThanOrEqual(40)
+      expect(tagline.bottom, `${path} at ${width}`).toBeLessThanOrEqual(band.bottom)
+    }
+    const { bar, tagline } = await read('/topics')
+    expect(tagline.top - bar.bottom, `/topics at ${width}`).toBeLessThan(40)
   }
-  for (const path of banded) expect(await gap(path), path).toBeGreaterThanOrEqual(80)
-  expect(await gap('/topics'), '/topics').toBeLessThan(40)
 })
+
+/*
+  The home page opens with the site's name, its one h1, in display type on
+  the band, and the tagline under it, both above the sheet.
+*/
+test('the home page\'s heading is the site\'s name, set on the band with the tagline under it', async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
+    await page.setViewportSize({ width, height })
+    await arrive(page, '/')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText(siteName)
+    const read = await page.evaluate(() => {
+      const element = (selector: string) => document.querySelector(selector)!
+      const box = (selector: string) => element(selector).getBoundingClientRect().toJSON()
+      const size = (selector: string) => Number.parseFloat(getComputedStyle(element(selector)).fontSize)
+      return {
+        bar: box('.topbar'), band: box('.wallpaper-stage'), sheet: box('.post-sheet'),
+        name: box('main h1'), tagline: box('main .site-tagline'),
+        nameSize: size('main h1'), taglineSize: size('main .site-tagline'),
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      }
+    })
+    const where = `at ${width}`
+    expect(read.name.top, where).toBeGreaterThanOrEqual(read.bar.bottom)
+    expect(read.tagline.top, where).toBeGreaterThanOrEqual(read.name.bottom)
+    expect(read.tagline.bottom, where).toBeLessThanOrEqual(Math.min(read.sheet.top, read.band.bottom))
+    expect(read.nameSize, where).toBeGreaterThanOrEqual(2 * read.taglineSize)
+    expect(read.overflow, where).toBeLessThanOrEqual(0)
+  }
+})
+
+/*
+  The hero's type against the worst pixel of the photograph and its mist
+  under it, read once the photograph has drawn: the name is large text (3:1),
+  the tagline is not (4.5:1). With more contrast asked for, the mist is
+  denser.
+*/
+const heroWidths = [320, 390, 768, 1024, 1440, 1920]
+for (const scheme of ['dark', 'light'] as const) {
+  for (const contrast of ['no-preference', 'more'] as const) {
+    test(`the hero's name and tagline clear AA on the band from 320 to 1920px in ${scheme}, contrast ${contrast}`, async ({ browser, baseURL }) => {
+      test.setTimeout(90_000)
+      const readings: string[] = []
+      for (const width of heroWidths) {
+        const context = await open(browser, baseURL!, scheme, width, 900)
+        const page = await context.newPage()
+        await page.emulateMedia({ colorScheme: scheme, contrast })
+        for (const path of banded) {
+          await arrive(page, path)
+          for (const [label, selector, floor] of [['name', 'main .listing-hero__name', 3], ['tagline', 'main .listing-hero .site-tagline', 4.5]] as const) {
+            const reading = await measureText(page, selector)
+            readings.push(`${path} ${width} ${label} ${reading.ratio.toFixed(2)}`)
+            expect(reading.ratio, `${label} on ${path} at ${width} on rgb(${reading.background.join(',')})`).toBeGreaterThanOrEqual(floor)
+          }
+        }
+        await context.close()
+      }
+      test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
+      console.log(`${scheme}, contrast ${contrast}: ${readings.join('; ')}`)
+    })
+  }
+}
