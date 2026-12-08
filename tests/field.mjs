@@ -2,19 +2,21 @@
   Reading the listing's field (src/lib/listingField.ts) in a test.
 
   The field is drawn with WebGL2 where the browser has hardware graphics, and
-  on a 2D canvas where it does not. Chrome here has no GPU: it draws WebGL
-  with SwiftShader, a software renderer, which the field's engine reads from
-  the renderer's name and passes over for the 2D path.
+  on a 2D canvas where it does not. The engine tells the two apart by the
+  WebGL renderer's name: a software renderer (SwiftShader, llvmpipe, the
+  Basic Render Driver) sends it to the 2D path.
 
   `watchGraphics(context)` counts, on every page of the context, the WebGL
   contexts made, those of them not yet lost (live), and the draw calls made
   with them. It holds every context it counts, so one is let go only when
-  the engine loses it. With `{ hardware: true }`
-  the renderer also reports a hardware name, so the engine takes its WebGL
-  path, which SwiftShader then draws. A test of either path reads the counts
-  with `graphics(page)` to show which path drew. Each WebGL context keeps its
-  last frame (preserveDrawingBuffer), so `drawn(page)` can copy what the
-  field's canvas shows, on either path, and read it.
+  the engine loses it. The renderer reports SwiftShader's name, so the engine
+  takes its 2D path whatever graphics the machine has; with
+  `{ hardware: true }` it reports a hardware name instead, so the engine
+  takes its WebGL path, which the browser then draws on whatever it has. A
+  test of either path reads the counts with `graphics(page)` to show which
+  path drew. Each WebGL context keeps its last frame (preserveDrawingBuffer),
+  so `drawn(page)` can copy what the field's canvas shows, on either path,
+  and read it.
 */
 function watch(hardware) {
   const counts = { contexts: 0, draws: 0 }
@@ -43,11 +45,13 @@ function watch(hardware) {
         return draw.apply(this, rest)
       }
     }
-    if (!hardware) continue
     const getParameter = Context.prototype.getParameter
+    const renderer = hardware
+      ? 'ANGLE (Hardware GPU)'
+      : 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)'
     Context.prototype.getParameter = function (name) {
       // UNMASKED_RENDERER_WEBGL and RENDERER
-      if (name === 0x9246 || name === 0x1f01) return 'ANGLE (Hardware GPU)'
+      if (name === 0x9246 || name === 0x1f01) return renderer
       return getParameter.call(this, name)
     }
   }
