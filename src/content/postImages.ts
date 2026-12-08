@@ -1,4 +1,4 @@
-import { type PostImageSet } from '../lib/posts'
+import { type PostImage, type PostImageSet } from '../lib/posts'
 
 const postImages: Record<string, PostImageSet> = {
   'set-up-and-view-app-inventory-data-in-intune': [
@@ -296,6 +296,13 @@ const postImages: Record<string, PostImageSet> = {
       caption: 'Social card for the VS Code extensions post.',
     },
   ],
+}
+
+/* A post's hero: its image when it has exactly one. The article shows it
+   under the header, and the listing's lead beside the title. */
+export function postHeroImage(slug: string): PostImage | undefined {
+  const images = postImages[slug] ?? []
+  return images.length === 1 ? images[0] : undefined
 }
 
 export default postImages

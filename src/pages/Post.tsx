@@ -26,7 +26,7 @@ import { collectHeadings, resolveInPageLinks, scrollHeadingIntoView, type Articl
 import { resolveAnchor } from '../lib/anchors.mjs'
 import { readingMinutes, readingStatus } from '../lib/readingTime'
 import { relatedFieldNotes } from '../lib/relatedPosts'
-import postImages from '../content/postImages'
+import { postHeroImage } from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
 import { optimizedSrc } from '../lib/optimizedImage.mjs'
 import posts from '../content/posts'
@@ -259,9 +259,7 @@ export default function Post() {
     )
   }
 
-  const images = postImages[slug ?? ''] ?? []
-  const [heroImage] = images
-  const hasArticleHero = images.length === 1 && heroImage
+  const heroImage = postHeroImage(slug ?? '')
 
   return (
     <PageShell campaign={postMeta.slug}>
@@ -298,7 +296,7 @@ export default function Post() {
           )}
           <ArticleActions watch={youtubeLinkFrom(postMeta.slug, postMeta.video)} />
         </header>
-        {hasArticleHero && (
+        {heroImage && (
           <figure className="post-hero-figure">
             <button
               className="image-expand-trigger image-expand-trigger--hero"
