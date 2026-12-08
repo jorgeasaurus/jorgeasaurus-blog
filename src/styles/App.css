@@ -654,6 +654,14 @@
   white-space: nowrap;
 }
 
+/* On the home page the hero sets the name, so the bar does not paint it a
+   second time. The word keeps its place, so nothing in the bar moves from
+   page to page, and the link keeps it as its name. Focused from the
+   keyboard, the link shows it. */
+.blog-shell:has(.listing-hero h1) .brand-link:not(:focus-visible) .brand-name {
+  opacity: 0;
+}
+
 .nav-link {
   appearance: none;
   display: inline-flex;

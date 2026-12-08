@@ -87,9 +87,11 @@ test('a classic theme query with an old category filter opens the hub on the rea
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/topics/intune')
 })
 
+// On the home page the hero carries the name and the bar does not paint it,
+// so the wordmark is read where it shows.
 test('the wordmark is fully visible on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
-  await page.goto('/')
+  await page.goto('/powershell-try-catch-misses-errors')
   const name = page.locator('.brand-name')
   await expect(name).toHaveText('Jorgeasaurus')
   expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true)

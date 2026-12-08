@@ -337,6 +337,68 @@ test('the home page\'s heading is the site\'s name, set on the band with the tag
   }
 })
 
+/* Where the site's name is painted on the first screen: in the top bar's
+   header, in the page's main, or elsewhere. */
+function paintedNames(page: Page) {
+  return page.evaluate((name) => [...document.querySelectorAll('body *')]
+    .filter((element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim() === name))
+    .filter((element) => element.getBoundingClientRect().top < innerHeight)
+    .filter((element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+    .map((element) => element.closest('header') ? 'header' : element.closest('main') ? 'main' : 'elsewhere'), siteName)
+}
+
+/*
+  On the home page the hero carries the name, so the top bar does not paint
+  its wordmark: the mark stays, and so does the link home with the name as
+  its accessible name. Focused from the keyboard, the link shows the name.
+*/
+test('on the home page the name is painted once, in the hero, and the bar keeps its named link home', async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
+    await page.setViewportSize({ width, height })
+    await arrive(page, '/')
+    expect(await paintedNames(page), `at ${width}`).toEqual(['main'])
+    const nav = page.getByRole('navigation', { name: 'Primary navigation' })
+    const home = nav.getByRole('link', { name: siteName, exact: true })
+    await expect(home).toHaveAttribute('href', '/')
+    expect(await nav.locator('.brand-prompt').evaluate((mark) => mark.checkVisibility({ opacityProperty: true })), `the mark at ${width}`).toBe(true)
+
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(home).toBeFocused()
+    expect(await paintedNames(page), `focused at ${width}`).toEqual(['header', 'main'])
+  }
+})
+
+/*
+  The bar is the same on every page: whether its wordmark is painted or not,
+  the mark, the wordmark's place and the links beside it do not move.
+*/
+test('the top bar holds still between the home page, a hub and a post', async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
+    await page.setViewportSize({ width, height })
+    const bars: Record<string, Record<string, number[]>> = {}
+    for (const path of ['/', '/topics/intune', post]) {
+      await arrive(page, path)
+      bars[path] = await page.evaluate(() => Object.fromEntries(
+        ['.topbar', '.brand-link', '.brand-prompt', '.brand-name', '.nav-toggle', '#primary-menu a']
+          .flatMap((selector) => [...document.querySelectorAll(selector)].map((element, index) => {
+            const box = element.getBoundingClientRect()
+            return [`${selector} ${index}`, [box.x, box.y, box.width, box.height]]
+          })),
+      ))
+    }
+    for (const path of ['/topics/intune', post]) {
+      for (const [element, box] of Object.entries(bars['/'])) {
+        const other = bars[path][element]
+        expect(other, `${element} on ${path} at ${width}`).toBeDefined()
+        for (const [index, value] of box.entries()) {
+          expect(Math.abs(other[index] - value), `${element} on ${path} at ${width}: ${box} -> ${other}`).toBeLessThanOrEqual(1)
+        }
+      }
+    }
+  }
+})
+
 /*
   The hero's type against the worst pixel of the photograph and its mist
   under it, read once the photograph has drawn: the name is large text (3:1),
