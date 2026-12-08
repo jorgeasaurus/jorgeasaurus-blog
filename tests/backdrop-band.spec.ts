@@ -476,3 +476,42 @@ for (const scheme of ['dark', 'light'] as const) {
     })
   }
 }
+
+/*
+  A reader may set a larger font size in the browser. The hero's type grows
+  with it and, at twice the default, runs far past the middle of the page,
+  so the mist must reach as far, up to where the narrower mist begins
+  (2000px here). The name and the tagline are each read with the other
+  hidden: at this size the glyphs of one reach into the other's text box.
+*/
+test('with the browser\'s font size doubled, the hero\'s name and tagline clear AA on the band in dark and light', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000)
+  const readings: string[] = []
+  for (const scheme of ['dark', 'light'] as const) {
+    for (const width of [1024, 1440, 2000]) {
+      const context = await open(browser, baseURL!, scheme, width, 900)
+      const page = await context.newPage()
+      // The browser's own font size setting: it sets the root's size and
+      // what an em in a media query measures.
+      const session = await context.newCDPSession(page)
+      await session.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } })
+      for (const path of banded) {
+        await arrive(page, path)
+        expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px')
+        const type = [['tagline', 'main .listing-hero .site-tagline', 4.5]] as [string, string, number][]
+        if (path === '/') type.unshift(['name', 'main h1.listing-hero__name', 3])
+        for (const [label, selector, floor] of type) {
+          const others = type.map(([, other]) => other).filter((other) => other !== selector)
+          const hidden = others.length > 0 ? await page.addStyleTag({ content: `${others.join(', ')} { visibility: hidden !important }` }) : null
+          const reading = await measureText(page, selector)
+          await hidden?.evaluate((style) => style.remove())
+          readings.push(`${scheme} ${path} ${width} ${label} ${reading.ratio.toFixed(2)}`)
+          expect(reading.ratio, `${label} on ${path} at ${width} in ${scheme} on rgb(${reading.background.join(',')})`).toBeGreaterThanOrEqual(floor)
+        }
+      }
+      await context.close()
+    }
+  }
+  test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
+  console.log(`font size doubled: ${readings.join('; ')}`)
+})

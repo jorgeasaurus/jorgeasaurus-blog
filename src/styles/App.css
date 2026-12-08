@@ -372,7 +372,9 @@
     var(--wallpaper-image) center 30% / cover no-repeat;
 }
 
-@media (min-width: 1000px) {
+/* In em, so the width scales with the reader's font size setting as the
+   type does. At twice the default size the mist spans the band up to 2000px. */
+@media (min-width: 62.5em) {
   .wallpaper-stage {
     --hero-mist-hold: 56%;
     --hero-mist-end: 90%;
