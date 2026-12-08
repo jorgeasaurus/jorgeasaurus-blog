@@ -70,3 +70,42 @@ test('the article actions are set alike', async ({ page }) => {
   }))
   expect(new Set(fonts).size, fonts.join(' | ')).toBe(1)
 })
+
+// Four radii: sheets and the panels that float like them (28px, 22px on a
+// phone), blocks and rows inside a sheet (14px), marks inside a line of
+// text (6px), and the pill (999px). The tagline over the photograph belongs
+// to the listing's hero, which is styled apart from this scale.
+test('every rounded corner is on the radius scale', async ({ page }) => {
+  const paths = ['/', '/topics/intune', '/topics', `/${post}`, '/intune-deployments-schedule-the-rollout', '/ai-agents-changed-how-i-build-things', '/projects', '/about']
+  for (const width of [1440, 800, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    const scale = [0, 6, 14, width <= 720 ? 22 : 28, 999]
+    for (const path of paths) {
+      await page.goto(path)
+      await expect(page.locator('h1').first()).toBeVisible()
+      await expect(page.locator('.loading-inline')).toHaveCount(0)
+      if (width <= 840 && path === `/${post}`) {
+        await page.getByRole('button', { name: 'Menu' }).click()
+        await expect(page.locator('#primary-menu')).toBeVisible()
+      }
+      const off = await page.evaluate((allowed) => {
+        const found = new Set<string>()
+        for (const element of document.querySelectorAll('body *')) {
+          if (element.closest('.site-tagline')) continue
+          const rect = element.getBoundingClientRect()
+          if (rect.width === 0 || rect.height === 0) continue
+          for (const pseudo of [null, '::before', '::after']) {
+            const style = getComputedStyle(element, pseudo)
+            if (pseudo && (style.content === 'none' || style.content === 'normal')) continue
+            for (const corner of [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius]) {
+              if (/^\d+(\.\d+)?px$/.test(corner) && allowed.includes(Number.parseFloat(corner))) continue
+              found.add(`${element.tagName.toLowerCase()}.${[...element.classList].join('.')}${pseudo ?? ''} ${corner}`)
+            }
+          }
+        }
+        return [...found]
+      }, scale)
+      expect(off, `${path} at ${width}`).toEqual([])
+    }
+  }
+})
