@@ -1007,6 +1007,35 @@ code {
     inset 0 -1px 0 rgba(255, 255, 255, 0.05);
 }
 
+/* The band's pause button (WCAG 2.2.2, src/components/ListingField.tsx), in
+   the top corner of the page's column, under the end of the bar. It is a
+   small solid sheet, so the field never runs under its mark, and hovered it
+   lifts as the controls do, still solid. */
+.listing-field__toggle {
+  --control-glass: var(--reading-sheet);
+  --control-rim: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet)), var(--sheet-edge);
+  --control-foreground: var(--ink-2);
+  position: absolute;
+  grid-area: content;
+  top: 0;
+  right: 0;
+  /* Above the page's content (.content-area), whose box spans this corner. */
+  z-index: 2;
+}
+
+/* Its focus ring is the controls' own, with the page's tone round it, so the
+   ring never lies on the field's cells. */
+.listing-field__toggle:focus-visible {
+  box-shadow: var(--control-rim), 0 0 0 6px var(--deep-forest);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .listing-field__toggle.control:hover {
+    --control-foreground: var(--ink-1);
+    background: linear-gradient(var(--wash-hover), var(--wash-hover)) var(--reading-sheet);
+  }
+}
+
 /* Tapped, a field under 16px makes iOS zoom the page, so fields are 16px
    there. */
 @supports (-webkit-touch-callout: none) {
@@ -3581,6 +3610,7 @@ a.control {
   .post-card-tags a,
   .article-action,
   .code-block__copy,
+  .listing-field__toggle,
   .reading-status,
   .site-footer,
   .site-tagline,
@@ -3594,7 +3624,8 @@ a.control {
   }
 
   .category-pill,
-  .article-action {
+  .article-action,
+  .listing-field__toggle {
     --control-foreground: var(--contrast-ink);
   }
 

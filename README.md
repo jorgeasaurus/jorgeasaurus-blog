@@ -98,6 +98,6 @@ GitHub Actions uses the same three values as repository secrets. On pushes to `m
 
 ## Notes
 
-The site is designed around a terminal-inspired aesthetic: solid sheets on a flat page, with a drifting field of dithered green cells (drawn by [asciify-engine](https://www.npmjs.com/package/asciify-engine)) as a band across the top of the home page and topic hubs. It has responsive mobile layouts, article hero media, and reduced-motion fallbacks.
+The site is designed around a terminal-inspired aesthetic: solid sheets on a flat page, with a drifting field of dithered green cells (drawn by [asciify-engine](https://www.npmjs.com/package/asciify-engine)) as a band across the top of the home page and topic hubs, with a button that pauses it. It has responsive mobile layouts, article hero media, and reduced-motion fallbacks.
 
 The `/social-card` page's backdrop is [Colchuck Lake](https://commons.wikimedia.org/wiki/File:Colchuck_Lake_(11_October_2024)_10.jpg) by [Buidhe](https://commons.wikimedia.org/wiki/User:Buidhe), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cropped to 16:9 and converted to WebP.

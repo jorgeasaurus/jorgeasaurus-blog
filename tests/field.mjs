@@ -7,19 +7,20 @@
   Basic Render Driver) sends it to the 2D path.
 
   `watchGraphics(context)` counts, on every page of the context, the WebGL
-  contexts made, those of them not yet lost (live), and the draw calls made
-  with them. It holds every context it counts, so one is let go only when
-  the engine loses it. The renderer reports SwiftShader's name, so the engine
-  takes its 2D path whatever graphics the machine has; with
-  `{ hardware: true }` it reports a hardware name instead, so the engine
-  takes its WebGL path, which the browser then draws on whatever it has. A
-  test of either path reads the counts with `graphics(page)` to show which
-  path drew. Each WebGL context keeps its last frame (preserveDrawingBuffer),
-  so `drawn(page)` can copy what the field's canvas shows, on either path,
-  and read it.
+  contexts made, those of them not yet lost (live), the draw calls made with
+  them, and the paints (2D draw calls) made on the field's own canvas. It
+  holds every context it counts, so one is let go only when the engine loses
+  it. The renderer reports SwiftShader's name, so the engine takes its 2D
+  path whatever graphics the machine has; with `{ hardware: true }` it
+  reports a hardware name instead, so the engine takes its WebGL path, which
+  the browser then draws on whatever it has. A test of either path reads the
+  counts with `graphics(page)` to show which path drew, and whether the field
+  is drawing. Each WebGL context keeps its last frame
+  (preserveDrawingBuffer), so `drawn(page)` can copy what the field's canvas
+  shows, on either path, and read it.
 */
 function watch(hardware) {
-  const counts = { contexts: 0, draws: 0 }
+  const counts = { contexts: 0, draws: 0, paints: 0 }
   const made = []
   Object.defineProperty(window, '__graphics', {
     value: () => ({ ...counts, live: made.filter((context) => !context.isContextLost()).length }),
@@ -53,6 +54,14 @@ function watch(hardware) {
       // UNMASKED_RENDERER_WEBGL and RENDERER
       if (name === 0x9246 || name === 0x1f01) return renderer
       return getParameter.call(this, name)
+    }
+  }
+  const Context2D = globalThis.CanvasRenderingContext2D
+  for (const name of ['drawImage', 'putImageData', 'fillRect', 'fillText']) {
+    const paint = Context2D.prototype[name]
+    Context2D.prototype[name] = function (...rest) {
+      if (this.canvas.closest('.listing-field')) counts.paints += 1
+      return paint.apply(this, rest)
     }
   }
 }

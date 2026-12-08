@@ -78,6 +78,45 @@ async function expectRenderer(page: Page, hardware: boolean) {
   else expect(draws, 'WebGL draw calls').toBe(0)
 }
 
+/* Whether the field draws over `ms`: its WebGL draw calls and its 2D paints
+   (tests/field.mjs), and whether its frame changed. */
+async function drawing(page: Page, ms = 1200) {
+  const before = { counts: await graphics(page), frame: await drawn(page) }
+  await page.waitForTimeout(ms)
+  const after = { counts: await graphics(page), frame: await drawn(page) }
+  const calls = (counts: typeof after.counts) => counts.draws + counts.paints
+  return { calls: calls(after.counts) - calls(before.counts), moved: after.frame.print !== before.frame.print, lit: after.frame.lit }
+}
+
+/* The field holds a frame with ink in it, and draws nothing. A frame drawn
+   just before is let land first. */
+async function expectHeld(page: Page, where: string) {
+  await page.waitForTimeout(400)
+  const { calls, moved, lit } = await drawing(page)
+  expect(lit, `${where}: the frame has ink`).toBeGreaterThan(0)
+  expect(moved, `${where}: the frame holds`).toBe(false)
+  expect(calls, `${where}: draw calls and paints`).toBe(0)
+}
+
+async function expectDrifting(page: Page, where: string) {
+  await expect.poll(async () => {
+    const { calls, moved } = await drawing(page, 600)
+    return calls > 0 && moved
+  }, `${where}: drifting`).toBe(true)
+}
+
+/* From the link home, Tab past the rest of the header: the next stop. */
+async function tabPastNavigation(page: Page) {
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: siteName, exact: true }).focus()
+  for (let step = 0; step < 12 && await page.evaluate(() => Boolean(document.activeElement?.closest('.site-header'))); step += 1) {
+    await page.keyboard.press('Tab')
+  }
+}
+
+const pauseButton = (page: Page) => page.getByRole('button', { name: 'Pause background animation' })
+const playButton = (page: Page) => page.getByRole('button', { name: 'Play background animation' })
+const fieldButton = (page: Page) => page.getByRole('button', { name: /background animation$/ })
+
 /* Every error and warning the page reports. The site's analytics are not
    reachable from the tests: they are answered with an empty script, so that
    nothing but the page's own failures is reported. SwiftShader's notes on
@@ -137,6 +176,7 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
       expect(code(), path).toEqual([])
       await expect(page.locator('.listing-field'), path).toHaveCount(0)
       await expect(page.locator('canvas'), path).toHaveCount(0)
+      await expect(fieldButton(page), path).toHaveCount(0)
       await expect(page.locator('footer.site-footer'), path).toHaveCount(1)
       await expect(page.locator('.backdrop-credit'), path).toHaveCount(0)
     }
@@ -145,6 +185,7 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     await arrive(page, '/')
     await expect(page.locator('.listing-field canvas')).toHaveCount(1)
     await expect(page.locator('canvas')).toHaveCount(1)
+    await expect(fieldButton(page)).toHaveCount(1)
     expect(code()).toHaveLength(1)
     expect(photographs()).toEqual([])
     await expect(page.locator('.backdrop-credit')).toHaveCount(0)
@@ -246,6 +287,48 @@ for (const [renderer, hardware, width] of paths) {
   })
 
   /*
+    The band's button pauses the field and plays it again (WCAG 2.2.2). The
+    keyboard reaches it after the navigation, and the content after it.
+    Paused, the field holds the frame it shows and stops drawing; through a
+    resize and a change of scheme it keeps a frame, inked in the new scheme's
+    --sprout, and still draws nothing more. Played, it drifts again.
+  */
+  test(`the band's button pauses the field on its frame and plays it again, on the ${renderer} path`, async ({ browser, baseURL }) => {
+    test.setTimeout(60_000)
+    const context = await open(browser, baseURL!, 'dark', width, 900, { hardware })
+    const page = await context.newPage()
+    await arrive(page, '/')
+    await expectDrifting(page, 'on arrival')
+
+    await tabPastNavigation(page)
+    await expect(pauseButton(page)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(playButton(page)).toBeFocused()
+    await expectHeld(page, 'paused')
+
+    await page.setViewportSize({ width: width - 160, height: 900 })
+    await expectHeld(page, 'paused, after a resize')
+    await page.emulateMedia({ colorScheme: 'light' })
+    const token = await page.evaluate(() => {
+      const hex = getComputedStyle(document.documentElement).getPropertyValue('--sprout').trim()
+      return [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16))
+    })
+    await expect.poll(async () => {
+      const { ink } = await drawn(page)
+      return Math.max(...ink.map((channel, index) => Math.abs(channel - token[index])))
+    }, `paused, the ink in light against --sprout ${token}`).toBeLessThanOrEqual(3)
+    await expectHeld(page, 'paused, after a change of scheme')
+
+    await page.keyboard.press('Space')
+    await expect(pauseButton(page)).toBeFocused()
+    await expectDrifting(page, 'played')
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('main'))), 'the next stop is in the content').toBe(true)
+    await expectRenderer(page, hardware)
+    await context.close()
+  })
+
+  /*
     The field's ink is the --sprout token of the scheme in force, read again
     when the scheme changes while the page is open.
   */
@@ -266,6 +349,67 @@ for (const [renderer, hardware, width] of paths) {
     }
     await expectRenderer(page, hardware)
     await context.close()
+  })
+}
+
+for (const [renderer, hardware] of renderers) {
+  /*
+    The reader's choice holds: paused, the field comes back still after a
+    reload, after a post and back, and on a hub; played again, it drifts
+    after a reload. Under reduced motion the field starts still and the
+    button offers to play it; played, it stays playing after a reload.
+    Paused again there, the choice matches the system's and is not kept, so
+    the field follows the system as it changes.
+  */
+  test(`the reader's choice holds across a reload and a navigation, and the field starts still under reduced motion, on the ${renderer} path`, async ({ browser, baseURL }) => {
+    test.setTimeout(90_000)
+    const moving = await open(browser, baseURL!, 'dark', 1440, 900, { hardware })
+    let page = await moving.newPage()
+    await arrive(page, '/')
+    await pauseButton(page).click()
+    await expectHeld(page, 'paused')
+    await page.reload()
+    await arrive(page, '/')
+    await expect(playButton(page), 'after a reload').toBeVisible()
+    await expectHeld(page, 'after a reload')
+    await page.locator('.post-card--featured .post-card-link').click()
+    await expect(page.locator('.post-frame')).toBeVisible()
+    await expect(fieldButton(page), 'on a post').toHaveCount(0)
+    await page.goBack()
+    await arrive(page, '/')
+    await expect(playButton(page), 'back from a post').toBeVisible()
+    await expectHeld(page, 'back from a post')
+    await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
+    await expect(page.locator(ready['/topics/intune'])).toBeVisible()
+    await expect(playButton(page), 'on a hub').toBeVisible()
+    await expectHeld(page, 'on a hub')
+    await playButton(page).click()
+    await expectDrifting(page, 'played')
+    await page.reload()
+    await arrive(page, '/topics/intune')
+    await expect(pauseButton(page), 'played, after a reload').toBeVisible()
+    await expectDrifting(page, 'played, after a reload')
+    await expectRenderer(page, hardware)
+    await moving.close()
+
+    const still = await open(browser, baseURL!, 'dark', 1440, 900, { hardware, reducedMotion: 'reduce' })
+    page = await still.newPage()
+    await arrive(page, '/')
+    await expect(playButton(page), 'under reduced motion').toBeVisible()
+    await expectHeld(page, 'under reduced motion')
+    await playButton(page).click()
+    await expectDrifting(page, 'played under reduced motion')
+    await page.reload()
+    await arrive(page, '/')
+    await expect(pauseButton(page), 'played under reduced motion, after a reload').toBeVisible()
+    await expectDrifting(page, 'played under reduced motion, after a reload')
+    await pauseButton(page).click()
+    await expectHeld(page, 'paused under reduced motion')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect(pauseButton(page), 'the system allows motion again').toBeVisible()
+    await expectDrifting(page, 'the system allows motion again')
+    await expectRenderer(page, hardware)
+    await still.close()
   })
 }
 
@@ -309,6 +453,7 @@ test('a listing left before the field\'s code arrives does not mount the field',
   await page.goto('/')
   await expect(page.locator(ready['/'])).toBeVisible()
   await asked
+  await expect(fieldButton(page), 'the button, before the field').toHaveCount(0)
   await page.locator('.post-card--featured .post-card-link').click()
   await expect(page.locator(ready[post])).toBeVisible()
   const answered = page.waitForResponse(fieldCode)
@@ -320,6 +465,17 @@ test('a listing left before the field\'s code arrives does not mount the field',
 
   await page.goBack()
   await expect(page.locator('.listing-field canvas')).toHaveCount(1)
+  await expect(fieldButton(page)).toHaveCount(1)
+})
+
+/* The built pages carry the band empty and no button: the button comes with
+   the field, after hydration. */
+test('the built listing carries the band but not its button', async ({ request }) => {
+  for (const path of banded) {
+    const html = await (await request.get(path)).text()
+    expect(html, path).toContain('class="listing-field"')
+    expect(html, path).not.toContain('background animation')
+  }
 })
 
 for (const scheme of ['dark', 'light'] as const) {
@@ -647,6 +803,65 @@ test('the top bar holds still between the home page, a hub and a post', async ({
     }
   }
 })
+
+/*
+  The band's button over the field, in each scheme at 1440 and 390px: its
+  mark against what lies under it, idle and hovered, and its focus ring
+  against the colours on either side of it, each at 3:1 or more (WCAG
+  1.4.11). Read on the WebGL path, where a pointer on the button lights the
+  field's cells round it.
+*/
+for (const scheme of ['dark', 'light'] as const) {
+  test(`the band's button reads at 3:1 over the field, idle, hovered and focused, in ${scheme}`, async ({ browser, baseURL }) => {
+    test.setTimeout(60_000)
+    const readings: string[] = []
+    for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+      const context = await open(browser, baseURL!, scheme, width, height, { hardware: true })
+      const page = await context.newPage()
+      await arrive(page, '/')
+      const button = pauseButton(page)
+      const mark = async (state: string) => {
+        const reading = await measureText(page, '.listing-field__toggle svg')
+        readings.push(`${width} ${state} ${reading.ratio.toFixed(2)}`)
+        expect(reading.ratio, `the mark ${state} at ${width} on rgb(${reading.background.join(',')})`).toBeGreaterThanOrEqual(3)
+      }
+      await mark('idle')
+      await button.hover()
+      await page.waitForTimeout(600)
+      await mark('hovered')
+
+      await page.mouse.move(width / 2, height - 1)
+      await tabPastNavigation(page)
+      await expect(button).toBeFocused()
+      await page.waitForTimeout(300)
+      const ring = await button.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        const style = getComputedStyle(element)
+        return {
+          x: box.x + box.width / 2, y: box.y + box.height / 2, radius: box.width / 2,
+          offset: Number.parseFloat(style.outlineOffset), width: Number.parseFloat(style.outlineWidth), color: style.outlineColor,
+        }
+      })
+      const image = decodePng(await page.screenshot({ type: 'png' }))
+      const ink = parseCssColor(ring.color).slice(0, 3)
+      const outer = ring.radius + ring.offset + ring.width
+      for (const [side, from, to] of [['inside', ring.radius + 0.5, ring.radius + ring.offset - 0.5], ['outside', outer + 0.5, outer + 1.5]] as const) {
+        let worst = Infinity
+        for (let y = Math.floor(ring.y - to); y <= Math.ceil(ring.y + to); y += 1) {
+          for (let x = Math.floor(ring.x - to); x <= Math.ceil(ring.x + to); x += 1) {
+            const distance = Math.hypot(x + 0.5 - ring.x, y + 0.5 - ring.y)
+            if (distance >= from && distance <= to) worst = Math.min(worst, contrastRatio(ink, pixel(image, x, y)))
+          }
+        }
+        readings.push(`${width} ring ${side} ${worst.toFixed(2)}`)
+        expect(worst, `the focus ring against the colours ${side} it at ${width}`).toBeGreaterThanOrEqual(3)
+      }
+      await context.close()
+    }
+    test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
+    console.log(`the band's button, ${scheme}: ${readings.join('; ')}`)
+  })
+}
 
 /*
   The hero's type against the worst pixel of the field under it. The name,
