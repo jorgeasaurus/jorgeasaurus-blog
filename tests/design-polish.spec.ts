@@ -72,6 +72,34 @@ test('small monospace capitals are kept for code and dates', async ({ page }) =>
   }
 })
 
+// The controls and fields are set at 14px, a button as much as a link drawn
+// as one: Notify me, Clear search and the image's Close among them. A
+// button's own font reset does not outrank that. The filter pills are chips
+// set a step smaller.
+test('every control is set at the controls\' 14px', async ({ page }) => {
+  const paths = ['/', `/${post}`, '/?q=zzqqxxnomatch', '/topics/intune?q=zzqqxxnomatch', '/ai-agents-changed-how-i-build-things']
+  const sizes = (path: string) => page.locator('.control:not(.category-pill), .email-field input').evaluateAll((elements, path) => elements
+    .filter((element) => element.getBoundingClientRect().width > 0)
+    .map((element) => `${path} ${element.tagName.toLowerCase()} ${(element.getAttribute('aria-label') ?? element.textContent)!.trim()} ${getComputedStyle(element).fontSize}`), path)
+  const seen: string[] = []
+  for (const path of paths) {
+    await page.goto(path)
+    await expect(page.locator('main h1')).toBeVisible()
+    // The built HTML is the whole listing; the script applies the search.
+    if (path.includes('?q=')) await expect(page.getByRole('button', { name: 'Clear search' })).toBeVisible()
+    seen.push(...await sizes(path))
+  }
+  // The image opens once the script has taken over the page.
+  await expect.poll(() => page.evaluate(() => Object.keys(document.querySelector('#root main') ?? {}).some((key) => key.startsWith('__react')))).toBe(true)
+  await page.getByRole('button', { name: /^Open image/ }).first().click()
+  await expect(page.locator('dialog.image-lightbox')).toBeVisible()
+  seen.push(...await sizes('lightbox'))
+  for (const name of ['Notify me', 'Clear search', 'Copy link', 'Close expanded image']) {
+    expect(seen.some((line) => line.includes(` button ${name} `)), name).toBe(true)
+  }
+  expect(seen.filter((line) => !line.endsWith(' 14px'))).toEqual([])
+})
+
 // Off the monospace, the Watch link and the Copy link button are still one
 // pair: a button resets its own font, so the two labels are compared.
 test('the article actions are set alike', async ({ page }) => {

@@ -2494,11 +2494,8 @@ code {
   gap: var(--s-2);
 }
 
-/* The controls' 14px, set here too: a button's own font reset outranks the
-   controls' size, and Copy link sits beside the Watch link. */
 .article-action {
   --control-foreground: var(--ink-2);
-  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
 }
