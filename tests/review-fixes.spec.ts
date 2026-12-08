@@ -109,6 +109,10 @@ test('archive rows carry a quiet excerpt of at most two lines from 700px wide an
       const excerpts = row.querySelectorAll('.archive-row__excerpt')
       const excerpt = excerpts[0] as HTMLElement | undefined
       if (!excerpt) return { count: 0 }
+      // The excerpt runs on from the date in the line under the title; that
+      // line is what is clamped.
+      const line = excerpt.parentElement!
+      const lineStyle = getComputedStyle(line)
       const style = getComputedStyle(excerpt)
       const probe = document.createElement('span')
       probe.style.color = 'var(--ink-3)'
@@ -118,11 +122,11 @@ test('archive rows carry a quiet excerpt of at most two lines from 700px wide an
       return {
         count: excerpts.length,
         visible: excerpt.getBoundingClientRect().height > 0,
-        lines: Math.round(excerpt.getBoundingClientRect().height / Number.parseFloat(style.lineHeight)) <= 2,
+        lines: Math.round(line.getBoundingClientRect().height / Number.parseFloat(lineStyle.lineHeight)) <= 2,
         below: excerpt.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 1,
         smaller: Number.parseFloat(style.fontSize) < Number.parseFloat(getComputedStyle(title).fontSize),
         quiet: style.color === ink3,
-        clamped: style.webkitLineClamp === '2' && style.overflow === 'hidden',
+        clamped: lineStyle.webkitLineClamp === '2' && lineStyle.overflow === 'hidden',
         links: row.querySelectorAll('a').length,
       }
     }))
@@ -140,10 +144,11 @@ test('archive rows carry a quiet excerpt of at most two lines from 700px wide an
 })
 
 // The archive uses its sheet: each row runs from the sheet's left padding to
-// its right, so a row's date sits at the sheet's right edge rather than in
-// the middle of the panel. The excerpt under a title keeps the width it had
-// (48rem), so it wraps as it did.
-test('archive rows span the archive sheet, and an excerpt keeps its width', async ({ page }) => {
+// its right. Under a title, one line starts with the date and runs on into
+// the excerpt, so the row reads as one unit and the date adds no line, with
+// nothing left alone at the sheet's right edge. The line keeps the excerpt's
+// measure (48rem) plus the room the date takes (4rem).
+test('archive rows span the archive sheet, with the date leading the line under the title', async ({ page }) => {
   for (const width of [1440, 1024, 700, 390]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
@@ -157,14 +162,19 @@ test('archive rows span the archive sheet, and an excerpt keeps its width', asyn
       }
       const rows = [...sheet.querySelectorAll<HTMLElement>('.archive-row')].map((row) => {
         const rect = row.getBoundingClientRect()
+        const title = row.querySelector('.archive-row__link')!.getBoundingClientRect()
         const date = row.querySelector('.archive-row__date')!.getBoundingClientRect()
+        const lineElement = row.querySelector('.archive-row__date')!.parentElement!
+        const line = lineElement.getBoundingClientRect()
         const excerpt = row.querySelector<HTMLElement>('.archive-row__excerpt')
+        const first = excerpt && excerpt.getBoundingClientRect().height > 0 ? excerpt.getClientRects()[0] : null
         return {
           left: rect.left,
           right: rect.right,
-          dateRight: date.right,
-          dateBesideTitle: date.top < row.querySelector('.archive-row__link')!.getBoundingClientRect().bottom,
-          excerptWidth: excerpt && excerpt.getBoundingClientRect().height > 0 ? excerpt.getBoundingClientRect().width : 0,
+          dateUnderTitle: date.top >= title.bottom - 1 && Math.abs(date.left - title.left) <= 1,
+          excerptAfterDate: first ? first.left >= date.right - 1 && Math.abs(first.top - date.top) < 4 : null,
+          lineWidth: line.width,
+          text: lineElement.textContent ?? '',
         }
       })
       return { inner, rows }
@@ -173,10 +183,13 @@ test('archive rows span the archive sheet, and an excerpt keeps its width', asyn
     for (const row of layout.rows) {
       expect(Math.abs(row.left - layout.inner.left), `row left at ${width}`).toBeLessThanOrEqual(1)
       expect(Math.abs(row.right - layout.inner.right), `row right at ${width}`).toBeLessThanOrEqual(1)
-      if (row.dateBesideTitle) expect(Math.abs(row.dateRight - layout.inner.right), `date at ${width}`).toBeLessThanOrEqual(1)
-      expect(row.excerptWidth, `excerpt at ${width}`).toBeLessThanOrEqual(768)
+      expect(row.dateUnderTitle, `date under its title at ${width}`).toBe(true)
+      expect(row.lineWidth, `line under the title at ${width}`).toBeLessThanOrEqual(832)
+      // As text the line is the date, a space, then the excerpt; the dot between them is drawn.
+      expect(row.text, `line text at ${width}`).toMatch(/^[A-Z][a-z]{2} \d{1,2}( \S|$)/)
     }
-    if (width >= 1024) expect(layout.rows.every((row) => row.dateBesideTitle), `dates beside titles at ${width}`).toBe(true)
+    // From 700px wide the excerpt shows, and it starts on the date's line.
+    if (width >= 700) expect(layout.rows.every((row) => row.excerptAfterDate), `excerpts after dates at ${width}`).toBe(true)
   }
 })
 

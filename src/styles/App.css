@@ -1577,10 +1577,11 @@ code {
 }
 
 /* The archive: every other note on one page, grouped by year. A row is its
-   title, then its date in small quiet type. Rows take the sheet's width, so
-   the dates line up at its right edge and a long title stays on one line;
-   the excerpt under a title keeps the width it had in a narrower row, so
-   it wraps as it did. */
+   title, then one quiet line under it that starts with the date and runs on
+   into the excerpt, so the row reads as one unit and is no taller than a
+   title and its excerpt. Rows take the sheet's width, so a long title stays
+   on one line; the line under it keeps the excerpt's measure. (The list of
+   hubs, /topics, keeps a count at the right of each row.) */
 .post-archive.glass-panel {
   gap: var(--s-6);
   padding: var(--s-6) var(--sheet-pad) var(--s-7);
@@ -1676,12 +1677,14 @@ code {
   white-space: nowrap;
 }
 
-/* The note's excerpt under its title, quiet and clamped to two lines, from
-   700px wide; on a phone the row stays a title and a date. */
-.archive-row__excerpt {
-  grid-column: 1;
+/* The line under a note's title: its date, then its excerpt, quiet and
+   clamped to two lines, from 700px wide; on a phone the line is the date.
+   The date takes about 4rem of the first line, so the line is that much
+   wider than the excerpt's 48rem measure and the excerpt wraps as before. */
+.archive-row__meta {
+  grid-column: 1 / -1;
   min-width: 0;
-  max-width: 48rem;
+  max-width: 52rem;
   margin: 0;
   overflow: hidden;
   color: var(--ink-3);
@@ -1692,6 +1695,12 @@ code {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+/* The space before the excerpt is in the text; the dot sits after it. */
+.archive-row__excerpt::before {
+  content: '·' / '';
+  padding-inline: 4px 8px;
 }
 
 @media (max-width: 699.98px) {
