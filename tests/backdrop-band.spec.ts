@@ -865,6 +865,48 @@ test('on a phone the listing\'s hero sits on the field below the bar, and a post
 })
 
 /*
+  On a phone the browser's bars slide away as the reader scrolls, and some
+  browsers (Edge and Chrome on iOS) do it by resizing the viewport. The field
+  keeps its size and its frame through that: it is not cleared, drawn again
+  or rescaled. A turn of the phone, a new width, sizes it again.
+*/
+for (const [renderer, hardware] of renderers) {
+  test(`on a phone the field holds its size and frame as the browser's bars come and go, on the ${renderer} path`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      baseURL, viewport: { width: 390, height: 664 }, screen: { width: 390, height: 844 },
+      isMobile: true, hasTouch: true, reducedMotion: 'reduce',
+    })
+    await context.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
+    await watchGraphics(context, { hardware })
+    const page = await context.newPage()
+    await arrive(page, post)
+    const size = () => page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>('.listing-field canvas')!
+      return { canvas: `${canvas.width}x${canvas.height}`, host: document.querySelector('.listing-field')!.getBoundingClientRect().height }
+    })
+    const frame = () => page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 600 } })
+    const first = await size()
+    expect(first.host, 'the field is as tall as the screen').toBe(844)
+    const before = await frame()
+    for (const height of [750, 600, 700, 664]) {
+      await page.setViewportSize({ width: 390, height })
+      await page.mouse.wheel(0, 200)
+      await page.waitForTimeout(150)
+      expect(await size(), `with the window ${height}px tall`).toEqual(first)
+    }
+    await page.evaluate(() => scrollTo(0, 0))
+    await page.waitForTimeout(150)
+    expect(maxChannelDelta(decodePng(before), decodePng(await frame()), { x: 195, y: 300 }, 400), 'the frame, after the bars came and went').toBe(0)
+
+    // Playwright takes the screen to the new viewport here, so this checks
+    // only that a new width sizes the field again.
+    await page.setViewportSize({ width: 844, height: 340 })
+    await expect.poll(async () => (await size()).canvas, 'turned, the field is drawn again at the new width').toMatch(/^844x/)
+    await context.close()
+  })
+}
+
+/*
   The home page opens with the site's name, its one h1, in display type on
   the field, and the tagline under it, both above the sheet.
 */
