@@ -70,7 +70,7 @@
   --code-header-bg: rgba(255, 255, 255, 0.025);
   --project-surface: var(--wash-idle);
   --project-surface-hover: var(--wash-hover);
-  --project-featured-surface: linear-gradient(180deg, rgba(157, 240, 182, 0.065), rgba(255, 255, 255, 0.03) 48%);
+  --project-featured-tint: linear-gradient(180deg, rgba(157, 240, 182, 0.06), transparent 55%);
   --project-edge: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px var(--hairline);
   --project-edge-hover: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px var(--hairline-strong);
   --project-featured-edge: inset 0 1px 0 rgba(157, 240, 182, 0.28), inset 0 0 0 1px var(--hairline-strong);
@@ -221,7 +221,7 @@
     --code-header-bg: rgba(11, 40, 24, 0.03);
     --project-surface: rgba(255, 255, 255, 0.56);
     --project-surface-hover: rgba(255, 255, 255, 0.86);
-    --project-featured-surface: linear-gradient(180deg, rgba(35, 115, 71, 0.06), rgba(255, 255, 255, 0.72) 48%);
+    --project-featured-tint: linear-gradient(180deg, rgba(35, 115, 71, 0.06), transparent 55%);
     --project-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px var(--hairline);
     --project-edge-hover: inset 0 1px 0 #fff, inset 0 0 0 1px var(--hairline-strong);
     --project-featured-edge: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px var(--hairline-strong);
@@ -1138,25 +1138,26 @@ code {
 }
 
 /* Ambient spotlight on the featured lead card (starting clear of the 1px seam),
-   brightening further on hover. */
+   brightening smoothly on hover without dropping the gradient image. */
 .post-card::after {
   content: '';
   position: absolute;
   inset: 2px 0 0;
   z-index: var(--wash-layer, 0);
-  background: var(--lead-glow);
+  background-color: transparent;
+  background-image: var(--lead-glow);
   opacity: 1;
   pointer-events: none;
   transition: background-color var(--t-light) var(--ease-light), opacity var(--t-light) var(--ease-light);
 }
 
 .post-card:hover::after {
-  background: var(--wash-row-hover);
+  background-color: var(--wash-row-hover);
   opacity: 1;
 }
 
 .post-card:active::after {
-  background: var(--wash-row-hover);
+  background-color: var(--wash-row-hover);
   opacity: 0.4;
 }
 
@@ -3432,7 +3433,7 @@ a.control {
   min-width: 0;
   padding: var(--s-5) var(--s-5) var(--s-4);
   border-radius: var(--radius-block);
-  background: var(--project-surface);
+  background-color: var(--project-surface);
   box-shadow: var(--project-edge);
   transition:
     background-color var(--t-light) var(--ease-light),
@@ -3440,7 +3441,7 @@ a.control {
 }
 
 .project-card:hover {
-  background: var(--project-surface-hover);
+  background-color: var(--project-surface-hover);
   box-shadow: var(--project-edge-hover);
 }
 
@@ -3452,12 +3453,12 @@ a.control {
 .project-card--featured {
   gap: var(--s-3);
   padding: var(--s-6) var(--s-6) var(--s-5);
-  background: var(--project-featured-surface);
+  background-image: var(--project-featured-tint);
   box-shadow: var(--project-featured-edge);
 }
 
 .project-card--featured:hover {
-  background: var(--project-surface-hover);
+  background-color: var(--project-surface-hover);
   box-shadow: var(--project-edge-hover);
 }
 
