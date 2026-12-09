@@ -50,6 +50,14 @@ const featuredProjects: Project[] = [
     tags: ['Intune', 'Docs', 'GitHub Actions'],
     cta: 'Visit site',
   },
+  {
+    name: 'PSIndex',
+    href: 'https://psindex.vercel.app/',
+    description:
+      'Searchable reference for Microsoft Graph, Azure, Entra, Exchange, Teams, SharePoint, and MECM PowerShell cmdlets, with an MCP endpoint.',
+    tags: ['PowerShell', 'Reference', 'MCP'],
+    cta: 'Visit site',
+  },
 ]
 
 const repositoryProjects: Project[] = [
@@ -75,14 +83,6 @@ const repositoryProjects: Project[] = [
     description:
       'Package, publish, and deploy Intune Win32 apps with repeatable metadata and Graph upload workflows.',
     tags: ['PowerShell', 'Intune', 'Win32'],
-    cta: 'Visit site',
-  },
-  {
-    name: 'PSIndex',
-    href: 'https://psindex.vercel.app',
-    description:
-      'Searchable reference for Microsoft Graph, Azure, Entra, Exchange, Teams, SharePoint, and MECM PowerShell cmdlets, with an MCP endpoint.',
-    tags: ['PowerShell', 'Reference', 'MCP'],
     cta: 'Visit site',
   },
   {
