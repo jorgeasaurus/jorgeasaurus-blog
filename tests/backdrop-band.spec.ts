@@ -4,16 +4,20 @@ import { drawn, graphics, watchGraphics } from './field.mjs'
 import { siteName } from '../src/lib/pageMetadata.mjs'
 
 /*
-  A drifting field of small green cells is a band across the top of the post
-  listing (the home page and each topic's hub) that fades into the page's
-  flat tone. Every other page is that tone alone. The field's code is fetched
-  by the listing alone, once the page is up, and the field is taken down when
-  the listing is left. It holds still under reduced motion, stops drawing out
-  of view, and draws in the --sprout token of the scheme in force. The sheets
-  are solid and nothing is frosted. The listing's hero, the site's name and
-  its tagline, sits on the band with the field running on behind it: each
-  line carries a halo and a scrim of the page's tone.
-  /social-card, the link-preview card as a page, shows the same field, still.
+  A drifting field of small green cells fills the window behind every page
+  of the site: the post listing (the home page and each topic's hub), every
+  post, the other pages the top bar leads to, and the not-found page,
+  whatever address it answers. It reaches the window's sides and foot with
+  no fade, and stays put as the page scrolls over it. The field's code is
+  fetched once the page is up, and the field stays up from one page to the
+  next. It holds still under reduced motion and draws in the --sprout token
+  of the scheme in force. The sheets are solid and nothing is frosted. The
+  listing's hero, the site's name and its tagline, sits on the field with it
+  running on behind: each line carries a halo and a scrim of the page's
+  tone; every other line of text is on a sheet or a plate.
+  /social-card, the link-preview card as a page, is a picture rather than a
+  page of the site: it draws its own field, still, and the site's is not
+  laid behind it.
 
   The field is drawn with WebGL2 where the browser has hardware graphics, and
   on a 2D canvas where it does not (tests/field.mjs): what it draws is checked
@@ -21,32 +25,48 @@ import { siteName } from '../src/lib/pageMetadata.mjs'
 */
 
 const post = '/powershell-try-catch-misses-errors'
+const startHere = '/learn-intune-powershell-automation'
 const missing = '/no-such-page'
+const noTopic = '/topics/no-such-topic'
+// Posts that differ in what they hold beyond plain text: many code blocks,
+// screenshots, a long outline, a walkthrough on YouTube.
+const withCode = '/using-net-methods-in-powershell-with-practical-examples-youll-actually-reuse'
+const images = '/bitlocker-startup-pin-after-autopilot'
+const long = '/intune-device-queries-to-level-up-your-device-management'
+const video = '/microsoft-graph-delegated-vs-application-permissions'
 // Each page, and the sheet that shows it has arrived. The preview answers a
 // missing path with the home page's HTML until the script draws the page.
 const ready: Record<string, string> = {
   '/': '.post-card--featured',
   [post]: '.post-frame',
   '/topics/intune': '.topic-intro',
+  [startHere]: '.post-frame',
   '/topics': '.topic-intro',
   '/about': '.about-panel',
   '/projects': '.projects-sheet',
   [missing]: 'main .content-panel',
+  [noTopic]: 'main .content-panel',
   '/404.html': 'main .content-panel',
+  [withCode]: '.post-frame',
+  [images]: '.post-frame',
+  [long]: '.post-frame',
+  [video]: '.post-frame',
+  '/social-card': '.social-card-panel',
 }
-// The listing, which carries the band, and every other page.
-const banded = ['/', '/topics/intune']
-const elsewhere = Object.keys(ready).filter((path) => !banded.includes(path) && path !== '/404.html')
+// The listing, whose hero sits on the field; a page of each kind the field
+// lies behind; more posts; and the one page it does not.
+const listing = ['/', '/topics/intune']
+const fielded = [...listing, startHere, post, '/topics', '/projects', '/about', missing, noTopic, '/404.html']
+const posts = [withCode, images, long, video]
+const elsewhere = ['/social-card']
 const sheets = 'main .post-sheet, main .post-frame, main .about-panel, main .projects-sheet, main .content-panel'
 const fieldCode = /\/assets\/listingField-[^/]*\.js$/
 const renderers = [['2D', false], ['WebGL', true]] as const
-/* The field's paths, by the width they are read at. With WebGL, a narrower
-   field is drawn on a context the engine shares and copied onto a 2D canvas;
-   a wider one, at 1920px or 1440px on a 2x screen, gets a WebGL context of
+/* The field's paths, by the window they are read in. With WebGL, a field of
+   fewer than 1280 x 720 device pixels is drawn on a context the engine
+   shares and copied onto a 2D canvas; a larger one gets a WebGL context of
    its own. */
-const paths = [['2D', false, 1440], ['WebGL', true, 1440], ['WebGL on its own context', true, 1920]] as const
-// The least share of the band's upper part the field inks, by width.
-const SHARE: Record<number, number> = { 1440: 0.03, 390: 0.008 }
+const paths = [['2D', false, 1440, 900], ['WebGL', true, 1024, 768], ['WebGL on its own context', true, 1440, 900]] as const
 
 test.beforeEach(async ({ context, baseURL }) => {
   const localOrigin = new URL(baseURL!).origin
@@ -69,7 +89,7 @@ async function arrive(page: Page, path: string) {
   await expect(page.locator(ready[path])).toBeVisible()
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none !important;transition:none !important}' })
   await page.evaluate(() => document.fonts.ready)
-  if (banded.includes(path)) await expect.poll(async () => (await drawn(page)).lit, `the field on ${path}`).toBeGreaterThan(0)
+  if (!elsewhere.includes(path)) await expect.poll(async () => (await drawn(page)).lit, `the field on ${path}`).toBeGreaterThan(0)
 }
 
 /* The field drew on the path asked for: WebGL draw calls on the one, none on
@@ -163,88 +183,188 @@ function frosted(page: Page) {
 }
 
 for (const [width, height] of [[1440, 900], [390, 844]] as const) {
-  test(`only the listing fetches the field's code and draws the field, and no page credits a photograph, at ${width}px`, async ({ page }) => {
+  /*
+    Every page of the site fetches the field's code once it is up; the
+    social card, which draws its own field, does not, and shows that field
+    alone. From one page to the next, by a pill, by the bar, from the
+    listing to a post and from a post to another, the field stays up: its
+    code is not fetched again and the page keeps one canvas, the same one.
+    No page credits a photograph.
+  */
+  test(`every page fetches the field's code but the social card, the field stays up from one page to the next, and no page credits a photograph, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const requested: string[] = []
     page.on('request', (request) => requested.push(new URL(request.url()).pathname))
     const photographs = () => requested.filter((path) => path.startsWith('/images/site/'))
     const code = () => requested.filter((path) => fieldCode.test(path))
 
-    for (const path of [...elsewhere, '/404.html']) {
+    for (const path of elsewhere) {
       requested.length = 0
       await arrive(page, path)
+      await expect(page.locator('.social-card-field canvas'), path).toHaveCount(1)
       await page.waitForTimeout(200)
-      expect(photographs(), path).toEqual([])
-      expect(code(), path).toEqual([])
+      await expect(page.locator('canvas'), path).toHaveCount(1)
       await expect(page.locator('.listing-field'), path).toHaveCount(0)
-      await expect(page.locator('canvas'), path).toHaveCount(0)
-      await expect(fieldButton(page), path).toHaveCount(0)
+      expect(code(), path).toEqual([])
+      expect(photographs(), path).toEqual([])
+      await expect(page.locator('.backdrop-credit'), path).toHaveCount(0)
+    }
+
+    for (const path of fielded) {
+      requested.length = 0
+      await arrive(page, path)
+      await expect(page.locator('.listing-field canvas'), path).toHaveCount(1)
+      await expect(page.locator('canvas'), path).toHaveCount(1)
+      expect(code(), path).toHaveLength(1)
+      expect(photographs(), path).toEqual([])
       await expect(page.locator('footer.site-footer'), path).toHaveCount(1)
       await expect(page.locator('.backdrop-credit'), path).toHaveCount(0)
     }
 
-    requested.length = 0
+    // By a pill to a hub and back, then by the bar to each of its pages,
+    // home, to a post and on to a related one.
     await arrive(page, '/')
-    await expect(page.locator('.listing-field canvas')).toHaveCount(1)
-    await expect(page.locator('canvas')).toHaveCount(1)
-    await expect(fieldButton(page)).toHaveCount(1)
-    expect(code()).toHaveLength(1)
-    expect(photographs()).toEqual([])
-    await expect(page.locator('.backdrop-credit')).toHaveCount(0)
-
-    // A pill leads to a hub on the same listing: the field stays, and so does
-    // All's way back.
+    await page.locator('.listing-field canvas').evaluate((canvas) => canvas.setAttribute('data-first', ''))
+    requested.length = 0
+    const same = async (where: string) => {
+      await expect(page.locator('canvas'), where).toHaveCount(1)
+      await expect(page.locator('.listing-field canvas[data-first]'), `${where}: the same canvas`).toHaveCount(1)
+    }
     const pills = page.getByRole('group', { name: 'Category quick filters' })
     await pills.getByRole('link', { name: /^Intune\b/ }).click()
     await expect(page).toHaveURL(/\/topics\/intune$/)
-    await expect(page.locator('canvas')).toHaveCount(1)
-    requested.length = 0
-    await arrive(page, '/topics/intune')
-    await expect(page.locator('.listing-field canvas')).toHaveCount(1)
-    expect(code()).toHaveLength(1)
     await pills.getByRole('link', { name: /^All\b/ }).click()
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.locator('.listing-field canvas')).toHaveCount(1)
-    await expect(page.locator('.backdrop-credit')).toHaveCount(0)
+    const nav = page.getByRole('navigation', { name: 'Primary navigation' })
+    for (const [label, path] of [['Start here', startHere], ['Topics', '/topics'], ['Projects', '/projects'], ['About', '/about'], ['Home', '/']] as const) {
+      if (width < 840 && !(await nav.locator('#primary-menu').isVisible())) await nav.getByRole('button', { name: 'Menu' }).click()
+      await nav.getByRole('link', { name: label, exact: true }).click()
+      await expect(page.locator(ready[path]), label).toBeVisible()
+      await same(label)
+    }
+    await page.locator('.post-card--featured .post-card-link').click()
+    await expect(page.locator('.post-frame'), 'a post').toBeVisible()
+    await same('a post')
+    const related = page.locator('.related-notes a').first()
+    const next = await related.getAttribute('href')
+    await related.click()
+    await expect(page).toHaveURL(new RegExp(`${next}$`))
+    await expect(page.locator('.post-frame'), 'a related post').toBeVisible()
+    await same('a related post')
+    expect(code(), 'fetched again on the way').toEqual([])
+  })
+
+  /*
+    The field draws behind every page; the social card has its own field
+    and not the site's.
+  */
+  test(`the field draws behind every page but the social card, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    for (const path of fielded) {
+      await arrive(page, path)
+      const frame = await drawn(page)
+      expect(frame.share, `the part of the field in ink on ${path}`).toBeGreaterThan(0.02)
+    }
+    for (const path of elsewhere) {
+      await arrive(page, path)
+      await expect(page.locator('.social-card-field canvas'), path).toHaveCount(1)
+      await page.waitForTimeout(300)
+      await expect(page.locator('.listing-field'), path).toHaveCount(0)
+      await expect(page.locator('canvas'), path).toHaveCount(1)
+    }
+  })
+
+  /*
+    Every page has the button that pauses the field (WCAG 2.2.2), after the
+    navigation in the tab order and before the content, in the column's top
+    corner under the bar, with the content clear below it. The social card
+    has no button.
+  */
+  test(`every page has the field's button, under the bar and clear of the content, and the social card has none, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    for (const path of fielded) {
+      await arrive(page, path)
+      await expect(fieldButton(page), path).toHaveCount(1)
+      await tabPastNavigation(page)
+      await expect(pauseButton(page), path).toBeFocused()
+      const read = await page.evaluate(() => {
+        const box = (element: Element | null) => element!.getBoundingClientRect().toJSON()
+        const main = document.querySelector('main')!
+        // The top of the content: the highest box in the main's flow (a
+        // post's reading progress and status are fixed to the window).
+        const content = Math.min(...[...main.children]
+          .filter((child) => getComputedStyle(child).position !== 'fixed')
+          .map((child) => child.getBoundingClientRect())
+          .filter((rect) => rect.height > 0)
+          .map((rect) => rect.top))
+        return { bar: box(document.querySelector('.topbar')), button: box(document.querySelector('.listing-field__toggle')), main: box(main), content }
+      })
+      expect(read.button.top, `${path}: under the bar`).toBeGreaterThanOrEqual(read.bar.bottom)
+      expect(Math.abs(read.button.right - read.main.right), `${path}: at the column's end`).toBeLessThanOrEqual(1)
+      expect(read.content - read.button.bottom, `${path}: the content clear below it`).toBeGreaterThanOrEqual(12)
+    }
+    for (const path of elsewhere) {
+      await arrive(page, path)
+      await page.waitForTimeout(300)
+      await expect(fieldButton(page), path).toHaveCount(0)
+    }
   })
 }
 
-for (const [renderer, hardware, width] of paths) {
+for (const [renderer, hardware, width, height] of paths) {
   /*
-    Leaving the listing takes the field down: its canvas leaves the page and
-    a WebGL context of its own is lost, so the browser's cap on live contexts
-    (16 in Chrome) is never reached. Coming back mounts one field again.
-    Nothing on the way reports an error or a warning.
+    The field stays up from the listing to a post and back: twenty round
+    trips leave the one canvas the page started with and make no WebGL
+    context, so the browser's cap on live contexts (16 in Chrome) is never
+    neared. From a post to a related one, by a pill, and by the bar to each
+    of its pages, it stays up too, and drifts on. Nothing on the way reports
+    an error or a warning.
   */
-  test(`leaving the listing takes the field down, and twenty round trips to a post leave one canvas and no more live contexts, on the ${renderer} path`, async ({ browser, baseURL }) => {
+  test(`twenty round trips from the listing to a post keep one canvas and make no WebGL context, and so does every other way between pages, on the ${renderer} path`, async ({ browser, baseURL }) => {
     test.setTimeout(120_000)
-    const context = await open(browser, baseURL!, 'dark', width, 900, { hardware })
+    const context = await open(browser, baseURL!, 'dark', width, height, { hardware })
     const page = await context.newPage()
     const errors = await watchErrors(page, baseURL!)
     await arrive(page, '/')
+    await page.locator('.listing-field canvas').evaluate((canvas) => canvas.setAttribute('data-first', ''))
     const first = await graphics(page)
     expect(first.live, 'live WebGL contexts once the field is up').toBeLessThanOrEqual(2)
+    const same = async (where: string) => {
+      await expect(page.locator('canvas'), where).toHaveCount(1)
+      await expect(page.locator('.listing-field canvas[data-first]'), `${where}: the same canvas`).toHaveCount(1)
+    }
 
     for (let trip = 1; trip <= 20; trip += 1) {
       await page.locator('.post-card--featured .post-card-link').click()
       await expect(page.locator('.post-frame'), `trip ${trip}`).toBeVisible()
-      await expect(page.locator('canvas'), `on the post, trip ${trip}`).toHaveCount(0)
+      await same(`on the post, trip ${trip}`)
       await page.goBack()
       await expect(page.locator(ready['/']), `trip ${trip}`).toBeVisible()
-      await expect(page.locator('canvas'), `home again, trip ${trip}`).toHaveCount(1)
-      expect((await graphics(page)).live, `live WebGL contexts, trip ${trip}`).toBeLessThanOrEqual(first.live)
+      await same(`home again, trip ${trip}`)
     }
-    await expect.poll(async () => (await drawn(page)).lit, 'the field draws again').toBeGreaterThan(0)
+    expect((await graphics(page)).contexts, 'WebGL contexts made on the round trips').toBe(first.contexts)
+    await expectDrifting(page, 'after the round trips')
 
-    // By a pill to a hub, the field stays; by the bar to the about page, it goes.
+    // From a post to a related one, by a pill to a hub, and by the bar to
+    // each of its pages.
+    const nav = page.getByRole('navigation', { name: 'Primary navigation' })
+    await page.locator('.post-card--featured .post-card-link').click()
+    await expect(page.locator('.post-frame')).toBeVisible()
+    await page.locator('.related-notes a').first().click()
+    await expect(page.locator('.post-frame')).toBeVisible()
+    await same('a related post')
+    await nav.getByRole('link', { name: 'Home', exact: true }).click()
     await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
     await expect(page.locator(ready['/topics/intune'])).toBeVisible()
-    await expect(page.locator('.listing-field canvas')).toHaveCount(1)
-    await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'About' }).click()
-    await expect(page.locator(ready['/about'])).toBeVisible()
-    await expect(page.locator('canvas')).toHaveCount(0)
-
-    expect((await graphics(page)).live, 'live WebGL contexts after the round trips').toBeLessThanOrEqual(first.live)
+    for (const [label, path] of [['Start here', startHere], ['Topics', '/topics'], ['Projects', '/projects'], ['About', '/about'], ['Home', '/']] as const) {
+      await nav.getByRole('link', { name: label, exact: true }).click()
+      await expect(page.locator(ready[path]), label).toBeVisible()
+      await same(label)
+    }
+    const after = await graphics(page)
+    expect(after.contexts, 'WebGL contexts made from one page to the next').toBe(first.contexts)
+    expect(after.live, 'live WebGL contexts').toBeLessThanOrEqual(first.live)
+    await expectDrifting(page, 'after the pages')
     await expectRenderer(page, hardware)
     expect(errors).toEqual([])
     await context.close()
@@ -252,11 +372,12 @@ for (const [renderer, hardware, width] of paths) {
 
   /*
     Reduced motion asks for a still frame: it is drawn, and stays. The field
-    otherwise drifts, and stops drawing once scrolled out of view.
+    otherwise drifts, and it lies behind the whole page: scrolled to the
+    page's foot, it is still in view, filling the window, and drifting.
   */
-  test(`the field drifts, holds a still frame under reduced motion, and stops drawing out of view, on the ${renderer} path`, async ({ browser, baseURL }) => {
+  test(`the field drifts, holds a still frame under reduced motion, and drifts on behind the page scrolled to its foot, on the ${renderer} path`, async ({ browser, baseURL }) => {
     test.setTimeout(60_000)
-    const still = await open(browser, baseURL!, 'dark', width, 900, { hardware, reducedMotion: 'reduce' })
+    const still = await open(browser, baseURL!, 'dark', width, height, { hardware, reducedMotion: 'reduce' })
     let page = await still.newPage()
     await arrive(page, '/')
     const frame = await drawn(page)
@@ -269,35 +390,35 @@ for (const [renderer, hardware, width] of paths) {
     await expectRenderer(page, hardware)
     await still.close()
 
-    const moving = await open(browser, baseURL!, 'dark', width, 900, { hardware })
+    const moving = await open(browser, baseURL!, 'dark', width, height, { hardware })
     page = await moving.newPage()
     await arrive(page, '/')
     const start = await drawn(page)
     await expect.poll(async () => (await drawn(page)).print, 'drifting').not.toBe(start.print)
 
-    const bottom = await page.locator('.listing-field').evaluate((band) => band.getBoundingClientRect().bottom)
-    await page.evaluate((y) => window.scrollTo(0, y), bottom + 300)
-    await page.waitForTimeout(500)
-    const away = { frame: await drawn(page), draws: (await graphics(page)).draws }
-    await page.waitForTimeout(1200)
-    expect(await drawn(page), 'out of view, the frame stays').toEqual(away.frame)
-    expect((await graphics(page)).draws, 'out of view, no WebGL draw calls').toBe(away.draws)
-
-    await page.evaluate(() => window.scrollTo(0, 0))
-    await expect.poll(async () => (await drawn(page)).print, 'drifting again in view').not.toBe(away.frame.print)
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await page.waitForTimeout(300)
+    const read = await page.evaluate(() => ({ field: document.querySelector('.listing-field')!.getBoundingClientRect().toJSON(), scrolled: scrollY, width: document.documentElement.clientWidth }))
+    expect(read.scrolled, 'scrolled down the page').toBeGreaterThan(height)
+    expect(read.field.top, 'the field at the window\'s top').toBe(0)
+    expect(read.field.left, 'the field at the window\'s side').toBe(0)
+    expect(read.field.width, 'the field across the window').toBe(read.width)
+    expect(read.field.height, 'the field down the window').toBeGreaterThanOrEqual(height)
+    await expectDrifting(page, 'at the page\'s foot')
+    await expectRenderer(page, hardware)
     await moving.close()
   })
 
   /*
-    The band's button pauses the field and plays it again (WCAG 2.2.2). The
+    The field's button pauses the field and plays it again (WCAG 2.2.2). The
     keyboard reaches it after the navigation, and the content after it.
     Paused, the field holds the frame it shows and stops drawing; through a
     resize and a change of scheme it keeps a frame, inked in the new scheme's
     --sprout, and still draws nothing more. Played, it drifts again.
   */
-  test(`the band's button pauses the field on its frame and plays it again, on the ${renderer} path`, async ({ browser, baseURL }) => {
+  test(`the field's button pauses the field on its frame and plays it again, on the ${renderer} path`, async ({ browser, baseURL }) => {
     test.setTimeout(60_000)
-    const context = await open(browser, baseURL!, 'dark', width, 900, { hardware })
+    const context = await open(browser, baseURL!, 'dark', width, height, { hardware })
     const page = await context.newPage()
     await arrive(page, '/')
     await expectDrifting(page, 'on arrival')
@@ -308,7 +429,7 @@ for (const [renderer, hardware, width] of paths) {
     await expect(playButton(page)).toBeFocused()
     await expectHeld(page, 'paused')
 
-    await page.setViewportSize({ width: width - 160, height: 900 })
+    await page.setViewportSize({ width: width - 160, height })
     await expectHeld(page, 'paused, after a resize')
     await page.emulateMedia({ colorScheme: 'light' })
     const token = await page.evaluate(() => {
@@ -335,7 +456,7 @@ for (const [renderer, hardware, width] of paths) {
     when the scheme changes while the page is open.
   */
   test(`the field draws in the --sprout token and follows the scheme as it changes, on the ${renderer} path`, async ({ browser, baseURL }) => {
-    const context = await open(browser, baseURL!, 'dark', width, 900, { hardware })
+    const context = await open(browser, baseURL!, 'dark', width, height, { hardware })
     const page = await context.newPage()
     await arrive(page, '/')
     for (const colorScheme of ['dark', 'light', 'dark'] as const) {
@@ -357,8 +478,8 @@ for (const [renderer, hardware, width] of paths) {
 for (const [renderer, hardware] of renderers) {
   /*
     The reader's choice holds: paused, the field comes back still after a
-    reload, after a post and back, and on a hub; played again, it drifts
-    after a reload. Under reduced motion the field starts still and the
+    reload, stays still on a post and back from it, on a hub and on About;
+    played again, it drifts after a reload. Under reduced motion the field starts still and the
     button offers to play it; played, it stays playing after a reload.
     Paused again there, the choice matches the system's and is not kept, so
     the field follows the system as it changes.
@@ -376,7 +497,8 @@ for (const [renderer, hardware] of renderers) {
     await expectHeld(page, 'after a reload')
     await page.locator('.post-card--featured .post-card-link').click()
     await expect(page.locator('.post-frame')).toBeVisible()
-    await expect(fieldButton(page), 'on a post').toHaveCount(0)
+    await expect(playButton(page), 'on a post').toBeVisible()
+    await expectHeld(page, 'on a post')
     await page.goBack()
     await arrive(page, '/')
     await expect(playButton(page), 'back from a post').toBeVisible()
@@ -385,6 +507,12 @@ for (const [renderer, hardware] of renderers) {
     await expect(page.locator(ready['/topics/intune'])).toBeVisible()
     await expect(playButton(page), 'on a hub').toBeVisible()
     await expectHeld(page, 'on a hub')
+    await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'About' }).click()
+    await expect(page.locator(ready['/about'])).toBeVisible()
+    await expect(playButton(page), 'on About').toBeVisible()
+    await expectHeld(page, 'on About')
+    await page.goBack()
+    await expect(page.locator(ready['/topics/intune'])).toBeVisible()
     await playButton(page).click()
     await expectDrifting(page, 'played')
     await page.reload()
@@ -443,12 +571,12 @@ for (const [renderer, hardware] of renderers) {
 }
 
 /*
-  The band lies under the page, so the pointer reaches the field through the
-  shell, which passes its moves on: the cells round a pointer resting on the
-  band light up (the lantern), and cells far from it do not change. Read on
-  the still frame drawn under reduced motion, so the drift does not move them.
+  The field lies under the page, so the pointer reaches it through the page,
+  which passes its moves on: the cells round a pointer resting over the field
+  light up (the lantern), and cells far from it do not change. Read on the
+  still frame drawn under reduced motion, so the drift does not move them.
 */
-test('a pointer resting on the band lights the field\'s cells round it', async ({ browser, baseURL }) => {
+test('a pointer resting over the field lights its cells round it', async ({ browser, baseURL }) => {
   const context = await open(browser, baseURL!, 'dark', 1440, 900, { hardware: true, reducedMotion: 'reduce' })
   const page = await context.newPage()
   await arrive(page, '/')
@@ -466,10 +594,11 @@ test('a pointer resting on the band lights the field\'s cells round it', async (
 })
 
 /*
-  A listing left before the field's code arrives never mounts it, and the
-  field mounts when the listing is back.
+  A page left for a post before the field's code arrives: the field and its
+  button come up on the post once the code is in, one canvas, which stays
+  when the reader goes back.
 */
-test('a listing left before the field\'s code arrives does not mount the field', async ({ page }) => {
+test('a page left before the field\'s code arrives brings the field up on the next page', async ({ page }) => {
   let release = () => {}
   const held = new Promise<void>((resolve) => {
     release = resolve
@@ -485,25 +614,34 @@ test('a listing left before the field\'s code arrives does not mount the field',
   await expect(fieldButton(page), 'the button, before the field').toHaveCount(0)
   await page.locator('.post-card--featured .post-card-link').click()
   await expect(page.locator(ready[post])).toBeVisible()
+  await expect(fieldButton(page), 'on the post, the button before the field').toHaveCount(0)
   const answered = page.waitForResponse(fieldCode)
   release()
   await answered
-  await page.waitForTimeout(500)
-  await expect(page.locator('.listing-field')).toHaveCount(0)
-  await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(page.locator('.listing-field canvas')).toHaveCount(1)
+  await expect(fieldButton(page)).toHaveCount(1)
+  await page.locator('.listing-field canvas').evaluate((canvas) => canvas.setAttribute('data-first', ''))
 
   await page.goBack()
-  await expect(page.locator('.listing-field canvas')).toHaveCount(1)
+  await expect(page.locator(ready['/'])).toBeVisible()
+  await expect(page.locator('canvas')).toHaveCount(1)
+  await expect(page.locator('.listing-field canvas[data-first]')).toHaveCount(1)
   await expect(fieldButton(page)).toHaveCount(1)
 })
 
-/* The built pages carry the band empty and no button: the button comes with
-   the field, after hydration. */
-test('the built listing carries the band but not its button', async ({ request }) => {
-  for (const path of banded) {
+/* Every built page carries the field's element empty and no button: the
+   button comes with the field, after hydration. The built social card
+   carries neither. */
+test('every built page carries the field\'s element but not its button, and the social card carries neither', async ({ request }) => {
+  for (const path of [...fielded, ...posts]) {
     const html = await (await request.get(path)).text()
     expect(html, path).toContain('class="listing-field"')
     expect(html, path).not.toContain('background animation')
+  }
+  for (const path of elsewhere) {
+    const html = await (await request.get(path)).text()
+    expect(html, path).toContain('class="social-card-page"')
+    expect(html, path).not.toContain('listing-field')
   }
 })
 
@@ -513,7 +651,7 @@ for (const scheme of ['dark', 'light'] as const) {
     for (const [width, height] of [[1440, 900], [390, 844]] as const) {
       const context = await open(browser, baseURL!, scheme, width, height)
       const page = await context.newPage()
-      for (const path of [...banded, ...elsewhere]) {
+      for (const path of [...fielded, ...elsewhere]) {
         await arrive(page, path)
         expect(await frosted(page), `${path} at ${width}`).toEqual([])
       }
@@ -536,51 +674,73 @@ for (const scheme of ['dark', 'light'] as const) {
   })
 
   for (const [width, height] of [[1440, 900], [390, 844]] as const) {
-    test(`the home band shows the field, fades into the page tone and scrolls away at ${width}px in ${scheme}`, async ({ browser, baseURL }) => {
-      const context = await open(browser, baseURL!, scheme, width, height)
+    /*
+      The field fills the window, edge to edge and down to its foot, with no
+      fade, and stays as the page scrolls over it. With the bar, the content
+      and the button hidden, the strips along the window's foot and its two
+      sides hold ink, and it is drawn just as the ink in the rest of the
+      window is. A cell's strength is how far its colour has gone from the
+      page's tone toward the --sprout token. On the WebGL path the field
+      draws its cells at a few set strengths (half and full); a fade would
+      dim the cells near the edge to strengths between those, so every inked
+      pixel in a strip must sit at a strength the rest of the window holds.
+      The clouds drift, so each strip is read over frames until it holds
+      ink. So it is with the page scrolled to its foot.
+    */
+    test(`the field fills the window to its foot and sides with no fade, scrolled or not, at ${width}px in ${scheme}`, async ({ browser, baseURL }) => {
+      test.setTimeout(60_000)
+      const context = await open(browser, baseURL!, scheme, width, height, { hardware: true })
       const page = await context.newPage()
       await arrive(page, '/')
       const page_ = await tone(page)
-      const read = await page.evaluate(() => {
-        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
-        return { band: box('.listing-field').toJSON(), bar: box('.topbar').toJSON(), sheet: box('.post-sheet').toJSON() }
+      const token = await page.evaluate(() => {
+        const hex = getComputedStyle(document.documentElement).getPropertyValue('--sprout').trim()
+        return [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16))
       })
-      // A band at the top of the page, shorter than the window: not a backdrop.
-      expect(read.band.top).toBe(0)
-      expect(read.band.bottom).toBeLessThan(height - 48)
-
-      // With the bar and the page's content hidden, the band's upper part is
-      // the field: a share of its pixels are ink, well off the page's tone.
-      const hidden = await page.addStyleTag({ content: '.site-header, main, .site-footer { visibility: hidden !important }' })
-      const bare = decodePng(await page.screenshot({ type: 'png' }))
-      await hidden.evaluate((style) => style.remove())
-      let inked = 0
-      let counted = 0
-      for (let y = 0; y < read.band.bottom * 0.6; y += 2) {
-        for (let x = 0; x < width; x += 2) {
-          counted += 1
-          if (Math.max(...pixel(bare, x, y).map((channel, index) => Math.abs(channel - page_[index]))) > 24) inked += 1
-        }
+      await page.addStyleTag({ content: '.site-header, main, .site-footer, .listing-field__toggle { visibility: hidden !important }' })
+      const strips = {
+        foot: { x0: 0, x1: width, y0: Math.round(height * 0.9), y1: height },
+        left: { x0: 0, x1: Math.round(width * 0.06), y0: 0, y1: height },
+        right: { x0: Math.round(width * 0.94), x1: width, y0: 0, y1: height },
       }
-      const share = inked / counted
-      test.info().annotations.push({ type: 'ink', description: share.toFixed(3) })
-      expect(share, 'the share of the band\'s upper part in ink').toBeGreaterThan(SHARE[width])
-
-      // In the margin beside the sheet: the tone at the band's foot and below it.
-      const x = 3
-      const image = decodePng(await page.screenshot({ type: 'png' }))
-      const foot = pixel(image, x, read.band.bottom - 1)
-      expect(Math.max(...foot.map((channel, index) => Math.abs(channel - page_[index]))), `the band's foot ${foot}`).toBeLessThanOrEqual(3)
-      // On a phone the margin is within reach of the sheet's shade in dark.
-      const reach = scheme === 'dark' && read.sheet.left - x < 32 ? 3 : 0
-      expectPage(pixel(image, x, read.band.bottom + 24), page_, reach, 'the margin under the band')
-
-      // It belongs to the top of the page: scrolled past, the margin is flat.
-      await page.evaluate((bottom) => window.scrollTo(0, bottom + 40), read.band.bottom)
-      await page.waitForTimeout(100)
-      const scrolled = decodePng(await page.screenshot({ type: 'png' }))
-      for (const y of [read.bar.bottom + 40, height / 2, height - 24]) {
-        expectPage(pixel(scrolled, x, y), page_, reach, `y ${y} after scrolling`)
+      const toward = token.map((channel, index) => channel - page_[index])
+      const reach = toward.reduce((sum, channel) => sum + channel * channel, 0)
+      const strength = (drawn: number[]) => drawn.reduce((sum, channel, index) => sum + (channel - page_[index]) * toward[index], 0) / reach
+      const step = (drawn: number[]) => Math.round(strength(drawn) * 50)
+      for (const scrolled of [false, true]) {
+        if (scrolled) {
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+          expect(await page.evaluate(() => scrollY), 'scrolled down the page').toBeGreaterThan(height)
+        }
+        for (const [name, strip] of Object.entries(strips)) {
+          const where = `the window's ${name}${scrolled ? ', scrolled to the page\'s foot' : ''}`
+          let read = { inked: 0, matched: 0, levels: [] as number[] }
+          await expect.poll(async () => {
+            const image = decodePng(await page.screenshot({ type: 'png' }))
+            const edge: number[] = []
+            const rest = new Map<number, number>()
+            let counted = 0
+            let inkedRest = 0
+            for (let y = 0; y < height; y += 1) {
+              for (let x = 0; x < width; x += 1) {
+                const inside = x >= strip.x0 && x < strip.x1 && y >= strip.y0 && y < strip.y1
+                if (inside) counted += 1
+                const drawn = pixel(image, x, y)
+                if (Math.max(...drawn.map((channel, index) => Math.abs(channel - page_[index]))) <= 6) continue
+                if (inside) edge.push(step(drawn))
+                else {
+                  inkedRest += 1
+                  rest.set(step(drawn), (rest.get(step(drawn)) ?? 0) + 1)
+                }
+              }
+            }
+            const levels = [...rest].filter(([, count]) => count > inkedRest * 0.01).map(([level]) => level)
+            const matched = edge.filter((level) => levels.some((held) => Math.abs(held - level) <= 1)).length
+            read = { inked: edge.length / counted, matched: matched / Math.max(1, edge.length), levels: levels.map((level) => level / 50) }
+            return read.inked > 0.01 ? read.matched : 0
+          }, { message: `ink in ${where}, all of it at strengths the rest of the window holds`, timeout: 15_000 }).toBeGreaterThan(0.98)
+          test.info().annotations.push({ type: 'ink', description: `${where}: ${read.inked.toFixed(3)} inked, ${read.matched.toFixed(3)} of it at the strengths ${read.levels.join(', ')}` })
+        }
       }
       await context.close()
     })
@@ -592,15 +752,17 @@ for (const scheme of ['dark', 'light'] as const) {
     edge each dark sheet carries lifts its outline to about 1.5:1, and a soft
     shade under it darkens the page just below. The floors below sit just
     under those values, so a page tone or sheet colour that drifts toward the
-    other fails here. Light paper stands apart by its colour alone.
+    other fails here. Light paper stands apart by its colour alone. On a page
+    the field lies behind, the tone is read with the field's canvas hidden.
   */
   test(`every sheet stands apart from the flat page in ${scheme}`, async ({ browser, baseURL }) => {
-    test.setTimeout(90_000)
+    test.setTimeout(120_000)
     for (const [width, height] of [[1440, 900], [390, 844]] as const) {
       const context = await open(browser, baseURL!, scheme, width, height)
       const page = await context.newPage()
-      for (const path of [...banded, ...elsewhere]) {
+      for (const path of fielded) {
         await arrive(page, path)
+        await page.addStyleTag({ content: '.listing-field canvas { visibility: hidden !important }' })
         const page_ = await tone(page)
         const read = await page.evaluate((selector) => {
           const sheet = document.querySelector(selector)!
@@ -609,11 +771,10 @@ for (const scheme of ['dark', 'light'] as const) {
             box: sheet.getBoundingClientRect().toJSON(),
             radius: Number.parseFloat(getComputedStyle(sheet).borderTopLeftRadius),
             fill: getComputedStyle(segment).backgroundColor,
-            band: document.querySelector('.listing-field')?.getBoundingClientRect().bottom ?? 0,
           }
         }, sheets)
         const fill = parseCssColor(read.fill).slice(0, 3)
-        const y = Math.min(Math.max(read.box.top + read.radius + 24, read.band + 8), read.box.bottom - read.radius - 8, height - 24)
+        const y = Math.min(read.box.top + read.radius + 24, read.box.bottom - read.radius - 8, height - 24)
         const image = decodePng(await page.screenshot({ type: 'png' }))
         const left = Math.ceil(read.box.left)
         const where = `${path} at ${width}, y ${Math.round(y)}`
@@ -676,32 +837,38 @@ for (const scheme of ['dark', 'light'] as const) {
   })
 }
 
-test('on a phone the listing\'s hero sits on the band below the bar, and a page without it keeps no empty strip', async ({ page }) => {
+/*
+  On a phone the listing's hero sits below the bar and the field's button,
+  on the first screen. A post keeps no empty strip above its sheet: the
+  sheet starts just below the button.
+*/
+test('on a phone the listing\'s hero sits on the field below the bar, and a post keeps no empty strip above its sheet', async ({ page }) => {
   for (const [width, height] of [[390, 844], [320, 740]] as const) {
     await page.setViewportSize({ width, height })
     const read = async (path: string) => {
       await page.goto(path)
       await page.locator(ready[path]).first().waitFor()
+      await page.locator('.listing-field__toggle').waitFor()
       return page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().toJSON()
-        return { bar: box('.topbar'), hero: box('.listing-hero'), tagline: box('.site-tagline'), band: box('.listing-field') }
+        return { bar: box('.topbar'), hero: box('.listing-hero'), tagline: box('.site-tagline'), sheet: box('main .post-frame'), button: box('.listing-field__toggle') }
       })
     }
-    for (const path of banded) {
-      const { bar, hero, tagline, band } = await read(path)
+    for (const path of listing) {
+      const { bar, hero, tagline } = await read(path)
       expect(hero.top - bar.bottom, `${path} at ${width}`).toBeGreaterThanOrEqual(40)
-      expect(tagline.bottom, `${path} at ${width}`).toBeLessThanOrEqual(band.bottom)
+      expect(tagline.bottom, `${path} at ${width}`).toBeLessThanOrEqual(height)
     }
-    const { bar, tagline } = await read('/topics')
-    expect(tagline.top - bar.bottom, `/topics at ${width}`).toBeLessThan(40)
+    const { button, sheet } = await read(post)
+    expect(sheet.top - button.bottom, `${post} at ${width}`).toBeLessThanOrEqual(24)
   }
 })
 
 /*
   The home page opens with the site's name, its one h1, in display type on
-  the band, and the tagline under it, both above the sheet.
+  the field, and the tagline under it, both above the sheet.
 */
-test('the home page\'s heading is the site\'s name, set on the band with the tagline under it', async ({ page }) => {
+test('the home page\'s heading is the site\'s name, set on the field with the tagline under it', async ({ page }) => {
   for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
     await page.setViewportSize({ width, height })
     await arrive(page, '/')
@@ -760,46 +927,40 @@ test('on the home page the name is painted once, in the hero, and the bar keeps 
 })
 
 /*
-  On a hub the topic's own h1 leads. The hero is the tagline alone, on the
-  line it holds on the home page. The name's line stays, empty, so the
-  tagline and the pills under it do not move when a pill is pressed. The
-  name is in the bar.
+  A hub opens as the home page does: the site's name in display type on the
+  field, with the tagline under it, each on the line it holds on the home
+  page, so pressing a pill moves neither. The name is painted once, there,
+  and not in the bar, whose link home keeps the name. The page's one h1 is
+  the topic's, under the pills: the name is a line of display type, not a
+  heading.
 */
-test('a hub\'s hero is the tagline alone, on its home-page line, and the topic\'s heading leads', async ({ page }) => {
+test('a hub shows the site\'s name and tagline where the home page does, painted once, and the topic\'s heading is its h1', async ({ page }) => {
   for (const [width, height] of [[1440, 900], [1024, 800], [390, 844], [320, 740]] as const) {
     await page.setViewportSize({ width, height })
     await arrive(page, '/')
-    const tagline = () => page.locator('main .site-tagline').evaluate((element) => element.getBoundingClientRect().toJSON())
-    const home = await tagline()
+    const hero = () => page.evaluate(() => ['main .listing-hero__name', 'main .site-tagline']
+      .map((selector) => document.querySelector(selector)!.getBoundingClientRect().toJSON()))
+    const home = await hero()
     expect(await paintedNames(page), `home at ${width}`).toEqual(['main'])
 
     await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
     await expect(page).toHaveURL(/\/topics\/intune$/)
     await expect(page.locator('.topic-intro')).toBeVisible()
-    expect(await paintedNames(page), `hub at ${width}`).toEqual(['header'])
-    await expect(page.getByRole('main').getByText(siteName, { exact: true })).toBeHidden()
-    const hub = await tagline()
-    for (const key of ['x', 'y', 'width', 'height'] as const) {
-      expect(Math.abs(hub[key] - home[key]), `tagline ${key} at ${width}: ${home[key]} -> ${hub[key]}`).toBeLessThanOrEqual(1)
+    await expect(page.getByRole('main').getByText(siteName, { exact: true })).toBeVisible()
+    expect(await paintedNames(page), `hub at ${width}`).toEqual(['main'])
+    const hub = await hero()
+    for (const [index, line] of ['name', 'tagline'].entries()) {
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(Math.abs(hub[index][key] - home[index][key]), `${line} ${key} at ${width}: ${home[index][key]} -> ${hub[index][key]}`).toBeLessThanOrEqual(1)
+      }
     }
+    const nav = page.getByRole('navigation', { name: 'Primary navigation' })
+    await expect(nav.getByRole('link', { name: siteName, exact: true })).toHaveAttribute('href', '/')
 
-    // The page's one h1 is the topic's: its first heading, and nothing in
-    // the page's main is set larger.
+    // The page's one h1 is the topic's, and its first heading.
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Intune')
-    const read = await page.evaluate(() => {
-      const size = (element: Element) => Number.parseFloat(getComputedStyle(element).fontSize)
-      const painted = [...document.querySelectorAll('main *')]
-        .filter((element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()))
-        .filter((element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
-      return {
-        first: document.querySelector('main :is(h1, h2, h3, h4)')!.tagName,
-        heading: size(document.querySelector('main h1')!),
-        largest: Math.max(...painted.map(size)),
-      }
-    })
-    expect(read.first, `at ${width}`).toBe('H1')
-    expect(read.largest, `at ${width}`).toBe(read.heading)
+    expect(await page.evaluate(() => document.querySelector('main :is(h1, h2, h3, h4)')!.tagName), `at ${width}`).toBe('H1')
   }
 })
 
@@ -834,25 +995,25 @@ test('the top bar holds still between the home page, a hub and a post', async ({
 })
 
 /*
-  The band's button over the field, in each scheme at 1440 and 390px: its
-  mark against what lies under it, idle and hovered, and its focus ring
-  against the colours on either side of it, each at 3:1 or more (WCAG
-  1.4.11). Read on the WebGL path, where a pointer on the button lights the
-  field's cells round it.
+  The field's button over the field, on the home page and on About, in each
+  scheme at 1440 and 390px: its mark against what lies under it, idle and
+  hovered, and its focus ring against the colours on either side of it, each
+  at 3:1 or more (WCAG 1.4.11). Read on the WebGL path, where a pointer on
+  the button lights the field's cells round it.
 */
 for (const scheme of ['dark', 'light'] as const) {
-  test(`the band's button reads at 3:1 over the field, idle, hovered and focused, in ${scheme}`, async ({ browser, baseURL }) => {
-    test.setTimeout(60_000)
+  test(`the field's button reads at 3:1 over the field, idle, hovered and focused, in ${scheme}`, async ({ browser, baseURL }) => {
+    test.setTimeout(120_000)
     const readings: string[] = []
-    for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+    for (const [path, width, height] of [['/', 1440, 900], ['/', 390, 844], ['/about', 1440, 900], ['/about', 390, 844]] as const) {
       const context = await open(browser, baseURL!, scheme, width, height, { hardware: true })
       const page = await context.newPage()
-      await arrive(page, '/')
+      await arrive(page, path)
       const button = pauseButton(page)
       const mark = async (state: string) => {
         const reading = await measureText(page, '.listing-field__toggle svg')
-        readings.push(`${width} ${state} ${reading.ratio.toFixed(2)}`)
-        expect(reading.ratio, `the mark ${state} at ${width} on rgb(${reading.background.join(',')})`).toBeGreaterThanOrEqual(3)
+        readings.push(`${path} ${width} ${state} ${reading.ratio.toFixed(2)}`)
+        expect(reading.ratio, `the mark ${state} on ${path} at ${width} on rgb(${reading.background.join(',')})`).toBeGreaterThanOrEqual(3)
       }
       await mark('idle')
       await button.hover()
@@ -882,27 +1043,79 @@ for (const scheme of ['dark', 'light'] as const) {
             if (distance >= from && distance <= to) worst = Math.min(worst, contrastRatio(ink, pixel(image, x, y)))
           }
         }
-        readings.push(`${width} ring ${side} ${worst.toFixed(2)}`)
-        expect(worst, `the focus ring against the colours ${side} it at ${width}`).toBeGreaterThanOrEqual(3)
+        readings.push(`${path} ${width} ring ${side} ${worst.toFixed(2)}`)
+        expect(worst, `the focus ring against the colours ${side} it on ${path} at ${width}`).toBeGreaterThanOrEqual(3)
       }
       await context.close()
     }
     test.info().annotations.push({ type: 'contrast', description: readings.join('; ') })
-    console.log(`the band's button, ${scheme}: ${readings.join('; ')}`)
+    console.log(`the field's button, ${scheme}: ${readings.join('; ')}`)
+  })
+}
+
+/*
+  Reading text never sits on the field. On every page, every visible line
+  of text has an opaque sheet or plate under it, but for the listing's
+  hero, the site's name and its tagline, which carry their own halo and
+  scrim (read below). Opaque here is a solid background colour or a
+  background image on the text's element or one round it. Read on a page
+  of each kind and on posts that hold code, screenshots, a long outline
+  and a walkthrough on YouTube.
+*/
+for (const scheme of ['dark', 'light'] as const) {
+  test(`on every page, only the listing's hero sits on the field without a sheet or plate, in ${scheme}`, async ({ browser, baseURL }) => {
+    test.setTimeout(90_000)
+    for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+      const context = await open(browser, baseURL!, scheme, width, height)
+      const page = await context.newPage()
+      for (const path of [...fielded, ...posts]) {
+        await arrive(page, path)
+        const bare = await page.evaluate(() => {
+          const opaque = (element: Element) => {
+            const style = getComputedStyle(element)
+            const match = style.backgroundColor.match(/rgba?\(([^)]+)\)/)
+            const alpha = match ? Number(match[1].split(/[,\s/]+/).filter(Boolean)[3] ?? 1) : 0
+            return alpha >= 0.99 || style.backgroundImage !== 'none'
+          }
+          const found = new Set<string>()
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const element = node.parentElement!
+            if (!node.textContent?.trim() || element.closest('.visually-hidden')) continue
+            if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
+            const rect = element.getBoundingClientRect()
+            if (rect.width < 2 || rect.height < 2) continue
+            let covered = false
+            for (let at: Element | null = element; at && at !== document.body; at = at.parentElement) {
+              if (opaque(at)) {
+                covered = true
+                break
+              }
+            }
+            if (!covered) found.add(`${element.tagName.toLowerCase()}.${[...element.classList].join('.')}`)
+          }
+          return [...found].sort()
+        })
+        const expected = listing.includes(path)
+          ? [`${path === '/' ? 'h1' : 'p'}.listing-hero__name`, 'p.site-tagline'].sort()
+          : []
+        expect(bare, `${path} at ${width}`).toEqual(expected)
+      }
+      await context.close()
+    }
   })
 }
 
 /*
   The field runs on behind the hero: it draws under the name's line on the
-  home page and on a hub, where the line is kept but not painted. Read from
-  the field's canvas, on the still frame drawn under reduced motion, with
-  the pointer off the band.
+  home page and on a hub. Read from the field's canvas, on the still frame
+  drawn under reduced motion, with the pointer off the field.
 */
 for (const [renderer, hardware] of renderers) {
   test(`the field draws under the hero's name on the home page and on a hub, on the ${renderer} path`, async ({ browser, baseURL }) => {
     const context = await open(browser, baseURL!, 'dark', 1440, 900, { hardware, reducedMotion: 'reduce' })
     const page = await context.newPage()
-    for (const path of banded) {
+    for (const path of listing) {
       await arrive(page, path)
       const token = await page.evaluate(() => {
         const hex = getComputedStyle(document.documentElement).getPropertyValue('--sprout').trim()
@@ -920,24 +1133,23 @@ for (const [renderer, hardware] of renderers) {
 
 /*
   The hero's type against the worst pixel of the field under it, which its
-  halo and scrim hold back. The name, painted on the home page alone, is
+  halo and scrim hold back. The name, on the home page and on a hub, is
   large text (3:1); the tagline is not (4.5:1). Each is read with the
   pointer resting on it, where the field's lantern lights the cells, over
   several frames as the field drifts, and again on the still frame drawn
   under reduced motion. The hub is reached by its pill, as a reader reaches
   it, so the field is the home page's own.
 
-  Read on a phone, where the band is at its least height and the tagline's
-  two lines span nearly all of it; at 1024px, where the band is at its full
-  height and the hero still starts at the window's edge; and at 1440px,
-  where the column, and the hero in it, stands in from the edge. More
+  Read on a phone, where the tagline takes two lines; at 1024px, where the
+  hero still starts at the window's edge; and at 1440px, where the column,
+  and the hero in it, stands in from the edge. More
   contrast changes nothing the field or the hero draws (the name and the
   tagline keep their inks, halo and scrim), so it is read once, at 1024px.
 */
 type Reading = [label: string, selector: string, floor: number]
 const hero: Record<string, Reading[]> = {
   '/': [['name', 'main h1.listing-hero__name', 3], ['tagline', 'main .listing-hero .site-tagline', 4.5]],
-  '/topics/intune': [['tagline', 'main .listing-hero .site-tagline', 4.5]],
+  '/topics/intune': [['name', 'main .listing-hero__name', 3], ['tagline', 'main .listing-hero .site-tagline', 4.5]],
 }
 
 async function readHero(page: Page, path: string, frames: number, readings: string[], where: string, hideOthers = false) {
@@ -1000,7 +1212,7 @@ for (const [renderer, hardware] of renderers) {
         // what an em in a media query measures.
         const session = await context.newCDPSession(page)
         await session.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } })
-        for (const path of banded) {
+        for (const path of listing) {
           await arrive(page, path)
           expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px')
           await readHero(page, path, 3, readings, `${scheme} at ${width}`, true)
@@ -1016,19 +1228,18 @@ for (const [renderer, hardware] of renderers) {
 
 /*
   The worst the field can do under the hero: every cell lit, in solid ink at
-  least as bright (in dark) or as deep (in light) as any cell it draws, with
-  the band's fade taken away. The ink is a compositing layer of its own, as
-  the field's canvas is; over a layer the scrims let a little more of it
-  through than over the page's own paint (about 0.2 off the name's ratio in
-  dark). The halo and the scrims alone hold the name at 3:1 and the tagline
-  at 4.5:1 over it, at 390, 1024 and 1440px, with the browser's font size
+  least as bright (in dark) or as deep (in light) as any cell it draws. The
+  ink is a compositing layer of its own, as the field's canvas is; over a
+  layer the scrims let a little more of it through than over the page's own
+  paint (about 0.2 off the name's ratio in dark). The halo and the scrims
+  alone hold the name at 3:1 and the tagline at 4.5:1 over it, on the home
+  page and on a hub, at 390, 1024 and 1440px, with the browser's font size
   doubled, and in forced colours, where the lines keep their halo and scrim
-  in the system's colours. On a hub the name's line is not painted, and the
-  ink shows there untouched. The canvas is hidden, so one path is read.
+  in the system's colours. The canvas is hidden, so one path is read.
 */
 const fullInk = { dark: [160, 244, 185], light: [35, 115, 71] }
 for (const scheme of ['dark', 'light'] as const) {
-  test(`over solid ink, the hero's name and tagline clear AA in ${scheme}, and a hub's unpainted name leaves the ink untouched`, async ({ browser, baseURL }) => {
+  test(`over solid ink, the hero's name and tagline clear AA on the home page and a hub in ${scheme}`, async ({ browser, baseURL }) => {
     test.setTimeout(180_000)
     const ink = fullInk[scheme]
     const readings: string[] = []
@@ -1044,22 +1255,11 @@ for (const scheme of ['dark', 'light'] as const) {
         await session.send('Page.setFontSizes', { fontSizes: { standard: font, fixed: 26 } })
       }
       const where = `at ${width}${font !== 16 ? ', font size doubled' : ''}${forcedColors === 'active' ? ', forced colours' : ''}`
-      for (const path of banded) {
+      for (const path of listing) {
         await arrive(page, path)
         await page.addStyleTag({ content: `.listing-field canvas { visibility: hidden !important }
-          .listing-field { background: rgb(${ink}) !important; -webkit-mask-image: none !important; mask-image: none !important; forced-color-adjust: none !important; will-change: transform }` })
+          .listing-field { background: rgb(${ink}) !important; forced-color-adjust: none !important; will-change: transform }` })
         await readHero(page, path, 1, readings, where, font !== 16)
-        if (path === '/') continue
-        // The upper half of the name's line, clear of the tagline's scrim.
-        const box = await page.locator('main .listing-hero__name').evaluate((element) => element.getBoundingClientRect().toJSON())
-        const image = decodePng(await page.screenshot({ type: 'png' }))
-        let off = 0
-        for (let y = Math.ceil(box.y); y < box.y + box.height / 2; y += 1) {
-          for (let x = Math.ceil(box.x); x < Math.floor(box.x + box.width); x += 1) {
-            if (Math.max(...pixel(image, x, y).map((channel, index) => Math.abs(channel - ink[index]))) > 2) off += 1
-          }
-        }
-        expect(off, `pixels off the ink in the hub's unpainted name ${where}`).toBe(0)
       }
       await context.close()
     }
@@ -1093,3 +1293,42 @@ for (const [renderer, hardware] of renderers) {
     await context.close()
   })
 }
+
+/*
+  Printed, a page leaves the field and its button off the paper: fixed, the
+  field would repeat behind every printed page.
+*/
+test('printing leaves the field and its button off the page', async ({ page }) => {
+  await arrive(page, startHere)
+  await expect(page.locator('.listing-field canvas')).toHaveCount(1)
+  await expect(page.locator('.listing-field__toggle')).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.listing-field')).toBeHidden()
+  await expect(page.locator('.listing-field__toggle')).toBeHidden()
+})
+
+/*
+  The field and its button are on every post, at its address and at the
+  /post/ one that leads to it, and on the not-found page, whatever address
+  it answers: a slug no post has, a post's slug in other letters (a post is
+  found by its exact slug), a hub for no topic and the built 404 page.
+*/
+test('every post and the not-found page, at any address, draw the field and have its button', async ({ page }) => {
+  const title = 'PowerShell try/catch: why it misses errors'
+  for (const [path, sheet, heading] of [
+    [post, '.post-frame', title],
+    [`/post${post}`, '.post-frame', title],
+    [images, '.post-frame', null],
+    [missing, 'main .content-panel', 'Post Not Found'],
+    [startHere.replace('learn-intune', 'Learn-Intune'), 'main .content-panel', 'Post Not Found'],
+    [noTopic, 'main .content-panel', 'Page Not Found'],
+    ['/404.html', 'main .content-panel', null],
+  ] as const) {
+    await page.goto(path)
+    await expect(page.locator(sheet), path).toBeVisible()
+    if (heading) await expect(page.getByRole('main').getByRole('heading', { level: 1 }), path).toHaveText(heading)
+    await expect.poll(async () => (await drawn(page)).lit, `the field on ${path}`).toBeGreaterThan(0)
+    await expect(page.locator('canvas'), path).toHaveCount(1)
+    await expect(fieldButton(page), path).toHaveCount(1)
+  }
+})

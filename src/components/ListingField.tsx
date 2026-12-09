@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ControlButton } from './Controls'
 import { IconPause, IconPlay } from './Icons'
 import type { Motion } from '../lib/listingField'
 
 /*
-  The listing's band (src/lib/listingField.ts), and the button that pauses
-  and plays it (WCAG 2.2.2). The built page carries the band empty; the
-  field's code is its own chunk, fetched once the page is up, and the field
-  is taken down when the listing leaves, even if it leaves before the chunk
-  arrives. The button comes with the field.
+  The drifting field (src/lib/listingField.ts) behind every page of the site,
+  and the button that pauses and plays it (WCAG 2.2.2). The field is held
+  above the routes (App.tsx), so from one page to the next it stays up and
+  keeps drifting; the button is each page's own (FieldButton, in PageShell),
+  where it follows the navigation in the tab order. The built page carries
+  the field's element empty; the field's code is its own chunk, fetched once
+  the page is up. The button comes with the field.
 
   The reader's choice is kept only where it differs from what the system
   asks (still under reduced motion, moving otherwise), and it ends when the
@@ -18,6 +20,14 @@ import type { Motion } from '../lib/listingField'
 const motionKey = 'listing-field-motion'
 const reducedQuery = '(prefers-reduced-motion: reduce)'
 
+interface FieldControl {
+  playing: boolean
+  toggle: () => void
+}
+
+// The button's state once the field is up; null until then.
+const FieldContext = createContext<FieldControl | null>(null)
+
 function subscribeReduced(onChange: () => void) {
   const media = window.matchMedia(reducedQuery)
   media.addEventListener('change', onChange)
@@ -25,7 +35,7 @@ function subscribeReduced(onChange: () => void) {
 }
 
 const reducedNow = () => window.matchMedia(reducedQuery).matches
-// The button is drawn only once the field is up, after hydration.
+// The button is drawn only once the field is up and the page hydrated.
 const reducedInBuiltHtml = () => false
 
 // Storage the browser blocks throws; the choice then lasts as long as the page.
@@ -47,8 +57,8 @@ function storeMotion(motion: Motion) {
   }
 }
 
-export default function ListingField() {
-  const band = useRef<HTMLDivElement>(null)
+export default function ListingField({ children }: { children: ReactNode }) {
+  const host = useRef<HTMLDivElement>(null)
   const [field, setField] = useState<{ follow: (motion: Motion) => void }>()
   const [motion, setMotion] = useState<Motion>()
   const reduced = useSyncExternalStore(subscribeReduced, reducedNow, reducedInBuiltHtml)
@@ -65,14 +75,14 @@ export default function ListingField() {
     let unmount: (() => void) | undefined
     let left = false
     void import('../lib/listingField').then(({ mountListingField }) => {
-      if (left || !band.current) return
+      if (left || !host.current) return
       // A kept choice the system now asks for anyway is no longer a choice.
       let stored = storedMotion()
       if (stored && (stored === 'paused') === reducedNow()) {
         stored = undefined
         storeMotion(undefined)
       }
-      const mounted = mountListingField(band.current, stored)
+      const mounted = mountListingField(host.current, stored)
       unmount = mounted.unmount
       follow.current = mounted.follow
       setMotion(stored)
@@ -97,15 +107,29 @@ export default function ListingField() {
 
   return (
     <>
-      <div ref={band} className="listing-field" aria-hidden="true" />
-      {field && (
-        <ControlButton
-          className="listing-field__toggle"
-          icon={playing ? <IconPause /> : <IconPlay />}
-          aria-label={playing ? 'Pause background animation' : 'Play background animation'}
-          onClick={toggle}
-        />
-      )}
+      <div ref={host} className="listing-field" aria-hidden="true" />
+      <FieldContext value={field ? { playing, toggle } : null}>{children}</FieldContext>
     </>
+  )
+}
+
+const subscribeNever = () => () => {}
+
+/*
+  The field's button, on a page the field is up behind. The field can come
+  up while the page's own HTML is still being hydrated, and that HTML has no
+  button, so the button waits for the page to be hydrated.
+*/
+export function FieldButton() {
+  const field = use(FieldContext)
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false)
+  if (!field || !hydrated) return null
+  return (
+    <ControlButton
+      className="listing-field__toggle"
+      icon={field.playing ? <IconPause /> : <IconPlay />}
+      aria-label={field.playing ? 'Pause background animation' : 'Play background animation'}
+      onClick={field.toggle}
+    />
   )
 }

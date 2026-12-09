@@ -1,7 +1,7 @@
 /*
-  One light source, high on the left, over the page's flat tone. Across the
-  top of the post listing a band of green cells drifts over that tone and
-  fades into it (src/lib/listingField.ts).
+  One light source, high on the left, over the page's flat tone. Behind every
+  page a field of green cells drifts over that tone, filling the window
+  (src/lib/listingField.ts).
 
   Every surface is derived from it.
   - Material: one solid sheet, a step off the page tone. No sheet is
@@ -277,6 +277,8 @@
   position: relative;
   grid-area: content;
   min-width: 0;
+  /* A row above the content for the field's button (.listing-field__toggle). */
+  margin-top: 56px;
   scroll-margin-top: calc(var(--fixed-nav-offset) + var(--fixed-nav-block-size) + var(--fixed-nav-gap));
 }
 
@@ -340,17 +342,27 @@
   outline-offset: 3px;
 }
 
-/* The listing's band: a field of green cells drifting across the top of
-   the listing (src/lib/listingField.ts). It scrolls away with the listing
-   and fades into the page's tone at its foot. */
+/* The field: green cells drifting behind every page (src/lib/listingField.ts,
+   src/components/ListingField.tsx). It fills the window, edge to edge and
+   to its foot, and stays put as the page scrolls over it. It is as tall as
+   the window with the browser's bars drawn in, so a bar sliding away on a
+   phone uncovers more of it rather than resizing it. */
 .listing-field {
-  position: absolute;
+  position: fixed;
   inset: 0 0 auto;
   z-index: 0;
-  height: clamp(360px, 56.25vw, 520px);
+  height: 100vh;
+  height: 100lvh;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent);
-  mask-image: linear-gradient(180deg, #000 40%, transparent);
+}
+
+/* On paper the field would repeat behind every page, and its button does
+   nothing there. */
+@media print {
+  .listing-field,
+  .listing-field__toggle {
+    display: none;
+  }
 }
 
 /* The site footer: one quiet strip under the page, where to find the author
@@ -548,11 +560,11 @@
   white-space: nowrap;
 }
 
-/* On the home page the hero sets the name, so the bar does not paint it a
-   second time. The word keeps its place, so nothing in the bar moves from
-   page to page, and the link keeps it as its name. Focused from the
-   keyboard, the link shows it. */
-.blog-shell:has(.listing-hero h1) .brand-link:not(:focus-visible) .brand-name {
+/* On the listing (the home page and every hub) the hero sets the name, so
+   the bar does not paint it a second time. The word keeps its place, so
+   nothing in the bar moves from page to page, and the link keeps it as its
+   name. Focused from the keyboard, the link shows it. */
+.blog-shell:has(.listing-hero__name) .brand-link:not(:focus-visible) .brand-name {
   opacity: 0;
 }
 
@@ -727,17 +739,16 @@ code {
   text-wrap: balance;
 }
 
-/* The listing's opening, set on the band. On the home page it is the
-   site's name in display type with the tagline under it. On a hub the
-   name's line is kept but not painted, so the topic's heading leads and the
-   tagline and the pills stay where they are on the home page. */
+/* The listing's opening, set on the field: the site's name in display type
+   with the tagline under it, the same on the home page and every hub. It
+   sits under the field's button (.listing-field__toggle). */
 .listing-hero {
   justify-self: start;
   display: grid;
   justify-items: start;
   gap: var(--s-4);
   max-width: 100%;
-  margin: clamp(40px, 5vw, 56px) 0 clamp(12px, 2vw, 24px);
+  margin: 0 0 clamp(12px, 2vw, 24px);
   /* Both lines' scrims lie under both lines' type and halos. */
   isolation: isolate;
 }
@@ -754,10 +765,6 @@ code {
   letter-spacing: -0.05em;
 }
 
-.listing-hero__name[aria-hidden='true'] {
-  visibility: hidden;
-}
-
 .listing-hero .site-tagline {
   padding: 0;
   border-radius: 0;
@@ -769,10 +776,10 @@ code {
   line-height: 1.35;
 }
 
-/* The field runs on behind the hero, so each painted line carries a halo of
-   the page's tone: a stroke painted under the fill, and soft shadows that
-   reach about half an em. */
-h1.listing-hero__name,
+/* The field runs on behind the hero, so each line carries a halo of the
+   page's tone: a stroke painted under the fill, and soft shadows that reach
+   about half an em. */
+.listing-hero__name,
 .listing-hero .site-tagline {
   --halo: var(--deep-forest);
   position: relative;
@@ -795,7 +802,7 @@ h1.listing-hero__name,
    --hero-scrim-tagline. Its reach past the line is a spread shadow, which
    paints but adds nothing to scroll, so on a phone it cannot widen the
    page. */
-h1.listing-hero__name::before,
+.listing-hero__name::before,
 .listing-hero .site-tagline::before {
   content: '';
   position: absolute;
@@ -808,7 +815,7 @@ h1.listing-hero__name::before,
   pointer-events: none;
 }
 
-h1.listing-hero__name::before {
+.listing-hero__name::before {
   opacity: var(--hero-scrim-name);
 }
 
@@ -817,7 +824,7 @@ h1.listing-hero__name::before {
    bare box. The lines keep their halo and scrim instead, in the system's
    page colour, under the system's text colour. */
 @media (forced-colors: active) {
-  h1.listing-hero__name,
+  .listing-hero__name,
   .listing-hero .site-tagline {
     --halo: Canvas;
     forced-color-adjust: none;
@@ -954,10 +961,11 @@ h1.listing-hero__name::before {
     inset 0 -1px 0 rgba(255, 255, 255, 0.05);
 }
 
-/* The band's pause button (WCAG 2.2.2, src/components/ListingField.tsx), in
-   the top corner of the page's column, under the end of the bar. It is a
-   small solid sheet, so the field never runs under its mark, and hovered it
-   lifts as the controls do, still solid. */
+/* The field's pause button (WCAG 2.2.2, src/components/ListingField.tsx), in
+   the top corner of the page's column, under the end of the bar, in a row
+   the page's content leaves it (.page-main). It is a small solid sheet, so
+   the field never runs under its mark, and hovered it lifts as the controls
+   do, still solid. */
 .listing-field__toggle {
   --control-glass: var(--reading-sheet);
   --control-rim: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet)), var(--sheet-edge);
@@ -1017,7 +1025,7 @@ h1.listing-hero__name::before {
     outline-offset: 2px;
   }
 
-  /* Sheets sit on the system canvas, not on the band. */
+  /* Sheets sit on the system canvas, not on the field. */
   /* Every sheet, whichever rule set its tint. */
   .glass-panel,
   .post-card {
@@ -3565,7 +3573,7 @@ a.control {
     border: 1px solid var(--contrast-edge);
   }
 
-  /* On the band the hero's tagline is a line of type, not a plate. */
+  /* On the field the hero's tagline is a line of type, not a plate. */
   .listing-hero .site-tagline {
     border: 0;
   }

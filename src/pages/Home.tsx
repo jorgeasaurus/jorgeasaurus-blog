@@ -40,12 +40,11 @@ export default function Home() {
   same sheet (the page is not remounted), so pressing one changes what is
   below the pills and never moves them. A hub names its topic under them.
   A search narrows the listing as it is typed; when it finds nothing, the
-  sheet says so and offers the way back. The drifting field shows across the
-  top of the listing, the home page and every hub alike. On the home page the
-  site's name is set on it as the page's heading, with the tagline under it.
-  On a hub the topic's own heading leads, so the hero is the tagline alone.
-  The name's line stays, unpainted and hidden from assistive technology, so
-  the tagline and the pills sit where they do on the home page.
+  sheet says so and offers the way back. The drifting field lies behind the
+  listing, the home page and every hub alike. Above the sheet the site's name
+  is set on it, with the tagline under it, in the same place on each. On the
+  home page the name is the page's heading; on a hub the topic's own heading
+  under the pills is, and the name is a line of display type.
 */
 function Listing({ topic }: { topic?: Topic }) {
   const listed = topic?.posts ?? allPosts
@@ -64,11 +63,11 @@ function Listing({ topic }: { topic?: Topic }) {
   }
 
   return (
-    <PageShell band>
+    <PageShell>
       <section className="content-area">
         <div className="listing-hero">
           {topic
-            ? <p className="listing-hero__name" aria-hidden="true">{siteName}</p>
+            ? <p className="listing-hero__name">{siteName}</p>
             : <h1 className="listing-hero__name">{siteName}</h1>}
           <p className="site-tagline">{siteTagline}</p>
         </div>
