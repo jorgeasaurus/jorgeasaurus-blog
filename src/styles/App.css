@@ -64,8 +64,21 @@
   --ink-strong: #fff;
   /* How much of the listing's field the scrim under each line of the hero
      takes away (.listing-hero). */
-  --hero-scrim-name: 0.35;
-  --hero-scrim-tagline: 0.5;
+  --hero-scrim-name: 0.5;
+  --hero-scrim-tagline: 0.72;
+  --lead-glow: radial-gradient(ellipse 75% 85% at 15% 0%, rgba(157, 240, 182, 0.06), transparent 70%);
+  --code-header-bg: rgba(255, 255, 255, 0.025);
+  --project-surface: var(--wash-idle);
+  --project-surface-hover: var(--wash-hover);
+  --project-featured-tint: linear-gradient(180deg, rgba(157, 240, 182, 0.06), transparent 55%);
+  --project-edge: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px var(--hairline);
+  --project-edge-hover: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px var(--hairline-strong);
+  --project-featured-edge: inset 0 1px 0 rgba(157, 240, 182, 0.28), inset 0 0 0 1px var(--hairline-strong);
+  --mvp-badge-bg: var(--wash-idle);
+  --mvp-badge-hover: var(--wash-hover);
+  --mvp-badge-edge: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px var(--hairline);
+  --mvp-badge-filter: invert(1) brightness(0.94);
+  --mvp-badge-blend: lighten;
   --control-ink: #fff;
   --field-ink: #fff;
   --field-placeholder: rgba(255, 255, 255, 0.66);
@@ -200,9 +213,23 @@
       inset 0 0 0 1px rgba(11, 40, 24, 0.18);
 
     --ink-strong: #04100a;
-    /* The name's halo carries it alone here. */
-    --hero-scrim-name: 0;
-    --hero-scrim-tagline: 0.25;
+    /* The name's halo carries it alone here; the tagline scrim keeps it crisp
+       over denser ASCII cells. */
+    --hero-scrim-name: 0.32;
+    --hero-scrim-tagline: 0.72;
+    --lead-glow: radial-gradient(ellipse 75% 85% at 15% 0%, rgba(35, 115, 71, 0.06), transparent 70%);
+    --code-header-bg: rgba(11, 40, 24, 0.03);
+    --project-surface: rgba(255, 255, 255, 0.56);
+    --project-surface-hover: rgba(255, 255, 255, 0.86);
+    --project-featured-tint: linear-gradient(180deg, rgba(35, 115, 71, 0.06), transparent 55%);
+    --project-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px var(--hairline);
+    --project-edge-hover: inset 0 1px 0 #fff, inset 0 0 0 1px var(--hairline-strong);
+    --project-featured-edge: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px var(--hairline-strong);
+    --mvp-badge-bg: rgba(255, 255, 255, 0.88);
+    --mvp-badge-hover: #fff;
+    --mvp-badge-edge: inset 0 0 0 1px var(--hairline);
+    --mvp-badge-filter: none;
+    --mvp-badge-blend: normal;
     --control-ink: var(--ink-1);
     --field-ink: var(--ink-1);
     --field-placeholder: rgba(11, 26, 18, 0.62);
@@ -221,11 +248,11 @@
     --toc-current-ink: var(--ink-1);
     --toc-current-wash: var(--wash-idle);
 
-    --code-surface: var(--well);
-    --code-rim: inset 0 0 0 1px rgba(11, 40, 24, 0.14);
+    --code-surface: rgba(16, 52, 32, 0.085);
+    --code-rim: inset 0 0 0 1px rgba(11, 40, 24, 0.16);
     --code-ink: #0d2318;
     --code-inline-ink: #123a24;
-    --code-inline-bg: rgba(16, 52, 32, 0.07);
+    --code-inline-bg: rgba(16, 52, 32, 0.085);
     --syntax-comment: #4d5f55;
     --syntax-keyword: #0b5c32;
     --syntax-string: #774d00;
@@ -1110,23 +1137,27 @@ code {
   text-align: left;
 }
 
-/* Hover: the lead catches a little more light. */
+/* Ambient spotlight on the featured lead card (starting clear of the 1px seam),
+   brightening smoothly on hover without dropping the gradient image. */
 .post-card::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 2px 0 0;
   z-index: var(--wash-layer, 0);
-  background: var(--wash-row-hover);
-  opacity: 0;
+  background-color: transparent;
+  background-image: var(--lead-glow);
+  opacity: 1;
   pointer-events: none;
-  transition: opacity var(--t-light) var(--ease-light);
+  transition: background-color var(--t-light) var(--ease-light), opacity var(--t-light) var(--ease-light);
 }
 
 .post-card:hover::after {
+  background-color: var(--wash-row-hover);
   opacity: 1;
 }
 
 .post-card:active::after {
+  background-color: var(--wash-row-hover);
   opacity: 0.4;
 }
 
@@ -1605,7 +1636,7 @@ code {
   align-items: baseline;
   gap: 2px var(--s-5);
   min-height: 44px;
-  padding: 11px 0;
+  padding: 13px 0;
   border-top: 1px solid var(--hairline);
 }
 
@@ -2749,6 +2780,8 @@ a.control {
   gap: var(--s-3);
   min-width: 0;
   padding: 0 4px 0 var(--s-5);
+  border-bottom: 1px solid var(--well-divider);
+  background: var(--code-header-bg);
 }
 
 .code-block__language {
@@ -2764,11 +2797,11 @@ a.control {
   background: transparent;
 }
 
-/* The label row is part of the well, not a bar over it: the code starts
-   just under it. */
+/* The label row sits flush over the code well; 6px top padding keeps code
+   immediately below its label (<= 52px lead). */
 .post-content .code-block pre {
   margin: 0;
-  padding-top: var(--s-1);
+  padding-top: 6px;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -3277,15 +3310,16 @@ a.control {
   align-items: center;
   justify-content: center;
   justify-self: start;
-  padding: 6px 10px;
+  padding: 10px 14px;
   border-radius: var(--radius-block);
-  background: rgba(255, 255, 255, 0.86);
-  color: #0b1633;
+  background: var(--mvp-badge-bg);
+  box-shadow: var(--mvp-badge-edge);
+  color: var(--ink-1);
   transition: background-color var(--t-light) var(--ease-light);
 }
 
 .mvp-badge-link:hover {
-  background: #fff;
+  background: var(--mvp-badge-hover);
 }
 
 .mvp-badge {
@@ -3293,6 +3327,8 @@ a.control {
   width: 124px;
   max-width: 100%;
   height: auto;
+  filter: var(--mvp-badge-filter);
+  mix-blend-mode: var(--mvp-badge-blend);
 }
 
 .about-content {
@@ -3380,11 +3416,12 @@ a.control {
 .projects-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 var(--s-6);
+  gap: var(--s-4);
 }
 
 .projects-grid--featured {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
 }
 
 .project-card {
@@ -3394,13 +3431,35 @@ a.control {
   align-content: start;
   gap: var(--s-2);
   min-width: 0;
-  padding: var(--s-5) 0 var(--s-5);
-  box-shadow: inset 0 1px 0 var(--hairline);
+  padding: var(--s-5) var(--s-5) var(--s-4);
+  border-radius: var(--radius-block);
+  background-color: var(--project-surface);
+  box-shadow: var(--project-edge);
+  transition:
+    background-color var(--t-light) var(--ease-light),
+    box-shadow var(--t-light) var(--ease-light);
+}
+
+.project-card:hover {
+  background-color: var(--project-surface-hover);
+  box-shadow: var(--project-edge-hover);
+}
+
+.project-card:has(.project-link:focus-visible) {
+  outline: 2px solid var(--sprout-bright);
+  outline-offset: 2px;
 }
 
 .project-card--featured {
   gap: var(--s-3);
-  padding-block: var(--s-5) var(--s-6);
+  padding: var(--s-6) var(--s-6) var(--s-5);
+  background-image: var(--project-featured-tint);
+  box-shadow: var(--project-featured-edge);
+}
+
+.project-card--featured:hover {
+  background-color: var(--project-surface-hover);
+  box-shadow: var(--project-edge-hover);
 }
 
 .project-card-heading {
@@ -3446,8 +3505,6 @@ a.control {
 }
 
 .project-link {
-  position: relative;
-  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -3463,18 +3520,22 @@ a.control {
   transition: background-color var(--t-light) var(--ease-light), color var(--t-light) var(--ease-light);
 }
 
+.project-link::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
 .project-link::after {
   content: '→';
 }
 
 .project-link:hover {
-  background: var(--wash-hover);
   color: var(--ink-strong);
 }
 
 .project-link:focus-visible {
-  outline: 2px solid var(--sprout-bright);
-  outline-offset: 2px;
+  outline: none;
 }
 
 /* ── Loading ── */
