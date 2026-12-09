@@ -1,20 +1,16 @@
 import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
 import { ControlButton } from './Controls'
 import { IconPause, IconPlay } from './Icons'
-import { showsField } from '../lib/fieldPages'
 import type { Motion } from '../lib/listingField'
 
 /*
-  The drifting field (src/lib/listingField.ts) behind the pages that have it
-  (src/lib/fieldPages.ts), and the button that pauses and plays it (WCAG
-  2.2.2). The field is held above the routes, so from one of those pages to
-  another it stays up and keeps drifting; the button is each page's own
-  (FieldButton, in PageShell), where it follows the navigation in the tab
-  order. The built page carries the field's element empty; the field's code
-  is its own chunk, fetched once the page is up, and the field is taken down
-  on a page without it, even one reached before the chunk arrives. The
-  button comes with the field.
+  The drifting field (src/lib/listingField.ts) behind every page of the site,
+  and the button that pauses and plays it (WCAG 2.2.2). The field is held
+  above the routes (App.tsx), so from one page to the next it stays up and
+  keeps drifting; the button is each page's own (FieldButton, in PageShell),
+  where it follows the navigation in the tab order. The built page carries
+  the field's element empty; the field's code is its own chunk, fetched once
+  the page is up. The button comes with the field.
 
   The reader's choice is kept only where it differs from what the system
   asks (still under reduced motion, moving otherwise), and it ends when the
@@ -29,8 +25,7 @@ interface FieldControl {
   toggle: () => void
 }
 
-// The button's state while the field is up; null on a page without it, and
-// until the field is up.
+// The button's state once the field is up; null until then.
 const FieldContext = createContext<FieldControl | null>(null)
 
 function subscribeReduced(onChange: () => void) {
@@ -63,7 +58,6 @@ function storeMotion(motion: Motion) {
 }
 
 export default function ListingField({ children }: { children: ReactNode }) {
-  const shown = showsField(useLocation().pathname)
   const host = useRef<HTMLDivElement>(null)
   const [field, setField] = useState<{ follow: (motion: Motion) => void }>()
   const [motion, setMotion] = useState<Motion>()
@@ -78,7 +72,6 @@ export default function ListingField({ children }: { children: ReactNode }) {
   }), [])
 
   useEffect(() => {
-    if (!shown) return
     let unmount: (() => void) | undefined
     let left = false
     void import('../lib/listingField').then(({ mountListingField }) => {
@@ -99,9 +92,8 @@ export default function ListingField({ children }: { children: ReactNode }) {
       left = true
       follow.current = undefined
       unmount?.()
-      setField(undefined)
     }
-  }, [shown])
+  }, [])
 
   const systemPlays = !reduced
   const playing = motion ? motion === 'playing' : systemPlays
@@ -115,9 +107,8 @@ export default function ListingField({ children }: { children: ReactNode }) {
 
   return (
     <>
-      {shown && <div ref={host} className="listing-field" aria-hidden="true" />}
-      {/* The field lingers a render after its page has gone; the button doesn't. */}
-      <FieldContext value={field && shown ? { playing, toggle } : null}>{children}</FieldContext>
+      <div ref={host} className="listing-field" aria-hidden="true" />
+      <FieldContext value={field ? { playing, toggle } : null}>{children}</FieldContext>
     </>
   )
 }

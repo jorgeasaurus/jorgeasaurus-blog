@@ -1,8 +1,7 @@
 /*
-  One light source, high on the left, over the page's flat tone. Behind the
-  listing and the other pages the top bar leads to, a field of green cells
-  drifts over that tone, filling the window (src/lib/listingField.ts,
-  src/lib/fieldPages.ts).
+  One light source, high on the left, over the page's flat tone. Behind every
+  page a field of green cells drifts over that tone, filling the window
+  (src/lib/listingField.ts).
 
   Every surface is derived from it.
   - Material: one solid sheet, a step off the page tone. No sheet is
@@ -278,6 +277,8 @@
   position: relative;
   grid-area: content;
   min-width: 0;
+  /* A row above the content for the field's button (.listing-field__toggle). */
+  margin-top: 56px;
   scroll-margin-top: calc(var(--fixed-nav-offset) + var(--fixed-nav-block-size) + var(--fixed-nav-gap));
 }
 
@@ -341,11 +342,11 @@
   outline-offset: 3px;
 }
 
-/* The field: green cells drifting behind the page (src/lib/listingField.ts),
-   on the pages src/lib/fieldPages.ts names. It fills the window, edge to
-   edge and to its foot, and stays put as the page scrolls over it. It is as
-   tall as the window with the browser's bars drawn in, so a bar sliding
-   away on a phone uncovers more of it rather than resizing it. */
+/* The field: green cells drifting behind every page (src/lib/listingField.ts,
+   src/components/ListingField.tsx). It fills the window, edge to edge and
+   to its foot, and stays put as the page scrolls over it. It is as tall as
+   the window with the browser's bars drawn in, so a bar sliding away on a
+   phone uncovers more of it rather than resizing it. */
 .listing-field {
   position: fixed;
   inset: 0 0 auto;
@@ -962,13 +963,9 @@ code {
 
 /* The field's pause button (WCAG 2.2.2, src/components/ListingField.tsx), in
    the top corner of the page's column, under the end of the bar, in a row
-   the page's content leaves it. It is a small solid sheet, so the field
-   never runs under its mark, and hovered it lifts as the controls do, still
-   solid. */
-.blog-shell--field .page-main {
-  margin-top: 56px;
-}
-
+   the page's content leaves it (.page-main). It is a small solid sheet, so
+   the field never runs under its mark, and hovered it lifts as the controls
+   do, still solid. */
 .listing-field__toggle {
   --control-glass: var(--reading-sheet);
   --control-rim: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet)), var(--sheet-edge);
