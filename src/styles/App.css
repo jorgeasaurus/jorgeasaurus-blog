@@ -345,8 +345,10 @@
 /* The field: green cells drifting behind every page (src/lib/listingField.ts,
    src/components/ListingField.tsx). It fills the window, edge to edge and
    to its foot, and stays put as the page scrolls over it. It is as tall as
-   the window with the browser's bars drawn in, so a bar sliding away on a
-   phone uncovers more of it rather than resizing it. */
+   the window with the browser's bars drawn in until its script holds it at
+   the tallest the window can be (listingField.ts), so a bar sliding away on
+   a phone uncovers more of it rather than resizing it, even where the
+   browser resizes the viewport to do so. */
 .listing-field {
   position: fixed;
   inset: 0 0 auto;

@@ -20,6 +20,8 @@ import { fieldLook } from './fieldLook.mjs'
 export type Motion = 'playing' | 'paused' | undefined
 
 export function mountListingField(host: HTMLElement, motion: Motion) {
+  const hold = holdHeight(host)
+  hold()
   const look = () => ({ ...fieldLook.look, scale: cloudScale(host) })
   const field = background(host, {
     preset: drift,
@@ -29,7 +31,9 @@ export function mountListingField(host: HTMLElement, motion: Motion) {
     reducedMotion: override(motion),
   })
   follow(field, motion)
-  const resize = () => field.update({ look: look() })
+  const resize = () => {
+    if (hold()) field.update({ look: look() })
+  }
   window.addEventListener('resize', resize)
 
   const page = host.parentElement!
@@ -49,6 +53,34 @@ export function mountListingField(host: HTMLElement, motion: Motion) {
       page.removeEventListener('pointerleave', pass)
       field.destroy()
     },
+  }
+}
+
+/*
+  Phone browsers slide their bars away as the reader scrolls. Some do it by
+  resizing the page's viewport, so every viewport unit, 100lvh included,
+  changes as the page scrolls. A field the window's height would be cleared
+  and drawn again, its clouds rescaled, on every scroll. So the field holds
+  the tallest the window can be at this width (on a touch screen, the
+  screen's own height; elsewhere, the tallest the window has been) and lets
+  it go only when the width changes. Returns whether the field's size
+  changed.
+*/
+function holdHeight(host: HTMLElement) {
+  let width = 0
+  let height = 0
+  return () => {
+    const tallest = matchMedia('(pointer: coarse)').matches
+      ? innerWidth > innerHeight
+        ? Math.min(screen.width, screen.height)
+        : Math.max(screen.width, screen.height)
+      : 0
+    const next = Math.max(innerHeight, tallest, innerWidth === width ? height : 0)
+    if (innerWidth === width && next === height) return false
+    width = innerWidth
+    height = next
+    host.style.height = `${height}px`
+    return true
   }
 }
 
