@@ -116,7 +116,8 @@ export default function ListingField({ children }: { children: ReactNode }) {
   return (
     <>
       {shown && <div ref={host} className="listing-field" aria-hidden="true" />}
-      <FieldContext value={field ? { playing, toggle } : null}>{children}</FieldContext>
+      {/* The field lingers a render after its page has gone; the button doesn't. */}
+      <FieldContext value={field && shown ? { playing, toggle } : null}>{children}</FieldContext>
     </>
   )
 }

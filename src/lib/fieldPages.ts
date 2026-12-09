@@ -11,12 +11,20 @@ export const startHerePath = '/learn-intune-powershell-automation'
   leads to. A post does not have it, as reading text sits there, except
   Start here, which the bar leads to. The not-found page does not have it,
   whatever address it answers, including a hub's address for a topic the
-  site does not have. The paths are matched as App.tsx routes them.
+  site does not have. The paths are matched as App.tsx routes them: its
+  routes ignore case, but a post is found by its exact slug, so Start here
+  in other letters is the not-found page and is matched exactly.
 */
-const fieldPaths = ['/', startHerePath, topicsPath, '/projects', '/about']
+const fieldPaths = [
+  { path: '/' },
+  { path: startHerePath, caseSensitive: true },
+  { path: topicsPath },
+  { path: '/projects' },
+  { path: '/about' },
+]
 
 export function showsField(pathname: string): boolean {
   const hub = matchPath(`${topicsPath}/:topic`, pathname)
   if (hub) return topicBySlug.has(hub.params.topic!)
-  return fieldPaths.some((path) => matchPath(path, pathname))
+  return fieldPaths.some((pattern) => matchPath(pattern, pathname))
 }

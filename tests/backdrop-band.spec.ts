@@ -1263,3 +1263,36 @@ test('printing leaves the field and its button off the page', async ({ page }) =
   await expect(page.locator('.listing-field')).toBeHidden()
   await expect(page.locator('.listing-field__toggle')).toBeHidden()
 })
+
+/*
+  Start here in other letters is the not-found page (a post is found by its
+  exact slug), so the field and its button stay off it.
+*/
+test('Start here in other letters is the not-found page, with no field', async ({ page }) => {
+  await page.goto(startHere.replace('learn-intune', 'Learn-Intune'))
+  await expect(page.locator('main .content-panel')).toBeVisible()
+  await page.waitForTimeout(500)
+  await expect(page.locator('.listing-field')).toHaveCount(0)
+  await expect(page.locator('.listing-field__toggle')).toHaveCount(0)
+})
+
+/*
+  Leaving a field page for a post, the button goes with the page: once the
+  address is the post's, no render shows it, not even the first.
+*/
+test('the field\'s button never shows on a post, not even for a frame on the way there', async ({ page }) => {
+  await arrive(page, '/')
+  await expect(page.locator('.listing-field__toggle')).toBeVisible()
+  await page.evaluate(() => {
+    const seen = { both: false }
+    ;(window as unknown as { seen: typeof seen }).seen = seen
+    const check = () => {
+      if (location.pathname !== '/' && document.querySelector('.listing-field__toggle')) seen.both = true
+    }
+    new MutationObserver(check).observe(document.body, { childList: true, subtree: true })
+  })
+  await page.locator('.post-card--featured .post-card-link').click()
+  await expect(page.locator('.post-frame')).toBeVisible()
+  await expect(page.locator('.listing-field__toggle')).toHaveCount(0)
+  expect(await page.evaluate(() => (window as unknown as { seen: { both: boolean } }).seen.both), 'a post shown with the button').toBe(false)
+})
