@@ -1250,3 +1250,16 @@ for (const [renderer, hardware] of renderers) {
     await context.close()
   })
 }
+
+/*
+  Printed, a page the field lies behind leaves the field and its button off
+  the paper: fixed, the field would repeat behind every printed page.
+*/
+test('printing leaves the field and its button off the page', async ({ page }) => {
+  await arrive(page, startHere)
+  await expect(page.locator('.listing-field canvas')).toHaveCount(1)
+  await expect(page.locator('.listing-field__toggle')).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.listing-field')).toBeHidden()
+  await expect(page.locator('.listing-field__toggle')).toBeHidden()
+})

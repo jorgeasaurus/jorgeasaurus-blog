@@ -355,6 +355,15 @@
   pointer-events: none;
 }
 
+/* On paper the field would repeat behind every page, and its button does
+   nothing there. */
+@media print {
+  .listing-field,
+  .listing-field__toggle {
+    display: none;
+  }
+}
+
 /* The site footer: one quiet strip under the page, where to find the author
    elsewhere and the feed. */
 .site-footer {
