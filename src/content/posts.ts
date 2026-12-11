@@ -2,6 +2,15 @@ import { type PostMeta } from '../lib/posts'
 
 const posts: PostMeta[] = [
   {
+    slug: 'powershell-7-7-what-to-test-before-you-upgrade',
+    category: 'powershell',
+    title: 'PowerShell 7.7: what to test before you upgrade your endpoints',
+    date: '2026-12-12',
+    description:
+      'PowerShell 7.7 ships only as MSIX and changes how several cmdlets treat your parameters. Here is what to test before it reaches your Intune-managed devices, with before-and-after output from 7.6.10 and 7.7.0.',
+    tags: ['powershell', 'intune', 'windows', 'endpoint-management', 'scripting'],
+  },
+  {
     slug: 'export-bitlocker-keys-before-deleting-stale-entra-devices',
     category: 'intune',
     title: 'Export BitLocker keys before deleting stale Entra devices',
