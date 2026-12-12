@@ -947,15 +947,14 @@ function paintedNames(page: Page) {
 }
 
 /*
-  On the home page the hero carries the name, so the top bar does not paint
-  its wordmark. The mark stays, and so does the link home, with the name as
-  its accessible name. Focused from the keyboard, the link shows the name.
+  On the home page the top bar keeps the site's name visible beside the mark
+  so the link home never collapses to a bare ">" while scrolling.
 */
-test('on the home page the name is painted once, in the hero, and the bar keeps its named link home', async ({ page }) => {
+test('on the home page the name stays visible in the top bar and hero', async ({ page }) => {
   for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
     await page.setViewportSize({ width, height })
     await arrive(page, '/')
-    expect(await paintedNames(page), `at ${width}`).toEqual(['main'])
+    expect(await paintedNames(page), `at ${width}`).toEqual(['header', 'main'])
     const nav = page.getByRole('navigation', { name: 'Primary navigation' })
     const home = nav.getByRole('link', { name: siteName, exact: true })
     await expect(home).toHaveAttribute('href', '/')
@@ -983,13 +982,13 @@ test('a hub shows the site\'s name and tagline where the home page does, painted
     const hero = () => page.evaluate(() => ['main .listing-hero__name', 'main .site-tagline']
       .map((selector) => document.querySelector(selector)!.getBoundingClientRect().toJSON()))
     const home = await hero()
-    expect(await paintedNames(page), `home at ${width}`).toEqual(['main'])
+    expect(await paintedNames(page), `home at ${width}`).toEqual(['header', 'main'])
 
     await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
     await expect(page).toHaveURL(/\/topics\/intune$/)
     await expect(page.locator('.topic-intro')).toBeVisible()
     await expect(page.getByRole('main').getByText(siteName, { exact: true })).toBeVisible()
-    expect(await paintedNames(page), `hub at ${width}`).toEqual(['main'])
+    expect(await paintedNames(page), `hub at ${width}`).toEqual(['header', 'main'])
     const hub = await hero()
     for (const [index, line] of ['name', 'tagline'].entries()) {
       for (const key of ['x', 'y', 'width', 'height'] as const) {

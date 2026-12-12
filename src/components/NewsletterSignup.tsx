@@ -110,17 +110,19 @@ export default function NewsletterSignup({
           </ControlButton>
         </div>
       </div>
-      <label className="newsletter-signup__trap" htmlFor={honeypotId}>
-        Website
-      </label>
-      <input
-        className="newsletter-signup__trap"
-        id={honeypotId}
-        name="website"
-        type="text"
-        tabIndex={-1}
-        autoComplete="off"
-      />
+      <div className="newsletter-signup__trap" aria-hidden="true">
+        <label htmlFor={honeypotId}>
+          Website
+        </label>
+        <input
+          id={honeypotId}
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+        />
+      </div>
       <p
         id={messageId}
         className={`newsletter-signup__message newsletter-signup__message--${status}${message ? '' : ' visually-hidden'}`}

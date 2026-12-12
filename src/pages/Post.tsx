@@ -131,8 +131,66 @@ function OrderedList({ start, style, ...props }: React.ComponentPropsWithoutRef<
   return <ol {...props} start={start} style={counter ? { ...counter, ...style } : style} />
 }
 
+const maxNowrapInlineCode = 24
+const leadingSwitchPattern = /^(--?[A-Za-z0-9_.-]{1,22})(.+)$/
+
+/* Keep short inline code tokens and leading-hyphen switches unbroken without
+   forcing long paths or commands past a narrow phone column. */
+function InlineCode({ children, className, ...props }: React.ComponentPropsWithoutRef<'code'>) {
+  if (
+    typeof children !== 'string'
+    || children.includes('\n')
+    || /\b(?:hljs|language-)/.test(className ?? '')
+  ) {
+    return <code {...props} className={className}>{children}</code>
+  }
+
+  if (!/\s/.test(children)) {
+    if (children.length <= maxNowrapInlineCode) {
+      return <code {...props} className={className} data-nowrap="">{children}</code>
+    }
+    const match = leadingSwitchPattern.exec(children)
+    if (match) {
+      return (
+        <code {...props} className={className}>
+          <span className="code-token">{match[1]}</span>
+          {match[2]}
+        </code>
+      )
+    }
+    return <code {...props} className={className}>{children}</code>
+  }
+
+  if (children.includes('-')) {
+    const parts = children.split(/(\s+)/)
+    return (
+      <code {...props} className={className}>
+        {parts.map((part, index) => {
+          if (!part || /^\s+$/.test(part) || !part.includes('-')) return part
+          if (part.length <= maxNowrapInlineCode) {
+            return <span key={index} className="code-token">{part}</span>
+          }
+          const match = leadingSwitchPattern.exec(part)
+          if (match) {
+            return (
+              <span key={index}>
+                <span className="code-token">{match[1]}</span>
+                {match[2]}
+              </span>
+            )
+          }
+          return part
+        })}
+      </code>
+    )
+  }
+
+  return <code {...props} className={className}>{children}</code>
+}
+
 const mdxComponents: MdxComponents = {
   a: PostLink,
+  code: InlineCode,
   ol: OrderedList,
   img: ExpandablePostImage,
   table: ScrollableTable,
@@ -184,6 +242,7 @@ export default function Post() {
   const focusReturnRef = useRef<HTMLElement | null>(null)
   const progressRef = useRef<HTMLDivElement>(null)
   const statusRef = useRef<HTMLSpanElement>(null)
+  const compactStatusRef = useRef<HTMLSpanElement>(null)
   const article = postLoad.status === 'loaded' ? postLoad.content : null
   const PostContent = article?.default ?? null
   const outline = article?.outline ?? noOutline
@@ -195,6 +254,7 @@ export default function Post() {
     minutes,
     postLoad.status === 'loaded' && Boolean(PostContent),
     slug,
+    compactStatusRef,
   )
   const openExpandedImage = useCallback((image: ExpandedImage, trigger?: HTMLElement | null) => {
     focusReturnRef.current = trigger ?? null
@@ -277,7 +337,7 @@ export default function Post() {
       <div
         className={`post-frame glass-panel${outline.length >= 2 ? ' post-frame--with-wayfinder' : ''}`}
       >
-      <ArticleWayfinder key={slug} outline={outline} />
+      <ArticleWayfinder key={slug} outline={outline} minutes={minutes} statusRef={compactStatusRef} />
       <article key="article" className="content-panel">
         <header className="post__header">
           <div className="post__kicker">

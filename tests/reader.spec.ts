@@ -321,7 +321,7 @@ for (const width of [375, 1440]) {
       }
     })
     expect(alignment).not.toBeNull()
-    expect(alignment?.content).toBe('">"')
+    expect(alignment?.content).toMatch(/^">"/)
     expect(alignment!.markerMid).toBeGreaterThan(alignment!.lineTop)
     expect(alignment!.markerMid).toBeLessThan(alignment!.lineBottom)
     expect(alignment!.markerTop).toBeGreaterThanOrEqual(alignment!.lineTop - 2)

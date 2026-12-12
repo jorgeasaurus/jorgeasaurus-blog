@@ -81,7 +81,9 @@
   --mvp-badge-blend: lighten;
   --control-ink: #fff;
   --field-ink: #fff;
+  --field-border: #6e8577;
   --field-placeholder: rgba(255, 255, 255, 0.66);
+  --wayfinder-sticky-shadow: inset 0 -1px 0 var(--hairline), 0 8px 20px -10px rgba(0, 0, 0, 0.55);
   --error-ink: #ffd2d2;
   /* The author's name, under the title and at the end, is the page's own
      chrome, not a link in the prose: it keeps the neutral ink and this quiet
@@ -107,6 +109,8 @@
   /* Code: a well of its own tint, darker than the sheet and cool, so the
      green stays the accent's. */
   --code-surface: rgb(12, 20, 27);
+  --code-fade: rgb(12, 20, 27);
+  --code-scrollbar: rgba(225, 255, 235, 0.34);
   --code-rim: inset 0 0 0 1px rgba(147, 199, 255, 0.12);
   --code-ink: #e8fff0;
   --code-inline-ink: #dcfbe5;
@@ -232,7 +236,9 @@
     --mvp-badge-blend: normal;
     --control-ink: var(--ink-1);
     --field-ink: var(--ink-1);
+    --field-border: #6b7f73;
     --field-placeholder: rgba(11, 26, 18, 0.62);
+    --wayfinder-sticky-shadow: inset 0 -1px 0 var(--hairline-strong), 0 8px 18px -12px rgba(11, 40, 24, 0.18);
     --error-ink: #a3241b;
     --link-underline: rgba(19, 85, 51, 0.4);
     --name-underline: var(--link-underline);
@@ -249,6 +255,8 @@
     --toc-current-wash: var(--wash-idle);
 
     --code-surface: rgba(16, 52, 32, 0.085);
+    --code-fade: rgb(220, 228, 223);
+    --code-scrollbar: rgba(11, 40, 24, 0.34);
     --code-rim: inset 0 0 0 1px rgba(11, 40, 24, 0.16);
     --code-ink: #0d2318;
     --code-inline-ink: #123a24;
@@ -587,14 +595,6 @@
   line-height: 1.2;
   letter-spacing: -0.035em;
   white-space: nowrap;
-}
-
-/* On the listing (the home page and every hub) the hero sets the name, so
-   the bar does not paint it a second time. The word keeps its place, so
-   nothing in the bar moves from page to page, and the link keeps it as its
-   name. Focused from the keyboard, the link shows it. */
-.blog-shell:has(.listing-hero__name) .brand-link:not(:focus-visible) .brand-name {
-  opacity: 0;
 }
 
 .nav-link {
@@ -1070,9 +1070,16 @@ code {
   /* The chrome keeps a plate and an edge over the page. */
   .topbar.glass-panel,
   .topbar.glass-panel > .topbar-menu,
+  .wayfinder,
+  .wayfinder__list,
   .reading-status {
     background: Canvas;
     border: 1px solid CanvasText;
+  }
+
+  .code-block__body::before,
+  .code-block__body::after {
+    display: none;
   }
 }
 
@@ -1633,17 +1640,32 @@ code {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
+  align-items: center;
   gap: 2px var(--s-5);
   min-height: 44px;
-  padding: 13px 0;
+  padding: 0;
   border-top: 1px solid var(--hairline);
 }
 
 /* A note's row has nothing on the right: its date is in the line under the
-   title, so the title takes the row's full width. */
+   title, so the title takes the row's full width. Padding sits on the link so
+   single-line titles still have a 44px+ tap target. */
 .archive-row:has(> .archive-row__meta) {
   grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+}
+
+.archive-row:has(> .archive-row__meta) .archive-row__link {
+  display: block;
+  padding: 13px 0;
+}
+
+.archive-row:not(:has(> .archive-row__meta)) .archive-row__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 0;
 }
 
 /* Hover: the row catches a little more light. */
@@ -1709,8 +1731,10 @@ code {
   grid-column: 1 / -1;
   min-width: 0;
   max-width: 52rem;
-  margin: 0;
+  margin: -11px 0 0;
+  padding-bottom: 13px;
   overflow: hidden;
+  pointer-events: none;
   color: var(--ink-3);
   font-size: 0.875rem;
   font-weight: 500;
@@ -1736,6 +1760,11 @@ code {
 @media (max-width: 640px) {
   .archive-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .archive-row:not(:has(> .archive-row__meta)) .archive-row__date {
+    padding-bottom: 10px;
+    margin-top: -8px;
   }
 }
 
@@ -1939,9 +1968,10 @@ code {
   width: 100%;
   height: 40px;
   padding: 0 16px;
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-pill);
   background-color: var(--control-glass);
-  box-shadow: var(--control-rim);
+  box-shadow: none;
   color: var(--field-ink);
   cursor: text;
 }
@@ -1979,6 +2009,8 @@ code {
   width: 1px;
   height: 1px;
   overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 
 .newsletter-signup__message {
@@ -2301,20 +2333,29 @@ code {
 
 /* Outline */
 .wayfinder {
+  position: sticky;
+  top: calc(var(--fixed-nav-offset) + var(--fixed-nav-block-size) + 6px);
+  z-index: 10;
   min-width: 0;
-  box-shadow: inset 0 -1px 0 var(--hairline);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--reading-sheet);
+  box-shadow: var(--wayfinder-sticky-shadow);
+}
+
+.wayfinder__heading {
+  display: none;
 }
 
 .wayfinder__toggle {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
+  gap: var(--s-2);
   width: 100%;
-  min-height: 56px;
+  min-height: 48px;
   margin: 0;
   padding: var(--s-2) var(--sheet-pad);
   border: 0;
-  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  border-radius: inherit;
   background: transparent;
   color: var(--ink-3);
   font-size: var(--fs-meta);
@@ -2333,6 +2374,11 @@ code {
   outline-offset: -4px;
 }
 
+.wayfinder__title {
+  flex: none;
+  white-space: nowrap;
+}
+
 .wayfinder__current {
   flex: 1;
   min-width: 0;
@@ -2340,10 +2386,22 @@ code {
   font-size: var(--fs-small);
   font-weight: 600;
   line-height: 1.35;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wayfinder__status {
+  flex: none;
+  color: var(--ink-3);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .wayfinder__chevron {
+  flex: none;
   transition: transform var(--t-light) var(--ease-light);
 }
 
@@ -2352,11 +2410,22 @@ code {
 }
 
 .wayfinder__list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;
   display: grid;
   gap: 0;
+  max-height: calc(100svh - var(--fixed-nav-offset) - var(--fixed-nav-block-size) - 76px);
   margin: 0;
-  padding: 0 calc(var(--sheet-pad) - 12px) var(--s-4);
+  padding: var(--s-2) calc(var(--sheet-pad) - 12px) var(--s-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
+  border-radius: 0 0 var(--radius-sheet) var(--radius-sheet);
+  background: var(--reading-sheet);
+  box-shadow: var(--topbar-edge);
 }
 
 .wayfinder__list[hidden] {
@@ -2401,6 +2470,13 @@ code {
   outline-offset: -2px;
 }
 
+@media (max-width: 1039.98px) {
+  .post-frame--with-wayfinder .post-content h2,
+  .post-frame--with-wayfinder .post-content h3 {
+    scroll-margin-top: calc(var(--fixed-nav-offset) + var(--fixed-nav-block-size) + 66px);
+  }
+}
+
 @media (min-width: 1040px) {
   /* The footer sits under the text column, clear of the outline's scroll area. */
   .blog-shell:has(.post-frame--with-wayfinder) .site-footer {
@@ -2424,11 +2500,26 @@ code {
   .post-frame--with-wayfinder > .wayfinder {
     position: sticky;
     top: calc(var(--fixed-nav-offset) + var(--fixed-nav-block-size) + var(--s-4));
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
     max-height: calc(100svh - var(--fixed-nav-offset) - var(--fixed-nav-block-size) - var(--s-6));
     padding: var(--s-6) 0 var(--s-4);
-    overflow: auto;
+    border-radius: 0;
+    background: transparent;
+    overflow: hidden;
     box-shadow: none;
-    scrollbar-width: thin;
+  }
+
+  .post-frame--with-wayfinder > .wayfinder > .wayfinder__heading {
+    display: block;
+    flex: none;
+    margin: 0 0 var(--s-2);
+    padding: 0 var(--s-4) 0 calc(var(--s-4) + 12px);
+    color: var(--ink-2);
+    font-size: var(--fs-small);
+    font-weight: 700;
+    line-height: 1.3;
   }
 
   .post-frame--with-wayfinder > .wayfinder > .wayfinder__toggle {
@@ -2436,8 +2527,31 @@ code {
   }
 
   .post-frame--with-wayfinder > .wayfinder > .wayfinder__list {
+    position: static;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
     display: grid;
-    padding: 0 var(--s-4) 0 var(--s-4);
+    align-content: start;
+    padding: 0 var(--s-4) var(--s-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .post-frame--with-wayfinder > .wayfinder > .wayfinder__list[data-overflow-bottom]:not([data-overflow-top]) {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  }
+
+  .post-frame--with-wayfinder > .wayfinder > .wayfinder__list[data-overflow-top]:not([data-overflow-bottom]) {
+    mask-image: linear-gradient(to bottom, transparent, #000 32px);
+  }
+
+  .post-frame--with-wayfinder > .wayfinder > .wayfinder__list[data-overflow-top][data-overflow-bottom] {
+    mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 40px), transparent);
   }
 }
 
@@ -2629,6 +2743,7 @@ a.control {
 
 .post-content h2::before {
   content: '>';
+  content: '>' / '';
   position: absolute;
   left: 0;
   top: 1.1em;
@@ -2686,6 +2801,11 @@ a.control {
 
 .post-content :not(pre) > code {
   overflow-wrap: anywhere;
+}
+
+.post-content :not(pre) > code[data-nowrap],
+.post-content :not(pre) > code .code-token {
+  white-space: nowrap;
 }
 
 .post-content kbd {
@@ -2799,12 +2919,59 @@ a.control {
 
 /* The label row sits flush over the code well; 6px top padding keeps code
    immediately below its label (<= 52px lead). */
+.code-block__body {
+  position: relative;
+}
+
+.code-block__body::before,
+.code-block__body::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 36px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-light) var(--ease-light);
+}
+
+.code-block__body::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--code-fade), transparent);
+}
+
+.code-block__body::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--code-fade), transparent);
+}
+
+.code-block__body[data-overflow-left]::before,
+.code-block__body[data-overflow-right]::after {
+  opacity: 1;
+}
+
 .post-content .code-block pre {
   margin: 0;
   padding-top: 6px;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--code-scrollbar) transparent;
+}
+
+.post-content .code-block pre::-webkit-scrollbar {
+  height: 6px;
+}
+
+.post-content .code-block pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.post-content .code-block pre::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--code-scrollbar);
 }
 
 .post-content .hljs-comment,
@@ -3848,6 +4015,69 @@ a.control {
 
   .content-area {
     gap: var(--s-3);
+  }
+
+  /* Touch targets on phones are at least 44px tall (and wide for icon buttons). */
+  .control::before,
+  .email-field::before {
+    inset: 0;
+  }
+
+  :where(.control, .category-pill) {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  :where(.control, .category-pill)[data-icon="only"] {
+    width: 44px;
+    height: 44px;
+  }
+
+  .youtube-links__link.control {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .email-field {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .post-card-tags a {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
+  .post-card__category {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -6px;
+    padding-block: 6px;
+  }
+
+  .post-card__tags {
+    margin-top: 0;
+  }
+
+  .post-tags {
+    gap: 2px 14px;
+  }
+
+  .post-tags__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 6px;
+  }
+
+  .post-byline__author a,
+  .author-card__name a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 11px;
+    margin-block: -11px;
   }
 
   .post-card {

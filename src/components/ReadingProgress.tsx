@@ -9,6 +9,7 @@ export default function useReadingProgress(
   active: boolean,
   // The article measured: one can replace another without either ref changing.
   article?: string,
+  compactStatusRef?: RefObject<HTMLElement | null>,
 ) {
   useEffect(() => {
     if (!active) return
@@ -29,8 +30,11 @@ export default function useReadingProgress(
       }
       const bar = barRef.current
       const status = statusRef.current
+      const compactStatus = compactStatusRef?.current
+      const text = readingStatus(minutes, progress)
       if (bar) bar.style.transform = `scaleX(${progress})`
-      if (status) status.textContent = readingStatus(minutes, progress)
+      if (status) status.textContent = text
+      if (compactStatus) compactStatus.textContent = text
     }
     const request = () => {
       if (frame) return
@@ -45,5 +49,5 @@ export default function useReadingProgress(
       window.removeEventListener('scroll', request)
       window.removeEventListener('resize', request)
     }
-  }, [active, article, barRef, contentRef, minutes, statusRef])
+  }, [active, article, barRef, compactStatusRef, contentRef, minutes, statusRef])
 }
