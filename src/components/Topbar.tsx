@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import SocialIcon from './SocialIcon'
+import { FieldButton } from './ListingField'
+import ThemeToggle from './ThemeToggle'
 import { topicsPath } from '../lib/postSearch.mjs'
 
 const menuId = 'primary-menu'
@@ -203,6 +205,10 @@ export default function Topbar() {
             <span>RSS</span>
           </a>
         </div>
+      </div>
+      <div className="topbar-controls">
+        <ThemeToggle />
+        <FieldButton />
       </div>
     </nav>
   )

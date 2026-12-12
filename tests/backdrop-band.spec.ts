@@ -275,33 +275,39 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
   })
 
   /*
-    Every page has the button that pauses the field (WCAG 2.2.2), after the
-    navigation in the tab order and before the content, in the column's top
-    corner under the bar, with the content clear below it. The social card
-    has no button.
+    Every page has the button that pauses the field (WCAG 2.2.2) folded into
+    the top bar, reachable in tab order before the content, without reserving
+    a separate band above the content. The social card has no button.
   */
-  test(`every page has the field's button, under the bar and clear of the content, and the social card has none, at ${width}px`, async ({ page }) => {
+  test(`every page has the field's button inside the bar and clear of the content, and the social card has none, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     for (const path of fielded) {
       await arrive(page, path)
       await expect(fieldButton(page), path).toHaveCount(1)
-      await tabPastNavigation(page)
-      await expect(pauseButton(page), path).toBeFocused()
+      await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: siteName, exact: true }).focus()
+      let reachedPause = false
+      for (let step = 0; step < 12; step += 1) {
+        await page.keyboard.press('Tab')
+        if (await pauseButton(page).evaluate((el) => el === document.activeElement)) {
+          reachedPause = true
+          break
+        }
+      }
+      expect(reachedPause, `${path}: pause button reachable by Tab`).toBe(true)
       const read = await page.evaluate(() => {
         const box = (element: Element | null) => element!.getBoundingClientRect().toJSON()
         const main = document.querySelector('main')!
-        // The top of the content: the highest box in the main's flow (a
-        // post's reading progress and status are fixed to the window).
         const content = Math.min(...[...main.children]
           .filter((child) => getComputedStyle(child).position !== 'fixed')
           .map((child) => child.getBoundingClientRect())
           .filter((rect) => rect.height > 0)
           .map((rect) => rect.top))
-        return { bar: box(document.querySelector('.topbar')), button: box(document.querySelector('.listing-field__toggle')), main: box(main), content }
+        return { bar: box(document.querySelector('.topbar')), button: box(document.querySelector('.listing-field__toggle')), content }
       })
-      expect(read.button.top, `${path}: under the bar`).toBeGreaterThanOrEqual(read.bar.bottom)
-      expect(Math.abs(read.button.right - read.main.right), `${path}: at the column's end`).toBeLessThanOrEqual(1)
-      expect(read.content - read.button.bottom, `${path}: the content clear below it`).toBeGreaterThanOrEqual(12)
+      expect(read.button.top, `${path}: inside the bar top`).toBeGreaterThanOrEqual(read.bar.top - 1)
+      expect(read.button.bottom, `${path}: inside the bar bottom`).toBeLessThanOrEqual(read.bar.bottom + 1)
+      expect(read.button.right, `${path}: inside the bar right`).toBeLessThanOrEqual(read.bar.right + 1)
+      expect(read.content - read.bar.bottom, `${path}: content clear below the bar`).toBeGreaterThanOrEqual(10)
     }
     for (const path of elsewhere) {
       await arrive(page, path)
@@ -856,11 +862,11 @@ test('on a phone the listing\'s hero sits on the field below the bar, and a post
     }
     for (const path of listing) {
       const { bar, hero, tagline } = await read(path)
-      expect(hero.top - bar.bottom, `${path} at ${width}`).toBeGreaterThanOrEqual(40)
+      expect(hero.top - bar.bottom, `${path} at ${width}`).toBeGreaterThanOrEqual(10)
       expect(tagline.bottom, `${path} at ${width}`).toBeLessThanOrEqual(height)
     }
-    const { button, sheet } = await read(post)
-    expect(sheet.top - button.bottom, `${post} at ${width}`).toBeLessThanOrEqual(24)
+    const { bar, sheet } = await read(post)
+    expect(sheet.top - bar.bottom, `${post} at ${width}`).toBeLessThanOrEqual(24)
   }
 })
 
@@ -1360,9 +1366,9 @@ test('every post and the not-found page, at any address, draw the field and have
     [post, '.post-frame', title],
     [`/post${post}`, '.post-frame', title],
     [images, '.post-frame', null],
-    [missing, 'main .content-panel', 'Post Not Found'],
-    [startHere.replace('learn-intune', 'Learn-Intune'), 'main .content-panel', 'Post Not Found'],
-    [noTopic, 'main .content-panel', 'Page Not Found'],
+    [missing, 'main .content-panel', 'Post not found'],
+    [startHere.replace('learn-intune', 'Learn-Intune'), 'main .content-panel', 'Post not found'],
+    [noTopic, 'main .content-panel', 'Page not found'],
     ['/404.html', 'main .content-panel', null],
   ] as const) {
     await page.goto(path)

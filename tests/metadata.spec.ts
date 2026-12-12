@@ -178,7 +178,7 @@ test('a small tag hub and utility noindex state do not leak to public pages', as
 })
 
 test('missing posts and unmatched routes remove canonical and schema, then recover', async ({ page }) => {
-  for (const [path, heading] of [['/missing-seo-regression-post', 'Post Not Found'], ['/missing/seo/route', 'Page Not Found']]) {
+  for (const [path, heading] of [['/missing-seo-regression-post', 'Post not found'], ['/missing/seo/route', 'Page not found']]) {
     await page.goto(path, { waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
     await meta(page, 'name="robots"', 'noindex,nofollow')
@@ -202,7 +202,7 @@ test('a failed article download clears generated article metadata and recovers',
     await route.abort('failed')
   })
   await page.goto(`/${firstPost.slug}`, { waitUntil: 'domcontentloaded' })
-  await expect(page.getByRole('heading', { level: 1, name: 'Post Not Found' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Post not found' })).toBeVisible()
   expect(blocked).toBe(true)
   await meta(page, 'name="robots"', 'noindex,nofollow')
   await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0)
@@ -223,7 +223,7 @@ test('back navigation restores a loaded article after a related article fails', 
     await route.abort('failed')
   })
   await related.link.click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Post Not Found' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Post not found' })).toBeVisible()
   expect(blocked).toBe(true)
   await meta(page, 'name="robots"', 'noindex,nofollow')
   await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0)

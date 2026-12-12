@@ -307,7 +307,7 @@ export default function Post() {
     return (
       <PageShell>
         <div key="missing" className="content-panel glass-panel">
-          <h1>Post Not Found</h1>
+          <h1>Post not found</h1>
           <p className="hero-copy">
             The post you're looking for doesn't exist.
           </p>

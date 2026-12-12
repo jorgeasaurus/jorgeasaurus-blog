@@ -100,7 +100,7 @@ test('at 320px the pills are one row that scrolls sideways and keeps the pressed
   expect(await pageOverflow(page)).toBeLessThanOrEqual(0)
 })
 
-test('archive rows carry a quiet excerpt of at most two lines from 700px wide and none below', async ({ page }) => {
+test('archive rows carry a quiet excerpt of at most two lines from 700px wide and one line below', async ({ page }) => {
   for (const width of [1440, 700]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
@@ -139,7 +139,19 @@ test('archive rows carry a quiet excerpt of at most two lines from 700px wide an
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
     await expect(page.locator('.archive-row').first()).toBeVisible()
-    expect(await page.locator('.archive-row__excerpt').evaluateAll((nodes) => nodes.filter((node) => node.getBoundingClientRect().height > 0).length), `excerpts at ${width}`).toBe(0)
+    const rows = await page.locator('.archive-row').evaluateAll((nodes) => nodes.map((row) => {
+      const excerpt = row.querySelector<HTMLElement>('.archive-row__excerpt')
+      if (!excerpt) return { visible: false, clamped: false }
+      const lineStyle = getComputedStyle(excerpt.parentElement!)
+      return {
+        visible: excerpt.getBoundingClientRect().height > 0,
+        clamped: lineStyle.webkitLineClamp === '1' && lineStyle.overflow === 'hidden',
+      }
+    }))
+    expect(rows.length, `rows at ${width}`).toBeGreaterThan(30)
+    for (const row of rows) {
+      expect(row, `phone row at ${width}`).toEqual({ visible: true, clamped: true })
+    }
   }
 })
 

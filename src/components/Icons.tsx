@@ -85,3 +85,20 @@ export function IconSearch({ className }: IconProps) {
     </StrokeIcon>
   )
 }
+
+export function IconSun({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+    </StrokeIcon>
+  )
+}
+
+export function IconMoon({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M20 14.5A8 8 0 0 1 9.5 4 7.5 7.5 0 1 0 20 14.5Z" />
+    </StrokeIcon>
+  )
+}

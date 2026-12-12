@@ -21,7 +21,7 @@ test.beforeEach(async ({ context, page, baseURL }) => {
 test('CON-2: /hello-world is deleted: the not-found page, and in neither the sitemap nor the feed', async ({ page, request }) => {
   expect(posts.some((post) => post.slug === 'hello-world')).toBe(false)
   await page.goto('/hello-world')
-  await expect(page.getByRole('heading', { level: 1, name: 'Post Not Found' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Post not found' })).toBeVisible()
   await expect(page.locator('head meta[name="robots"]')).toHaveAttribute('content', 'noindex,nofollow')
   await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0)
   for (const file of ['/sitemap.xml', '/rss.xml']) {

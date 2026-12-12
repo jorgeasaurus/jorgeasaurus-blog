@@ -26,13 +26,14 @@
 }
 
 /*
-  Light: chosen by the reader's system alone (no preference, or dark, keeps
-  the dark interface). The same field and the same one light source;
+  Light: chosen by the reader's system unless overridden with
+  data-color-scheme="dark", or explicitly enabled with
+  data-color-scheme="light". The same field and the same one light source;
   the sheets are pale paper and the ink is the forest's shade. The social
   card keeps its published look in both.
 */
 @media (prefers-color-scheme: light) {
-  :root:not(:has(.social-card-page)) {
+  :root:not([data-color-scheme='dark']):not(:has(.social-card-page)) {
     --ink: #04100a;
     --ink-1: #0b1a12;
     --ink-2: #26382e;
@@ -45,6 +46,18 @@
     --deep-forest: #d6e0da;
     --scheme: light;
   }
+}
+
+:root[data-color-scheme='light']:not(:has(.social-card-page)) {
+  --ink: #04100a;
+  --ink-1: #0b1a12;
+  --ink-2: #26382e;
+  --ink-3: #34473c;
+  --ink-4: rgba(11, 26, 18, 0.5);
+  --sprout: #237347;
+  --sprout-bright: #135533;
+  --deep-forest: #d6e0da;
+  --scheme: light;
 }
 
 *,

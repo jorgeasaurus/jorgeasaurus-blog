@@ -97,7 +97,7 @@ test('category pills lead to topic hubs, and old filter addresses land on the hu
 
   // A hub that does not exist is a missing page, not an empty listing.
   await page.goto('/topics/no-such-topic')
-  await expect(page.getByRole('heading', { level: 1, name: 'Page Not Found' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
   await expect(page.locator('head meta[name="robots"]')).toHaveAttribute('content', 'noindex,nofollow')
 
   await page.goto('/topics/windows')

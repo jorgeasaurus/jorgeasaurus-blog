@@ -1,6 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react'
 import Topbar from './Topbar'
-import { FieldButton } from './ListingField'
 import SiteFooter from './SiteFooter'
 
 interface PageShellProps {
@@ -12,12 +11,11 @@ interface PageShellProps {
 
 /*
   Every page's frame (A11Y-3): a link past the navigation to the page's
-  content, the site header holding the navigation, the button that pauses
-  the drifting field behind the page, the page's own content in
+  content, the site header holding the navigation (including the color-scheme
+  toggle and background-animation pause button), the page's own content in
   <main id="main">, and the footer. The header and the footer sit beside
-  <main>, not inside it, so each is a landmark of its own. The field's button
-  follows the navigation in the tab order; the skip link goes past it to the
-  content. The content leaves the button a row of its own above it.
+  <main>, not inside it, so each is a landmark of its own. The skip link goes
+  past the header straight to the content.
 */
 export default function PageShell({ className, campaign, children }: PageShellProps) {
   return (
@@ -26,7 +24,6 @@ export default function PageShell({ className, campaign, children }: PageShellPr
       <header className="site-header">
         <Topbar />
       </header>
-      <FieldButton />
       <main id="main" className="page-main" tabIndex={-1}>
         {children}
       </main>

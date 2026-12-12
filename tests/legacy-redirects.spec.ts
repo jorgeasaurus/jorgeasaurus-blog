@@ -61,7 +61,7 @@ test('an old address that names no hub is a missing page', async ({ page }) => {
   for (const from of ['/?category=no-such-shelf', '/?tag=no-such-tag']) {
     await page.goto(from)
     await expect(page, from).toHaveURL(/\/topics\/no-such-(shelf|tag)$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Page Not Found' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
     await expect(page.locator('head meta[name="robots"]')).toHaveAttribute('content', 'noindex,nofollow')
   }
 })
@@ -87,7 +87,7 @@ test('an old parameter on a path that starts with two slashes stays on this site
   const local = new URL(baseURL!)
   for (const address of ['?page=1', '?tag=windows', '?category=intune', '/?page=1', '/']) {
     await page.goto(`${local.origin}//elsewhere.example${address}`)
-    await expect(page.getByRole('heading', { level: 1, name: 'Page Not Found' }), address).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' }), address).toBeVisible()
     const url = new URL(page.url())
     expect(url.origin, address).toBe(local.origin)
     expect(url.search, address).toBe('')

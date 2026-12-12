@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { formatDate, type PostMeta } from '../lib/posts'
-import { categoryLabel, listingPath } from '../lib/postSearch.mjs'
+import { categoryLabel, listingCategory, listingPath } from '../lib/postSearch.mjs'
 import PostTags from './PostTags'
 import { leadImages } from '../generated/leadImages'
 
@@ -17,6 +17,14 @@ interface PostCardProps {
    decorative here, and a phone, which does not show it, does not fetch it. */
 export default function PostCard({ post, minutes = 0 }: PostCardProps) {
   const image = leadImages[post.slug]
+  const shelf = listingCategory(post.category)
+  const redundantTags = new Set([
+    post.category.trim().toLowerCase(),
+    shelf,
+    ...(shelf === 'powershell' ? ['microsoft-graph'] : []),
+    ...(shelf === 'career' ? ['ai'] : []),
+  ])
+  const visibleTags = post.tags?.filter((tag) => !redundantTags.has(tag.trim().toLowerCase()))
   return (
     <article
       className={`post-card post-card--featured glass-panel ${image ? 'post-card--with-image' : 'post-card--text'}`}
@@ -35,7 +43,7 @@ export default function PostCard({ post, minutes = 0 }: PostCardProps) {
             {categoryLabel(post.category)}
           </Link>
         </p>
-        <PostTags tags={post.tags} className="post-card__tags" />
+        <PostTags tags={visibleTags} className="post-card__tags" />
       </div>
       {image && (
         <div

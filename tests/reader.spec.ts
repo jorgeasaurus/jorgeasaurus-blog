@@ -85,7 +85,7 @@ test('homepage leads with the name and the latest note', async ({ page }) => {
   // to be held out of the form.
   await expect(signup.getByText(/No spam/)).toHaveText('No spam. Just new posts when they ship.')
   await page.goto('/this-post-does-not-exist')
-  await expect(page.getByRole('heading', { name: 'Post Not Found' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Post not found' })).toBeVisible()
   await page.getByRole('link', { name: 'Back to home' }).click()
   await expect(page).toHaveURL(/\/$/)
 })
@@ -223,7 +223,7 @@ test('a malformed fragment still renders the article', async ({ page }) => {
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/find-registry-uninstall-keys-with-powershell#100%')
   await expect(page.locator('.post-content')).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Post Not Found')
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Post not found')
   expect(errors.join('\n')).not.toMatch(/URIError|URI malformed/)
 })
 

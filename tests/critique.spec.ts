@@ -392,8 +392,8 @@ test('small text on a sheet, and the tagline on the band, clear WCAG AA', async 
         letterSpacing: style.letterSpacing === 'normal' ? 0 : Number.parseFloat(style.letterSpacing),
       }
     })
-    expect(metrics.fontSize).toBeGreaterThanOrEqual(12)
-    expect(metrics.fontSize).toBeLessThanOrEqual(13)
+    expect(metrics.fontSize).toBeGreaterThanOrEqual(14)
+    expect(metrics.fontSize).toBeLessThanOrEqual(15)
     expect(metrics.letterSpacing).toBeLessThanOrEqual(1)
   }
   const reading = await measureBrightestGlass(page)
