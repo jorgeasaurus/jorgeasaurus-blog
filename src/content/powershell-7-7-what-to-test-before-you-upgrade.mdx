@@ -1,0 +1,243 @@
+---
+title: "PowerShell 7.7: what to test before you upgrade"
+date: "2026-12-11"
+description: "PowerShell 7.7 has no MSI, and SYSTEM can't find the MSIX pwsh. Test these script changes on 7.6 and 7.7 before you upgrade devices."
+tags: ["powershell", "intune", "windows", "endpoint-management", "scripting"]
+---
+
+PowerShell 7.7 reached general availability on November 10, 2026. The biggest change for endpoint admins is the installer. There is no MSI for 7.7, and the MSIX package can't yet be found by the SYSTEM account.
+
+**Treat 7.7 as two decisions: how you install it, and which scripts change behavior. Keep anything that runs as SYSTEM on the 7.6 MSI until the MSIX gap closes.**
+
+I ran the examples in PowerShell 7.6.10, 7.6.11, 7.7.0 and 7.7.1 on Debian 13 (x64). Each pair gave the same results. 7.7.1 and 7.6.11 (December 8, 2026) change only packaging and build files, so I use 7.7.1 in the pilot advice. I did not test on Windows, in the Intune management extension, or in a tenant. Windows and Intune statements come from Microsoft Learn, the PowerShell team blog, and the PowerShell GitHub repository. I label them as documentation-only.
+
+## What shipped
+
+- **Release:** 7.7.0 is GA, published November 10, 2026 ([release](https://github.com/PowerShell/PowerShell/releases/tag/v7.7.0), [announcement](https://devblogs.microsoft.com/powershell/announcing-powershell-7-7/)). 7.7.1 followed on December 8.
+- **Runtime:** .NET 11.0. My 7.7.0 test build reports `.NET 11.0.0`, and 7.7.1 reports `.NET 11.0.1`.
+- **Support type:** Standard Term Support (STS). 7.6 is LTS, but both end on the same day (see below). The reason to stay on 7.6 is the MSI, not the support window.
+- **Support end:** .NET 11 is supported until November 14, 2028 ([.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)). The PowerShell lifecycle page I read on December 11 still listed 7.7 as a preview with no dates, so I took this date from the .NET page. Check [the lifecycle page](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-support-lifecycle) before you commit to a date.
+
+Check your older installs now. The same lifecycle page lists 7.4 and 7.5 as out of support since November 10, 2026. PowerShell 7.6 is LTS and runs until November 14, 2028.
+
+## 7.7 has no MSI
+
+The PowerShell team stopped shipping an MSI. [Their notice](https://devblogs.microsoft.com/powershell/powershell-msi-deprecation/) says MSI is not planned for 7.7 GA and later. The 7.7.0 release has an `.msixbundle` and ZIP files, and so does the 7.7.1 update from December 8, 2026. The 7.6 releases, including 7.6.11 from the same day, still have MSI files, and MSIX files too. Learn says WinGet installs only the MSIX package for 7.7.0 ([install guide](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows)).
+
+MSIX registers per user. To make it available to every user who signs in, an admin can provision the package with `Add-AppxProvisionedPackage`. Windows then registers it at each user's next interactive sign-in. That does not cover SYSTEM or non-interactive sign-ins. Learn's install page says the MSIX has no option to install for all users. The thread in issue 27565 describes provisioning as the route. I could not test either on Windows.
+
+The PowerShell team tracks the gaps in [issue 27565](https://github.com/PowerShell/PowerShell/issues/27565). The top blocker is that SYSTEM, LocalSystem, and service accounts can't find `pwsh`. The affected list includes scheduled tasks as SYSTEM, services, and MDM-deployed scripts that start `pwsh` ([issue 27562](https://github.com/PowerShell/PowerShell/issues/27562)). The issue is open. The status comment from November 11 says the work is in progress and gives no release timing.
+
+Other gaps in that tracker: DISM cmdlets such as `Add-WindowsCapability`, remoting through WinRM, and writing the all-users profile.
+
+The PowerShell team gives the same advice for SYSTEM. In the comments on the 7.7 announcement (November 11, 2026), a PowerShell product manager wrote: "Installing for all users and service accounts isn't supported by the MSIX package yet." The same comment says the 7.6 MSI is the option for that scenario, and that staying on 7.6, which still ships an MSI, is a good option until the gaps close.
+
+A user reported a second failure after 7.7.0 shipped. A scheduled task that runs as a normal user and uses bare `pwsh` stopped working after the MSI-to-MSIX upgrade ([issue 28428](https://github.com/PowerShell/PowerShell/issues/28428)). It has one reporter, and the cause is not confirmed. The reporter confirmed that the full path to the app execution alias fixes it, for a task that runs when the user is logged on:
+
+```text
+%LocalAppData%\Microsoft\WindowsApps\pwsh.exe
+```
+
+That alias exists only after the MSIX package is registered for the task's user. The 7.6 MSI installs to `%ProgramFiles%\PowerShell\7` and creates no alias. This comes from a community thread, not from Microsoft Learn.
+
+### Moving from the 7.6 MSI is not an in-place update
+
+A WinGet upgrade removes a 7.6 MSI install and installs the 7.7 MSIX package ([issue 27565](https://github.com/PowerShell/PowerShell/issues/27565) has a report). The old install folder is gone, so shortcuts and fixed paths stop working. MSIX packages don't update through WSUS or Microsoft Update. Those are MSI features. I did not test any of this on Windows. The sources are Learn and the reports on the issue.
+
+### How to stay on 7.6
+
+- WinGet installs the 7.6 MSIX package by default since 7.6.0. Add `--installer-type wix` to get the MSI, or use the MSI from the release page.
+- To stop a WinGet upgrade from replacing it, a community comment on issue 27565 gives this pin:
+
+```powershell
+winget pin add --id Microsoft.PowerShell --version 7.6.*
+```
+
+I did not test the pin. I could not run WinGet here.
+
+### Other options for SYSTEM
+
+- **Windows PowerShell 5.1** keeps running scripts, tasks, and services ([PowerShell 7 is coming to Windows](https://devblogs.microsoft.com/powershell/powershell-7-coming-to-windows/)). It is the other supported answer for a SYSTEM task that needs nothing from 7.
+- **The 7.7 ZIP package** gives SYSTEM a fixed path. It has no update path and no PATH entry, so you own updates. I did not test it.
+
+### Intune script hosts
+
+Intune's Learn pages for platform scripts and remediations name a 32-bit or 64-bit PowerShell host. They don't say which PowerShell version that host is, and they don't offer PowerShell 7 as a choice. I did not test an Intune script. Issue 27562 covers MDM-deployed scripts that start `pwsh` themselves. If your script calls `pwsh`, the MSIX gaps apply to it.
+
+### Decide per host
+
+- **Admin workstation, interactive use:** 7.7.1 from WinGet is fine. If it had the 7.6 MSI, expect the install folder to change.
+- **Anything that starts `pwsh` as SYSTEM:** stay on the 7.6 MSI, and pin the WinGet package there. See "How to stay on 7.6".
+- **User-context task with bare `pwsh`:** change the action to the alias path shown above when you move that host to 7.7. Don't change it earlier. On a host that still has the 7.6 MSI, the task fails with `0x80070002`. I did not test this. Test one task first.
+- **Scripts that run in the default Windows PowerShell host:** don't use 7.7-only features in them.
+
+## Five changes that alter script results
+
+I ran each test on 7.6.10, 7.6.11, 7.7.0 and 7.7.1 on Linux. The results below are from those runs. 7.6.11 matched 7.6.10, and 7.7.1 matched 7.7.0.
+
+### 1. A switch with `:$false` is now honored
+
+Several cmdlets used to treat `-Switch:$false` as if you had set the switch. Wrapper functions hit this when they forward a switch, such as `-Recurse:$Recurse`.
+
+```powershell
+Get-Random -InputObject (1..8) -Shuffle:$false
+Split-Path -Path '/tmp/a/b.txt' -Leaf:$false
+Get-TimeZone -ListAvailable:$false
+[pscustomobject]@{ Name = 'a' } |
+    Where-Object -Property Name -EQ:$false -Value 'a'
+```
+
+Results:
+
+- `Get-Random`: 7.6 returned all 8 items (shuffled). 7.7 returns 1 item.
+- `Split-Path`: 7.6 returned `b.txt`. 7.7 returns `/tmp/a`.
+- `Get-TimeZone`: 7.6 returned all 419 time zones on Debian. 7.7 returns the current one.
+- `Where-Object -EQ:$false`: 7.6 matched as `-EQ`. 7.7 throws `An operator is required to compare the two specified values.` Pipe an object in to see this. Without input, the line prints nothing on either version.
+
+The same fix covers `ConvertFrom-Csv`, `ConvertTo-Csv`, `Export-Csv`, `Import-Csv`, `Get-SecureRandom`, `Get-Uptime`, `New-Guid`, `New-PSSession`, and `Test-Connection` ([What's new](https://learn.microsoft.com/en-us/powershell/scripting/whats-new/what-s-new-in-powershell-77) and the [announcement](https://devblogs.microsoft.com/powershell/announcing-powershell-7-7/)). I ran `Export-Csv -NoTypeInformation:$false`. 7.6 writes a `#TYPE` line. 7.7 does not, and it warns. `ConvertTo-Csv` behaves the same. A wrapper that forwards `-NoTypeInformation:$NoType` changes its output. Apart from `Where-Object`, these return different output with no error.
+
+### 2. `New-Guid` returns a version 7 UUID
+
+```powershell
+$g = New-Guid
+$g.ToString().Substring(14, 1)
+```
+
+7.6 printed `4`. 7.7 prints `7`. Version 7 is time-sortable. In my runs, five GUIDs created 5 ms apart sorted in creation order in 20 of 20 runs on 7.7. On 7.6, at most 1 of 20 runs did, which is chance.
+
+The format is the same. A check that requires version 4 will reject the new values. A v7 GUID also contains its creation time, so don't use `New-Guid` output as a secret token. Use `[guid]::NewGuid()` for that. It still returns version 4.
+
+### 3. `Export-Csv` warns and rejects a combination
+
+```powershell
+$rows | Export-Csv -Path $p -NoTypeInformation
+$rows | Export-Csv -Path $p -Append -NoHeader
+```
+
+On 7.7, the first line writes this warning (wrapped here). The file is written the same way as before:
+
+```text
+WARNING: Parameter 'NoTypeInformation' is obsolete.
+This parameter is obsolete and has no effect. The
+default behavior is to not include type information.
+Use -IncludeTypeInformation to include type information.
+```
+
+The second line throws `You must specify either the -Append or -NoHeader parameters, but not both.` On 7.6, it ran without error. To append rows to a file that already exists, drop `-NoHeader`. `-Append` already skips the header then. To write a file with no header, pipe `ConvertTo-Csv -NoHeader` to `Add-Content`:
+
+```powershell
+$rows | ConvertTo-Csv -NoHeader | Add-Content $p
+```
+
+I tested both on 7.6.10 and 7.7.1. `-Append -NoHeader:$false` and `-Append:$false -NoHeader` still run on 7.7.
+
+Remove `-NoTypeInformation` from scripts that only target PowerShell 7. Learn's [Windows PowerShell 5.1 page](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/export-csv?view=powershell-5.1) says the parameter removes the `#TYPE` header there, so keep it in scripts that must also run in 5.1.
+
+### 4. `Get-ChildItem -Name` now honors `-Recurse`
+
+I created `a.log` in a folder and `sub/b.log` below it.
+
+```powershell
+Get-ChildItem -Path "$root/*.log" -Name -Recurse
+```
+
+7.6 returned `a.log`. 7.7 returns `a.log` and `sub/b.log`. 7.6 ignored `-Recurse` in this one combination of `-Name` and a wildcard path. Without `-Name`, the same command already returned both files on 7.6. A script that built a list with `-Name -Recurse` and a wildcard path gets more rows on 7.7. 7.7 also returns `a.log` for a single-file path with `-Name -Recurse`, where 7.6 returned nothing. Run any delete step with `-WhatIf` first.
+
+### 5. `Format-Table -Property` rejects null
+
+```powershell
+Get-Process -Id $PID | Format-Table -Property $null
+```
+
+On 7.6, a null value ran without error. On 7.7, it throws a `ParameterBindingValidationException`. `Format-List` and `Format-Custom` behave the same way. An empty string already failed on 7.6, with a different error.
+
+Learn also says the null-or-empty check now throws `ArgumentException`. I did not reproduce that change with a function of my own. Don't write a `catch` that depends on one exception type.
+
+### Documentation-only changes
+
+I did not test these:
+
+- **Update notification:** removed in 7.6.8 and 7.7. If you are on 7.6.8 or later, you see no change.
+- **Constrained Language Mode:** property assignment on non-core objects is restricted, including through `ForEach()`. If you enforce CLM with WDAC or AppLocker, run your scripts under it first.
+- **Remoting and help:** remoting argument validation is stricter, and updatable help extraction is checked more closely.
+
+## New features are 7.7-only
+
+These work, but a 7.7-only script fails on 7.6 and in Windows PowerShell 5.1. Add `#Requires -Version 7.7`, and test the copy on any SYSTEM host that stays on 7.6. On 7.6, that line stops the script with a clear message:
+
+```text
+The script 't8-requires.ps1' cannot be run because it
+contained a "#requires" statement for PowerShell 7.7.
+The version of PowerShell that is required by the
+script does not match the currently running version
+of PowerShell 7.6.10.
+```
+
+- **`New-TemporaryDirectory -Prefix build`:** creates a uniquely named folder and returns a `DirectoryInfo` object.
+- **`Join-Path -Extension csv`:** returns `/tmp/logs/report.csv`.
+- **`Format-Table -Property * -ExcludeProperty Serial`:** hides a column.
+
+On 7.6, `Join-Path -Extension csv` raises no error. It returns `/tmp/logs/report/-Extension/csv`, so a script that uses it on 7.6 writes to the wrong path.
+
+`Get-AuthenticodeSignature` also returns a `SubjectAlternativeName` property now. That is Windows-only. I did not test it.
+
+## Scan your scripts first
+
+The scanner reads your `.ps1` and `.psm1` files with the PowerShell parser and reports the commands above. It does not run them. [Download Find-Ps77Risk.ps1](/downloads/powershell-7-7-what-to-test-before-you-upgrade/Find-Ps77Risk.ps1) and run it on your script repository:
+
+```powershell
+./Find-Ps77Risk.ps1 -Path ./scripts |
+    Format-Table File, Line, Command, Note
+```
+
+It needs PowerShell 7, and it can read scripts written for 5.1. It looks up each command on the machine where you run it, so it follows aliases such as `gci` and `ft`, module-qualified names, and unique parameter abbreviations such as `-NoType`. Run it where your modules are installed. It warns about a file with parse errors.
+
+I ran it against a sample folder with one script that uses every pattern and one module. It found all ten hits, with identical results on 7.6.10, 7.6.11, 7.7.0 and 7.7.1:
+
+```text
+Helpers.psm1:1 Export-Csv: Warns in 7.7. Remove the switch.
+Inventory.ps1:2 Export-Csv: Warns in 7.7. Remove the switch.
+Inventory.ps1:3 Export-Csv: Throws in 7.7. Drop -NoHeader.
+Inventory.ps1:4 New-Guid: UUID v7 now. [guid]::NewGuid() is v4.
+Inventory.ps1:5 New-TemporaryDirectory: 7.7 only. Add #Requires.
+Inventory.ps1:6 Join-Path: 7.7 only. 7.6 builds a wrong path.
+Inventory.ps1:7 Format-Table: Throws if the value is null or empty.
+Inventory.ps1:8 Get-ChildItem: -Name now honors -Recurse here.
+Inventory.ps1:9 Get-Random: -Shuffle:value is honored. Test both.
+Inventory.ps1:10 Where-Object: -EQ:value is honored. Test both.
+```
+
+It reports nothing for a clean script. It flags `-Switch:$value` only for the commands covered in section 1. It does not follow splatted parameters, calls through a variable, or ambiguous parameter abbreviations. It flags a `-Property` value only when it is a variable, and it can't tell whether that variable is null. Treat each hit as a place to look.
+
+Search your task definitions separately for the text `pwsh`. The scanner reads scripts, not scheduled task actions.
+
+## Before you upgrade
+
+1. Sort your hosts: interactive, user-context tasks, and SYSTEM.
+2. Keep SYSTEM hosts that start `pwsh` on the 7.6 MSI, and pin the WinGet package there.
+3. On each host you move to 7.7, change bare `pwsh` in user-context task actions to the full alias path. First check that the path exists in that user's profile.
+4. Run the scanner on your script repository. Fix each hit.
+5. Find wrappers that pass `-Switch:$value`. Test both values.
+6. Add `#Requires -Version 7.7` to any script that uses a 7.7-only feature, and test the SYSTEM-host copy on 7.6.
+7. Test your CLM scripts under your WDAC or AppLocker policy.
+8. Pilot 7.7.1 on a small ring. Re-read [issue 27565](https://github.com/PowerShell/PowerShell/issues/27565) before you widen it.
+
+## What I did not test
+
+- Any Windows device, the MSIX install, provisioning, WinGet or its pin, the ZIP package, or Task Scheduler.
+- Scripts that Intune runs as platform scripts or remediations.
+- CLM, remoting, updatable help, and `Get-AuthenticodeSignature`.
+- Whether a machine-wide 7.6 MSI and a per-user 7.7 MSIX can live side by side, and which `pwsh` each context resolves. I found no source.
+
+## References
+
+- [Announcing PowerShell 7.7 GA](https://devblogs.microsoft.com/powershell/announcing-powershell-7-7/)
+- [PowerShell 7.7.0 release](https://github.com/PowerShell/PowerShell/releases/tag/v7.7.0) and [CHANGELOG for 7.7](https://github.com/PowerShell/PowerShell/blob/master/CHANGELOG/7.7.md)
+- [What's new in PowerShell 7.7](https://learn.microsoft.com/en-us/powershell/scripting/whats-new/what-s-new-in-powershell-77)
+- [PowerShell MSI deprecation](https://devblogs.microsoft.com/powershell/powershell-msi-deprecation/)
+- [PowerShell 7 is coming to Windows](https://devblogs.microsoft.com/powershell/powershell-7-coming-to-windows/)
+- [MSIX packaging gaps tracker (issue 27565)](https://github.com/PowerShell/PowerShell/issues/27565)
+- [Export-Csv in Windows PowerShell 5.1](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/export-csv?view=powershell-5.1)
+- [PowerShell support lifecycle](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-support-lifecycle)
+- [Install PowerShell 7 on Windows](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows)
+- [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
