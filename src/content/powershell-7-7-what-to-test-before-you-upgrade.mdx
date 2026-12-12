@@ -5,30 +5,28 @@ description: "PowerShell 7.7 has no MSI, and SYSTEM can't find the MSIX pwsh. Te
 tags: ["powershell", "intune", "windows", "endpoint-management", "scripting"]
 ---
 
-PowerShell 7.7 reached general availability on November 10, 2026. The biggest change for endpoint admins is the installer. There is no MSI for 7.7, and the MSIX package can't yet be found by the SYSTEM account.
+PowerShell 7.7 reached general availability on November 10, 2026. The biggest change for endpoint admins is the installer. There is no MSI for 7.7, and the SYSTEM account can't yet find the MSIX `pwsh`.
 
 **Treat 7.7 as two decisions: how you install it, and which scripts change behavior. Keep anything that runs as SYSTEM on the 7.6 MSI until the MSIX gap closes.**
 
 I ran the script examples in PowerShell 7.6.10, 7.6.11, 7.7.0 and 7.7.1 on Debian 13 (x64). Each pair gave the same results. 7.7.1 and 7.6.11 (December 8, 2026) change only packaging and build files, so I use 7.7.1 in the pilot advice.
 
-I ran the install and scheduled-task tests on a Windows 11 Enterprise 26H2 VM (build 26300.10251, ARM64), joined to Entra ID and enrolled in Intune. It had WinGet 1.30.320, Windows PowerShell 5.1, PowerShell 7.6.11 from the MSI, and 7.7.1 from the MSIX and the ZIP. Statements about Intune script hosts come from Microsoft Learn.
+I ran the install and scheduled-task tests on a test VM running Windows 11 Enterprise 26H2 (build 26300.10251, ARM64), joined to Entra ID and enrolled in Intune. It had WinGet 1.30.320, Windows PowerShell 5.1, PowerShell 7.6.11 from the MSI, and 7.7.1 from the MSIX and the ZIP. Statements about Intune script hosts come from Microsoft Learn.
 
 ## What shipped
 
 - **Release:** 7.7.0 is GA, published November 10, 2026 ([release](https://github.com/PowerShell/PowerShell/releases/tag/v7.7.0), [announcement](https://devblogs.microsoft.com/powershell/announcing-powershell-7-7/)). 7.7.1 followed on December 8.
 - **Runtime:** .NET 11.0. My 7.7.0 test build reports `.NET 11.0.0`, and 7.7.1 reports `.NET 11.0.1`.
-- **Support type:** Standard Term Support (STS). 7.6 is LTS, but both end on the same day (see below). The reason to stay on 7.6 is the MSI, not the support window.
-- **Support end:** .NET 11 is supported until November 14, 2028 ([.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)). The PowerShell lifecycle page I read on December 11 still listed 7.7 as a preview with no dates, so I took this date from the .NET page. Check [the lifecycle page](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-support-lifecycle) before you commit to a date.
+- **Support type:** Standard Term Support (STS). 7.6 is LTS, but both end on the same day (see below). Both versions end support on the same day. The MSI is the reason to stay on 7.6.
+- **Support end:** .NET 11 is supported until November 14, 2028 ([.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)). On December 11, the PowerShell lifecycle page still listed 7.7 as a preview with no dates. I took this date from the .NET page. Check [the lifecycle page](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-support-lifecycle) before you commit to a date.
 
-Check your older installs now. The same lifecycle page lists 7.4 and 7.5 as out of support since November 10, 2026. PowerShell 7.6 is LTS and runs until November 14, 2028.
+Check your older installs now. The same lifecycle page lists 7.4 and 7.5 as out of support since November 10, 2026. PowerShell 7.6 is LTS.
 
 ## 7.7 has no MSI
 
 The PowerShell team stopped shipping an MSI. [Their notice](https://devblogs.microsoft.com/powershell/powershell-msi-deprecation/) says MSI is not planned for 7.7 GA and later. The 7.7.0 release has an `.msixbundle` and ZIP files, and so does the 7.7.1 update from December 8, 2026. The 7.6 releases, including 7.6.11 from the same day, still have MSI files, and MSIX files too. Learn says WinGet installs only the MSIX package for 7.7.0 ([install guide](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows)).
 
-On a test VM, `winget show` confirmed the split. For 7.7.1, the default installer is the `.msixbundle`, and `--installer-type wix` returns `No applicable installer found`.
-
-MSIX registers per user. Learn's install page says the MSIX has no option to install for all users. The thread in issue 27565 describes provisioning as the route: an admin stages the package with `Add-AppxProvisionedPackage`, and Windows registers it at each user's next interactive sign-in. That does not cover SYSTEM or non-interactive sign-ins. On the VM, `Add-AppxProvisionedPackage` with the 7.7.1 bundle succeeded, and a SYSTEM task with `pwsh` still failed with `0x80070002`.
+On the VM, `winget show` confirmed the installer types. For 7.7.1, the default installer is the `.msixbundle`, and `--installer-type wix` returns `No applicable installer found`.
 
 The PowerShell team tracks the gaps in [issue 27565](https://github.com/PowerShell/PowerShell/issues/27565). The top blocker is that SYSTEM, LocalSystem, and service accounts can't find `pwsh`. The affected list includes scheduled tasks as SYSTEM, services, and MDM-deployed scripts that start `pwsh` ([issue 27562](https://github.com/PowerShell/PowerShell/issues/27562)). The issue is open. The status comment from November 11 says the work is in progress and gives no release timing.
 
@@ -38,11 +36,13 @@ The VM reproduced it. With only the 7.7.1 MSIX installed, SYSTEM tasks gave thes
 - Action `%LocalAppData%\Microsoft\WindowsApps\pwsh.exe`: `0x80070002`. For SYSTEM, that variable points to the system profile, which has no alias.
 - Action set to the signed-in user's alias path: `0x80070780` (the file can't be accessed by the system).
 
+MSIX registers per user. Learn's install page says the MSIX has no option to install for all users. The thread in issue 27565 describes provisioning as the route. An admin stages the package with `Add-AppxProvisionedPackage`. Windows registers it at each user's next interactive sign-in. That does not cover SYSTEM or non-interactive sign-ins. On the VM, `Add-AppxProvisionedPackage` with the 7.7.1 bundle succeeded, and a SYSTEM task with `pwsh` still failed with `0x80070002`.
+
 Other gaps in that tracker: DISM cmdlets such as `Add-WindowsCapability`, remoting through WinRM, and writing the all-users profile.
 
 The PowerShell team gives the same advice for SYSTEM. In the comments on the 7.7 announcement (November 11, 2026), a PowerShell product manager wrote: "Installing for all users and service accounts isn't supported by the MSIX package yet." The same comment says the 7.6 MSI is the option for that scenario, and that staying on 7.6, which still ships an MSI, is a good option until the gaps close.
 
-A user reported a second failure after 7.7.0 shipped. A scheduled task that runs as a normal user and uses bare `pwsh` stopped working after the MSI-to-MSIX upgrade ([issue 28428](https://github.com/PowerShell/PowerShell/issues/28428)). The reporter found that the full path to the app execution alias fixes it, for a task that runs when the user is logged on. The VM matched: a user task with bare `pwsh` failed with `0x80070002`, and the same task with this path ran 7.7.1:
+A user reported another failure after 7.7.0 shipped. A scheduled task that runs as a normal user and uses bare `pwsh` stopped working after the MSI-to-MSIX upgrade ([issue 28428](https://github.com/PowerShell/PowerShell/issues/28428)). The reporter found that the full path to the app execution alias fixes it, for a task that runs when the user is logged on. The VM matched: a user task with bare `pwsh` failed with `0x80070002`, and the same task with this path ran 7.7.1:
 
 ```text
 %LocalAppData%\Microsoft\WindowsApps\pwsh.exe
@@ -50,15 +50,15 @@ A user reported a second failure after 7.7.0 shipped. A scheduled task that runs
 
 That alias exists only after the MSIX package is registered for the task's user. The 7.6 MSI installs to `%ProgramFiles%\PowerShell\7` and creates no alias. On the VM with only the 7.6.11 MSI, a user task with the alias path failed with `0x80070002`.
 
-Bare `pwsh` failed in every task I ran, for the user and for SYSTEM, in every install state. That includes the state right after the MSI install added `C:\Program Files\PowerShell\7` to the machine PATH. The VM was not restarted between steps, so the Task Scheduler service may not have seen the new PATH yet. Either way, a full path is safer. With the MSI, a SYSTEM task with this action ran 7.6.11:
+In every scheduled task I ran on the VM, bare `pwsh` failed, for the user and for SYSTEM, in every install state. That includes the state right after the MSI install added `C:\Program Files\PowerShell\7` to the machine PATH. The VM was not restarted after the MSI install, so this test does not show whether a restart lets a task find bare `pwsh`. Use a full path. With the MSI, a SYSTEM task with this action ran 7.6.11:
 
 ```text
 C:\Program Files\PowerShell\7\pwsh.exe
 ```
 
-### Moving from the 7.6 MSI is not an in-place update
+### WinGet won't upgrade the 7.6 MSI to 7.7
 
-On the VM, WinGet 1.30.320 refused to move the 7.6.11 MSI to 7.7.1. `winget upgrade --id Microsoft.PowerShell` and `winget install --id Microsoft.PowerShell` both stopped with exit code `0x8A15008E` and this message:
+On the VM, WinGet 1.30.320 refused to upgrade the 7.6.11 MSI to 7.7.1. `winget upgrade --id Microsoft.PowerShell` and `winget install --id Microsoft.PowerShell` both stopped with exit code `0x8A15008E` and this message:
 
 ```text
 A newer version was found, but the install
@@ -67,11 +67,11 @@ installed. Please uninstall the package and install
 the newer version.
 ```
 
-Reports on [issue 27565](https://github.com/PowerShell/PowerShell/issues/27565) describe upgrades that did replace the MSI with the MSIX. Test the upgrade with the WinGet version on your devices before a broad rollout.
+Reports on [issue 27565](https://github.com/PowerShell/PowerShell/issues/27565) describe upgrades that did replace the MSI with the MSIX. Test the upgrade with the WinGet version on your devices before you roll it out to more devices.
 
 To move a host to 7.7, uninstall the MSI and install the MSIX. On the VM, the MSI uninstall removed `C:\Program Files\PowerShell\7` and its machine PATH entry, so shortcuts and fixed paths that point there stop working. Learn documents the Microsoft Update options (`USE_MU` and `ENABLE_MU`) as MSI install properties. The MSIX package has no WSUS or Microsoft Update path.
 
-The 7.6 MSI and the 7.7.1 MSIX can be installed side by side. Because WinGet refused, I added the MSIX with `Add-AppxPackage`. With both installed, the user's alias path ran 7.7.1, and bare `pwsh` still failed in tasks. Use full paths to pick a version.
+The 7.6 MSI and the 7.7.1 MSIX can be installed side by side. Because WinGet refused, I added the MSIX with `Add-AppxPackage`. With both installed, the user's alias path ran 7.7.1, and bare `pwsh` still failed in tasks.
 
 ### How to stay on 7.6
 
@@ -89,7 +89,14 @@ winget install --id Microsoft.PowerShell --exact `
 winget pin add --id Microsoft.PowerShell --version 7.6.*
 ```
 
-With the pin, `winget upgrade` left PowerShell out of its list and reported that a pin prevents the upgrade. `winget upgrade --id Microsoft.PowerShell` stopped with exit code `0x8A150068` and `A newer version was found, but the package has a pin that prevents from upgrading it.` The MSI stayed at 7.6.11.
+With the pin, `winget upgrade` left PowerShell out of its list and reported that a pin prevents the upgrade. `winget upgrade --id Microsoft.PowerShell` stopped with exit code `0x8A150068` and this message:
+
+```text
+A newer version was found, but the package has a
+pin that prevents from upgrading it.
+```
+
+The MSI stayed at 7.6.11.
 
 ### Other options for SYSTEM
 
@@ -102,14 +109,14 @@ Intune's Learn pages for platform scripts and remediations name a 32-bit or 64-b
 
 ### Decide per host
 
-- **Admin workstation, interactive use:** 7.7.1 from WinGet is fine. If it has the 7.6 MSI, uninstall the MSI first. The install folder changes.
+- **Admin workstation, interactive use:** 7.7.1 from WinGet is a good choice. If it has the 7.6 MSI, uninstall the MSI first. The MSI folder is removed.
 - **Anything that starts `pwsh` as SYSTEM:** stay on the 7.6 MSI, pin the WinGet package, and use the full `C:\Program Files\PowerShell\7\pwsh.exe` path. See "How to stay on 7.6".
 - **User-context task with bare `pwsh`:** change the action to the alias path shown above when you move that host to 7.7. Don't change it earlier. On a host that still has the 7.6 MSI, the task fails with `0x80070002`. Test one task first.
 - **Scripts that run in the default Windows PowerShell host:** don't use 7.7-only features in them.
 
 ## Five changes that alter script results
 
-I ran each test on 7.6.10, 7.6.11, 7.7.0 and 7.7.1 on Linux. The results below are from those runs. 7.6.11 matched 7.6.10, and 7.7.1 matched 7.7.0.
+The results below are from the Linux runs on 7.6.10 and 7.7.0. 7.6.11 and 7.7.1 gave the same results.
 
 ### 1. A switch with `:$false` is now honored
 
@@ -128,7 +135,14 @@ Results:
 - `Get-Random`: 7.6 returned all 8 items (shuffled). 7.7 returns 1 item.
 - `Split-Path`: 7.6 returned `b.txt`. 7.7 returns `/tmp/a`.
 - `Get-TimeZone`: 7.6 returned all 419 time zones on Debian. 7.7 returns the current one.
-- `Where-Object -EQ:$false`: 7.6 matched as `-EQ`. 7.7 throws `An operator is required to compare the two specified values.` Pipe an object in to see this. Without input, the line prints nothing on either version.
+- `Where-Object -EQ:$false`: 7.6 matched as `-EQ`. 7.7 throws this error:
+
+  ```text
+  An operator is required to compare the two
+  specified values.
+  ```
+
+  Pipe an object in to see this. Without input, the line prints nothing on either version.
 
 The same fix covers `ConvertFrom-Csv`, `ConvertTo-Csv`, `Export-Csv`, `Import-Csv`, `Get-SecureRandom`, `Get-Uptime`, `New-Guid`, `New-PSSession`, and `Test-Connection` ([What's new](https://learn.microsoft.com/en-us/powershell/scripting/whats-new/what-s-new-in-powershell-77) and the [announcement](https://devblogs.microsoft.com/powershell/announcing-powershell-7-7/)). I ran `Export-Csv -NoTypeInformation:$false`. 7.6 writes a `#TYPE` line. 7.7 does not, and it warns. `ConvertTo-Csv` behaves the same. A wrapper that forwards `-NoTypeInformation:$NoType` changes its output. Apart from `Where-Object`, these return different output with no error.
 
@@ -139,7 +153,7 @@ $g = New-Guid
 $g.ToString().Substring(14, 1)
 ```
 
-7.6 printed `4`. 7.7 prints `7`. Version 7 is time-sortable. In my runs, five GUIDs created 5 ms apart sorted in creation order in 20 of 20 runs on 7.7. On 7.6, at most 1 of 20 runs did, which is chance.
+7.6 printed `4`. 7.7 prints `7`. Version 7 is time-sortable. In my runs, five GUIDs created 5 ms apart sorted in creation order in 20 of 20 runs on 7.7. On 7.6, at most 1 of 20 runs did, as expected by chance.
 
 The format is the same. A check that requires version 4 will reject the new values. A v7 GUID also contains its creation time, so don't use `New-Guid` output as a secret token. Use `[guid]::NewGuid()` for that. It still returns version 4.
 
@@ -159,7 +173,14 @@ default behavior is to not include type information.
 Use -IncludeTypeInformation to include type information.
 ```
 
-The second line throws `You must specify either the -Append or -NoHeader parameters, but not both.` On 7.6, it ran without error. To append rows to a file that already exists, drop `-NoHeader`. `-Append` already skips the header then. To write a file with no header, pipe `ConvertTo-Csv -NoHeader` to `Add-Content`:
+The second line throws this error:
+
+```text
+You must specify either the -Append or -NoHeader
+parameters, but not both.
+```
+
+On 7.6, it ran without error. To append rows to a file that already exists, drop `-NoHeader`. `-Append` already skips the header then. To write a file with no header, pipe `ConvertTo-Csv -NoHeader` to `Add-Content`:
 
 ```powershell
 $rows | ConvertTo-Csv -NoHeader | Add-Content $p
@@ -177,7 +198,11 @@ I created `a.log` in a folder and `sub/b.log` below it.
 Get-ChildItem -Path "$root/*.log" -Name -Recurse
 ```
 
-7.6 returned `a.log`. 7.7 returns `a.log` and `sub/b.log`. 7.6 ignored `-Recurse` in this one combination of `-Name` and a wildcard path. Without `-Name`, the same command already returned both files on 7.6. A script that built a list with `-Name -Recurse` and a wildcard path gets more rows on 7.7. 7.7 also returns `a.log` for a single-file path with `-Name -Recurse`, where 7.6 returned nothing. Run any delete step with `-WhatIf` first.
+7.6 returned `a.log`. 7.7 returns `a.log` and `sub/b.log`.
+
+7.6 ignored `-Recurse` in this one combination of `-Name` and a wildcard path. Without `-Name`, the same command already returned both files on 7.6. A script that built a list with `-Name -Recurse` and a wildcard path gets more rows on 7.7.
+
+7.7 also returns `a.log` for a single-file path with `-Name -Recurse`, where 7.6 returned nothing. Run any delete step with `-WhatIf` first.
 
 ### 5. `Format-Table -Property` rejects null
 
@@ -226,7 +251,7 @@ The scanner reads your `.ps1` and `.psm1` files with the PowerShell parser and r
     Format-Table File, Line, Command, Note
 ```
 
-It needs PowerShell 7, and it can read scripts written for 5.1. It looks up each command on the machine where you run it, so it follows aliases such as `gci` and `ft`, module-qualified names, and unique parameter abbreviations such as `-NoType`. Run it where your modules are installed. It warns about a file with parse errors.
+It needs PowerShell 7, and it can read scripts written for 5.1. It looks up each command on the machine where you run it. So it follows aliases such as `gci` and `ft`, module-qualified names, and unique parameter abbreviations such as `-NoType`. Run it where your modules are installed. It warns about a file with parse errors.
 
 I ran it against a sample folder with one script that uses every pattern and one module. It found all ten hits, with identical results on 7.6.10, 7.6.11, 7.7.0 and 7.7.1:
 
