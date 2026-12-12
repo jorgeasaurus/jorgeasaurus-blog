@@ -26,7 +26,7 @@ Check your older installs now. The same lifecycle page lists 7.4 and 7.5 as out 
 
 The PowerShell team stopped shipping an MSI. [Their notice](https://devblogs.microsoft.com/powershell/powershell-msi-deprecation/) says MSI is not planned for 7.7 GA and later. The 7.7.0 release has an `.msixbundle` and ZIP files, and so does the 7.7.1 update from December 8, 2026. The 7.6 releases, including 7.6.11 from the same day, still have MSI files, and MSIX files too. Learn says WinGet installs only the MSIX package for 7.7.0 ([install guide](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows)).
 
-On the VM, `winget show` confirmed the installer types. For 7.7.1, the default installer is the `.msixbundle`, and `--installer-type wix` returns `No applicable installer found`.
+On a test VM, `winget show` confirmed the installer types. For 7.7.1, the default installer is the `.msixbundle`, and `--installer-type wix` returns `No applicable installer found`.
 
 The PowerShell team tracks the gaps in [issue 27565](https://github.com/PowerShell/PowerShell/issues/27565). The top blocker is that SYSTEM, LocalSystem, and service accounts can't find `pwsh`. The affected list includes scheduled tasks as SYSTEM, services, and MDM-deployed scripts that start `pwsh` ([issue 27562](https://github.com/PowerShell/PowerShell/issues/27562)). The issue is open. The status comment from November 11 says the work is in progress and gives no release timing.
 
