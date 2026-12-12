@@ -4,10 +4,10 @@ const posts: PostMeta[] = [
   {
     slug: 'powershell-7-7-what-to-test-before-you-upgrade',
     category: 'powershell',
-    title: 'PowerShell 7.7: what to test before you upgrade your endpoints',
+    title: 'PowerShell 7.7: what to test before you upgrade',
     date: '2026-12-11',
     description:
-      'PowerShell 7.7 ships only as MSIX and changes how several cmdlets treat your parameters. Here is what to test before it reaches your Intune-managed devices, with before-and-after output from 7.6.10 and 7.7.0.',
+      'PowerShell 7.7 has no MSI, and SYSTEM can\'t find the MSIX pwsh. Test these script changes on 7.6 and 7.7 before you upgrade devices.',
     tags: ['powershell', 'intune', 'windows', 'endpoint-management', 'scripting'],
   },
   {
