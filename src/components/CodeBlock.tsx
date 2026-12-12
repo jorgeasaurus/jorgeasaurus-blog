@@ -54,7 +54,9 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
     const pre = preRef.current
     const body = bodyRef.current
     if (!pre || !body) return
+    let active = true
     const sync = () => {
+      if (!active) return
       const overflows = pre.scrollWidth > pre.clientWidth + 1
       body.toggleAttribute('data-overflow-left', overflows && pre.scrollLeft > 1)
       body.toggleAttribute('data-overflow-right', overflows && pre.scrollLeft + pre.clientWidth < pre.scrollWidth - 1)
@@ -63,9 +65,11 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
     pre.addEventListener('scroll', sync, { passive: true })
     const fonts = document.fonts
     fonts?.addEventListener?.('loadingdone', sync)
+    void fonts?.ready.then(sync)
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(sync)
     observer?.observe(pre)
     return () => {
+      active = false
       pre.removeEventListener('scroll', sync)
       fonts?.removeEventListener?.('loadingdone', sync)
       observer?.disconnect()

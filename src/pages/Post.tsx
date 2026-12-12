@@ -163,26 +163,32 @@ function InlineCode({ children, className, ...props }: React.ComponentPropsWitho
 
   if (children.includes('-')) {
     const parts = children.split(/(\s+)/)
-    return (
-      <code {...props} className={className}>
-        {parts.map((part, index) => {
-          if (!part || /^\s+$/.test(part) || !part.includes('-')) return part
-          if (part.length <= maxNowrapInlineCode) {
-            return <span key={index} className="code-token">{part}</span>
-          }
-          const match = leadingSwitchPattern.exec(part)
-          if (match) {
-            return (
-              <span key={index}>
-                <span className="code-token">{match[1]}</span>
-                {match[2]}
-              </span>
-            )
-          }
-          return part
-        })}
-      </code>
-    )
+    let offset = 0
+    const nodes: React.ReactNode[] = []
+    for (const part of parts) {
+      const key = `${offset}:${part}`
+      offset += part.length
+      if (!part || /^\s+$/.test(part) || !part.includes('-')) {
+        nodes.push(part)
+        continue
+      }
+      if (part.length <= maxNowrapInlineCode) {
+        nodes.push(<span key={key} className="code-token">{part}</span>)
+        continue
+      }
+      const match = leadingSwitchPattern.exec(part)
+      if (match) {
+        nodes.push(
+          <span key={key}>
+            <span className="code-token">{match[1]}</span>
+            {match[2]}
+          </span>,
+        )
+        continue
+      }
+      nodes.push(part)
+    }
+    return <code {...props} className={className}>{nodes}</code>
   }
 
   return <code {...props} className={className}>{children}</code>
