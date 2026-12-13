@@ -448,7 +448,7 @@ test('tags are quiet links to the keyword hub on the article and on the lead', a
   }
 
   await page.goto('/')
-  const leadTag = page.locator('.post-card--featured').getByRole('list', { name: 'Tags' }).getByRole('link').first()
+  const leadTag = page.locator('.post-card--featured').getByRole('list', { name: 'Tags' }).getByRole('link', { name: 'windows', exact: true })
   const leadTagName = (await leadTag.textContent())!.trim()
   await leadTag.click()
   await expect(page).toHaveURL(new RegExp(`/topics/${leadTagName}$`))

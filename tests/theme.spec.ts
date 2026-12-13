@@ -51,7 +51,8 @@ test('a stored admin preference renders the reader', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Jorgeasaurus' })).toBeVisible()
 })
 
-test('blocked storage still renders the reader', async ({ page }) => {
+test('blocked storage still renders the reader', async ({ context, page, baseURL }) => {
+  await context.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
   const messages = watchThemeErrors(page)
   await page.addInitScript(() => {
     const blocked = () => {

@@ -4250,6 +4250,18 @@ a.control {
     display: none;
   }
 
+  .post-card__tags[data-overflow-right]:not([data-overflow-left]) {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+
+  .post-card__tags[data-overflow-left]:not([data-overflow-right]) {
+    mask-image: linear-gradient(to right, transparent, #000 32px);
+  }
+
+  .post-card__tags[data-overflow-left][data-overflow-right] {
+    mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  }
+
   .post-card__tags li {
     flex: 0 0 auto;
   }

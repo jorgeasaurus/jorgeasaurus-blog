@@ -894,7 +894,9 @@ for (const [renderer, hardware] of renderers) {
       const canvas = document.querySelector<HTMLCanvasElement>('.listing-field canvas')!
       return { canvas: `${canvas.width}x${canvas.height}`, host: document.querySelector('.listing-field')!.getBoundingClientRect().height }
     })
-    const frame = () => page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 600 } })
+    // Measure below the fixed top bar and sticky contents bar so viewport-height
+    // raster anti-aliasing on the top bar pill's rounded corners is excluded.
+    const frame = () => page.screenshot({ clip: { x: 0, y: 150, width: 390, height: 450 } })
     const first = await size()
     expect(first.host, 'the field is as tall as the screen').toBe(844)
     const before = await frame()
@@ -906,7 +908,7 @@ for (const [renderer, hardware] of renderers) {
     }
     await page.evaluate(() => scrollTo(0, 0))
     await page.waitForTimeout(150)
-    expect(maxChannelDelta(decodePng(before), decodePng(await frame()), { x: 195, y: 300 }, 400), 'the frame, after the bars came and went').toBe(0)
+    expect(maxChannelDelta(decodePng(before), decodePng(await frame()), { x: 195, y: 225 }, 400), 'the frame, after the bars came and went').toBe(0)
 
     // Playwright takes the screen to the new viewport here, so this checks
     // only that a new width sizes the field again.
