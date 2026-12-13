@@ -32,19 +32,13 @@ const compactNow = () => window.matchMedia(compactQuery).matches
 const compactInBuiltHtml = () => true
 
 export default function Topbar() {
-  const location = useLocation()
-  const { pathname } = location
-  const [open, setOpen] = useState(false)
-  const [seenKey, setSeenKey] = useState(location.key)
-  const [focusGeneration, setFocusGeneration] = useState(0)
+  const { pathname, key: locationKey } = useLocation()
+  const [openFor, setOpenFor] = useState<string | null>(null)
+  const open = openFor === locationKey
   const compact = useSyncExternalStore(subscribeCompact, compactNow, compactInBuiltHtml)
-  if (seenKey !== location.key) {
-    const shouldRestore = open
-    setSeenKey(location.key)
-    setOpen(false)
-    if (shouldRestore) setFocusGeneration(focusGeneration + 1)
-  }
   const navRef = useRef<HTMLElement | null>(null)
+  const seenKeyRef = useRef(locationKey)
+  const wasOpenRef = useRef(false)
 
   useEffect(() => {
     if (!focusMenuAfterNavigation) return
@@ -57,7 +51,15 @@ export default function Topbar() {
   }, [])
 
   useEffect(() => {
-    if (focusGeneration === 0) return
+    const keyChanged = seenKeyRef.current !== locationKey
+    const wasOpen = wasOpenRef.current
+    seenKeyRef.current = locationKey
+    wasOpenRef.current = open
+    if (!keyChanged || !wasOpen) return
+    focusMenuAfterNavigation = false
+    queueMicrotask(() => {
+      setOpenFor((current) => (current === locationKey ? current : null))
+    })
     const nav = navRef.current
     if (!nav || !window.matchMedia(compactQuery).matches) return
     const active = document.activeElement
@@ -65,7 +67,7 @@ export default function Topbar() {
     requestAnimationFrame(() => {
       nav.querySelector<HTMLButtonElement>('.nav-toggle')?.focus()
     })
-  }, [focusGeneration])
+  }, [locationKey, open])
 
   useEffect(() => {
     const media = window.matchMedia(compactQuery)
@@ -83,7 +85,7 @@ export default function Topbar() {
       const candidate = active instanceof HTMLElement && bar?.contains(active)
         ? active
         : displaced ? lastNavFocus.current : null
-      if (!next) setOpen(false)
+      if (!next) setOpenFor(null)
       if (!bar || !(candidate instanceof HTMLElement) || !bar.contains(candidate)) return
       const moveToMenu = next && Boolean(candidate.closest(`#${menuId}`))
       const moveToLink = !next && candidate.classList.contains('nav-toggle')
@@ -106,7 +108,7 @@ export default function Topbar() {
     if (!open) return
     function onKey(event: KeyboardEvent) {
       if (event.key !== 'Escape') return
-      setOpen(false)
+      setOpenFor(null)
       navRef.current?.querySelector<HTMLButtonElement>('.nav-toggle')?.focus()
     }
     function onPointer(event: PointerEvent) {
@@ -114,7 +116,7 @@ export default function Topbar() {
       if (!nav || !(event.target instanceof Node) || nav.contains(event.target)) return
       const target = event.target instanceof Element ? event.target : null
       const takesFocus = Boolean(target?.closest('a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'))
-      setOpen(false)
+      setOpenFor(null)
       if (!takesFocus) nav.querySelector<HTMLButtonElement>('.nav-toggle')?.focus()
     }
     document.addEventListener('keydown', onKey)
@@ -143,7 +145,7 @@ export default function Topbar() {
     const anchor = (event.target as Element).closest('a')
     if (!anchor) return
     const modified = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-    setOpen(false)
+    setOpenFor(null)
     if (!compact) return
     const url = new URL(anchor.href, window.location.href)
     const clientRoute = !modified
@@ -175,7 +177,7 @@ export default function Topbar() {
         type="button"
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpenFor((value) => (value === locationKey ? null : locationKey))}
       >
         Menu
       </button>

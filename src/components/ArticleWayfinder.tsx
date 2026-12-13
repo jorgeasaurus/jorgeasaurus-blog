@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { scrollHeadingIntoView, type ArticleHeading } from '../lib/headings'
 import { readingStatus } from '../lib/readingTime'
 import { IconChevron } from './Icons'
@@ -25,28 +25,14 @@ export default function ArticleWayfinder({ outline, minutes = 0, statusRef }: Ar
   const wide = useSyncExternalStore(subscribe, wideSnapshot, () => false)
   const [open, setOpen] = useState(false)
   const [activeId, setActiveId] = useState('')
-  const pendingJump = useRef<string | null>(null)
+  const jumpFrameRef = useRef(0)
   const navRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLOListElement>(null)
   const expanded = wide || open
-  const finishJump = useCallback((id: string) => {
-    const target = document.getElementById(id)
-    if (!target) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    scrollHeadingIntoView(target, reduced ? 'auto' : 'smooth')
-    target.focus({ preventScroll: true })
-    const next = new URL(window.location.href)
-    next.hash = id
-    window.history.replaceState(window.history.state, '', `${next.pathname}${next.search}${next.hash}`)
-    setActiveId(id)
-  }, [])
 
-  useLayoutEffect(() => {
-    const id = pendingJump.current
-    if (!id || open) return
-    pendingJump.current = null
-    finishJump(id)
-  }, [finishJump, open])
+  useEffect(() => () => {
+    window.cancelAnimationFrame(jumpFrameRef.current)
+  }, [])
 
   useLayoutEffect(() => {
     const list = listRef.current
@@ -156,17 +142,6 @@ export default function ArticleWayfinder({ outline, minutes = 0, statusRef }: Ar
 
   if (outline.length < 2) return null
 
-  function jump(id: string) {
-    if (!document.getElementById(id)) return
-    if (!wide && open) {
-      pendingJump.current = id
-      setOpen(false)
-      return
-    }
-    finishJump(id)
-    if (!wide) setOpen(false)
-  }
-
   return (
     <nav
       ref={navRef}
@@ -209,8 +184,15 @@ export default function ArticleWayfinder({ outline, minutes = 0, statusRef }: Ar
                   event.shiftKey ||
                   event.altKey
                 ) return
-                event.preventDefault()
-                jump(item.id)
+                if (!wide) setOpen(false)
+                setActiveId(item.id)
+                window.cancelAnimationFrame(jumpFrameRef.current)
+                jumpFrameRef.current = window.requestAnimationFrame(() => {
+                  const target = document.getElementById(item.id)
+                  if (!target) return
+                  scrollHeadingIntoView(target)
+                  target.focus({ preventScroll: true })
+                })
               }}
             >
               {item.text}

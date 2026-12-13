@@ -30,7 +30,9 @@ import { postHeroImage } from '../content/postImages'
 import imageMetadata from '../content/imageMetadata'
 import { optimizedSrc } from '../lib/optimizedImage.mjs'
 import posts from '../content/posts'
-import { postModules, type MdxComponents } from './postContent'
+import { postModules, type MdxComponents, type MdxModule } from './postContent'
+import type { PostMeta } from '../lib/posts'
+import NotFound from './NotFound'
 import useModalDialog from '../hooks/useModalDialog'
 import { ControlButton } from '../components/Controls'
 import { useOverflowsX } from '../lib/useOverflowsX'
@@ -91,9 +93,9 @@ function ExpandablePostImage({ alt = '', src: authored, ...props }: MdxImageProp
 }
 
 /* A YouTube link in a post says which post it was followed from (CRO-2). */
-function PostLink({ href, ...props }: React.ComponentPropsWithoutRef<'a'>) {
+function PostLink({ href, children, ...props }: React.ComponentPropsWithoutRef<'a'>) {
   const slug = use(PostSlugContext)
-  return <a {...props} href={slug ? youtubeLinkFrom(slug, href) : href} />
+  return <a {...props} href={slug ? youtubeLinkFrom(slug, href) : href}>{children}</a>
 }
 
 /* A task-list item's text is the label of its (read-only) checkbox. */
@@ -168,7 +170,7 @@ function InlineCode({ children, className, ...props }: React.ComponentPropsWitho
     for (const part of parts) {
       const key = `${offset}:${part}`
       offset += part.length
-      if (!part || /^\s+$/.test(part) || !part.includes('-')) {
+      if (!part || /^\s+$/.test(part) || !/-/.test(part)) {
         nodes.push(part)
         continue
       }
@@ -211,7 +213,6 @@ function LightboxDialog({ image, onClose }: LightboxDialogProps) {
     <dialog
       ref={dialogRef}
       className="glass-dialog image-lightbox"
-      role="dialog"
       aria-modal="true"
       aria-label="Expanded image preview"
     >
@@ -242,23 +243,32 @@ export default function Post() {
   const { slug } = useParams<{ slug: string }>()
   useScrollToTopOnLink()
   const postMeta = posts.find((post) => post.slug === slug)
-  const postLoad = usePostContent(slug, postModules[`../content/${slug}.mdx`])
+  const postLoad = usePostContent(slug, postMeta ? postModules[`../content/${slug}.mdx`] : undefined)
+
+  if (!postMeta || postLoad.status === 'failed') return <NotFound />
+  if (postLoad.status === 'loading') return <RouteLoading />
+  if (!postLoad.content?.default) return <NotFound />
+
+  return <PostArticle postMeta={postMeta} article={postLoad.content} />
+}
+
+function PostArticle({ postMeta, article }: { postMeta: PostMeta; article: MdxModule }) {
+  const { slug } = postMeta
   const [expandedImage, setExpandedImage] = useState<ExpandedImage | null>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const focusReturnRef = useRef<HTMLElement | null>(null)
   const progressRef = useRef<HTMLDivElement>(null)
   const statusRef = useRef<HTMLSpanElement>(null)
   const compactStatusRef = useRef<HTMLSpanElement>(null)
-  const article = postLoad.status === 'loaded' ? postLoad.content : null
-  const PostContent = article?.default ?? null
-  const outline = article?.outline ?? noOutline
-  const minutes = readingMinutes(slug ?? '')
+  const PostContent = article.default
+  const outline = article.outline ?? noOutline
+  const minutes = readingMinutes(slug)
   useReadingProgress(
     progressRef,
     statusRef,
     contentRef,
     minutes,
-    postLoad.status === 'loaded' && Boolean(PostContent),
+    true,
     slug,
     compactStatusRef,
   )
@@ -269,9 +279,9 @@ export default function Post() {
   const closeExpandedImage = useCallback(() => {
     setExpandedImage(null)
   }, [])
-  const related = postMeta ? relatedFieldNotes(postMeta, posts) : []
+  const related = relatedFieldNotes(postMeta, posts)
 
-  usePageMetadata(!postMeta || postLoad.status === 'failed' ? 'not-found' : 'post', { post: postMeta })
+  usePageMetadata('post', { post: postMeta })
 
   useLayoutEffect(() => {
     const root = contentRef.current
@@ -307,25 +317,7 @@ export default function Post() {
     target.focus()
   }, [expandedImage])
 
-  if (postLoad.status === 'loading') return <RouteLoading />
-
-  if (!postMeta || !PostContent) {
-    return (
-      <PageShell>
-        <div key="missing" className="content-panel glass-panel">
-          <h1>Post not found</h1>
-          <p className="hero-copy">
-            The post you're looking for doesn't exist.
-          </p>
-          <p>
-            <Link to="/">Back to home</Link>
-          </p>
-        </div>
-      </PageShell>
-    )
-  }
-
-  const heroImage = postHeroImage(slug ?? '')
+  const heroImage = postHeroImage(slug)
 
   return (
     <PageShell campaign={postMeta.slug}>

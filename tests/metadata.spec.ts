@@ -178,9 +178,9 @@ test('a small tag hub and utility noindex state do not leak to public pages', as
 })
 
 test('missing posts and unmatched routes remove canonical and schema, then recover', async ({ page }) => {
-  for (const [path, heading] of [['/missing-seo-regression-post', 'Post not found'], ['/missing/seo/route', 'Page not found']]) {
+  for (const path of ['/missing-seo-regression-post', '/missing/seo/route']) {
     await page.goto(path, { waitUntil: 'domcontentloaded' })
-    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
     await meta(page, 'name="robots"', 'noindex,nofollow')
     await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0)
     await expect(page.locator('head script[type="application/ld+json"]')).toHaveCount(0)
@@ -202,7 +202,7 @@ test('a failed article download clears generated article metadata and recovers',
     await route.abort('failed')
   })
   await page.goto(`/${firstPost.slug}`, { waitUntil: 'domcontentloaded' })
-  await expect(page.getByRole('heading', { level: 1, name: 'Post not found' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
   expect(blocked).toBe(true)
   await meta(page, 'name="robots"', 'noindex,nofollow')
   await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0)
@@ -223,7 +223,7 @@ test('back navigation restores a loaded article after a related article fails', 
     await route.abort('failed')
   })
   await related.link.click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Post not found' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
   expect(blocked).toBe(true)
   await meta(page, 'name="robots"', 'noindex,nofollow')
   await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0)
@@ -242,4 +242,17 @@ test('JSON-LD survives HTML serialization without creating injected markup', asy
   await expect(page.locator('#injected')).toHaveCount(0)
   expect(await page.evaluate(() => Reflect.has(window, 'injected'))).toBe(false)
   expect(await page.locator('#ld-graph').evaluate((node) => JSON.parse(node.textContent || '{}'))).toEqual(value)
+})
+
+test('unknown paths return 404, built pages return 200, and legacy post paths redirect 301', async ({ request }) => {
+  const missing = await request.get('/this-page-does-not-exist')
+  expect(missing.status()).toBe(404)
+  expect(await missing.text()).toContain('Page not found')
+
+  const about = await request.get('/about')
+  expect(about.status()).toBe(200)
+
+  const redirected = await request.get(`/post/${firstPost.slug}`, { maxRedirects: 0 })
+  expect(redirected.status()).toBe(301)
+  expect(redirected.headers()['location']).toBe(`/${firstPost.slug}`)
 })

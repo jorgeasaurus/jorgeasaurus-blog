@@ -111,10 +111,34 @@ async function drawing(page: Page, ms = 1200) {
   return { calls: calls(after.counts) - calls(before.counts), moved: after.frame.print !== before.frame.print, lit: after.frame.lit }
 }
 
-/* The field holds a frame with ink in it, and draws nothing. A frame drawn
-   just before is let land first. */
+/* Wait until the field stops drawing across two consecutive animation frames
+   plus a short quiet window, with ink already on screen. */
+async function waitForFieldToSettle(page: Page, where: string) {
+  await expect.poll(async () => {
+    const quiet = await page.evaluate(() => new Promise<boolean>((resolve) => {
+      const calls = () => {
+        const counts = (window as unknown as { __graphics: () => { draws: number; paints: number } }).__graphics()
+        return counts.draws + counts.paints
+      }
+      const start = calls()
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (calls() !== start) {
+            resolve(false)
+            return
+          }
+          setTimeout(() => resolve(calls() === start), 150)
+        })
+      })
+    }))
+    return quiet && (await drawn(page)).lit > 0
+  }, { message: `${where}: field settles`, timeout: 5000 }).toBe(true)
+}
+
+/* The field holds a frame with ink in it, and draws nothing. Any frame still
+   in flight is let settle before the hold window starts. */
 async function expectHeld(page: Page, where: string) {
-  await page.waitForTimeout(400)
+  await waitForFieldToSettle(page, where)
   const { calls, moved, lit } = await drawing(page)
   expect(lit, `${where}: the frame has ink`).toBeGreaterThan(0)
   expect(moved, `${where}: the frame holds`).toBe(false)
@@ -1372,8 +1396,8 @@ test('every post and the not-found page, at any address, draw the field and have
     [post, '.post-frame', title],
     [`/post${post}`, '.post-frame', title],
     [images, '.post-frame', null],
-    [missing, 'main .content-panel', 'Post not found'],
-    [startHere.replace('learn-intune', 'Learn-Intune'), 'main .content-panel', 'Post not found'],
+    [missing, 'main .content-panel', 'Page not found'],
+    [startHere.replace('learn-intune', 'Learn-Intune'), 'main .content-panel', 'Page not found'],
     [noTopic, 'main .content-panel', 'Page not found'],
     ['/404.html', 'main .content-panel', null],
   ] as const) {

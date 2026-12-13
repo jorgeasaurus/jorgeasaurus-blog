@@ -39,6 +39,7 @@ export default function PostTags({ tags, className }: PostTagsProps) {
 
   if (!tags?.length) return null
   return (
+    // react-doctor-disable-next-line react-doctor/no-redundant-roles -- Safari drops list semantics from an unstyled list; the role keeps the count.
     <ul ref={listRef} className={`post-tags${className ? ` ${className}` : ''}`} role="list" aria-label="Tags">
       {tags.map((tag) => (
         <li key={tag}>

@@ -1451,9 +1451,15 @@ code {
     line-height: 1.5;
   }
 
-  /* On a hub the topic's name heads the page, so the lead under it keeps its
-     usual size and spreads across the card instead: the title on the left,
-     the summary, date and tags on the right. */
+  /* On a hub the intro row and the lead under it share the same two-column
+     grid: the heading on the left, the intro paragraph on the right, and below
+     it the lead's title on the left and its summary, date and tags on the right. */
+  .topic-intro.glass-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--s-7);
+    align-items: start;
+  }
+
   .topic-intro + .post-card--text .post-card-body {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto auto auto 1fr;
@@ -1683,7 +1689,7 @@ code {
 /* A topic hub's name and intro, under the pills and above its lead (SEO-3). */
 .topic-intro.glass-panel {
   display: grid;
-  gap: var(--s-2);
+  row-gap: var(--s-2);
   padding: var(--s-6) var(--sheet-pad) var(--s-5);
 }
 
