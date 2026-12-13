@@ -374,7 +374,7 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
   await expect(compactMenu).toHaveAttribute('aria-expanded', 'false')
 
   await compactMenu.click()
-  await compact.getByRole('link', { name: 'Projects', exact: true }).click({ modifiers: ['Control'] })
+  await compact.getByRole('link', { name: 'Projects', exact: true }).click({ modifiers: ['ControlOrMeta'] })
   await expect(page).toHaveURL(/\/$/)
   await expect(compactMenu).toBeFocused()
   await expect(compactMenu).toHaveAttribute('aria-expanded', 'false')

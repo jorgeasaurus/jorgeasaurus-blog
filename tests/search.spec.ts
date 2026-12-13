@@ -191,7 +191,7 @@ test('a modified click on an archive row keeps the listing in place', async ({ p
   await page.evaluate(() => window.scrollTo(0, 700))
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40)
   const popup = page.context().waitForEvent('page', { timeout: 3000 }).catch(() => null)
-  await page.locator('.archive-row__link').nth(5).click({ modifiers: ['Control'] })
+  await page.locator('.archive-row__link').nth(5).click({ modifiers: ['ControlOrMeta'] })
   const opened = await popup
   if (opened) await opened.close()
   await expect(page).toHaveURL(/\/topics\/intune$/)
