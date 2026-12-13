@@ -70,6 +70,20 @@ export async function watchGraphics(context, { hardware = false } = {}) {
   await context.addInitScript(watch, hardware)
 }
 
+/* Preserve the WebGL drawing buffer so `drawn(page)` can read back canvases
+   when Chrome runs on hardware WebGL2, without altering renderer selection. */
+export async function preserveFieldBuffer(context) {
+  await context.addInitScript(() => {
+    for (const Canvas of [globalThis.HTMLCanvasElement, globalThis.OffscreenCanvas].filter(Boolean)) {
+      const getContext = Canvas.prototype.getContext
+      Canvas.prototype.getContext = function (kind, attributes, ...rest) {
+        const webgl = String(kind).startsWith('webgl')
+        return getContext.call(this, kind, webgl ? { ...attributes, preserveDrawingBuffer: true } : attributes, ...rest)
+      }
+    }
+  })
+}
+
 export function graphics(page) {
   return page.evaluate(() => window.__graphics())
 }

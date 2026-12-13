@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { contrastRatio, decodePng, maxChannelDelta, measureText, parseCssColor } from './contrast.mjs'
-import { drawn, graphics, watchGraphics } from './field.mjs'
+import { drawn, graphics, preserveFieldBuffer, watchGraphics } from './field.mjs'
 import { siteName } from '../src/lib/pageMetadata.mjs'
 
 /*
@@ -72,6 +72,7 @@ test.beforeEach(async ({ context, baseURL }) => {
   const localOrigin = new URL(baseURL!).origin
   await context.route((url) => url.origin !== localOrigin, (route) => route.abort())
   await context.route('**/api/subscribe', (route) => route.abort())
+  await preserveFieldBuffer(context)
 })
 
 type Preferences = { reducedMotion?: 'reduce' | 'no-preference', contrast?: 'more' | 'no-preference', forcedColors?: 'active' | 'none', hardware?: boolean }
@@ -127,11 +128,14 @@ async function expectDrifting(page: Page, where: string) {
   }, `${where}: drifting`).toBe(true)
 }
 
-/* From the link home, Tab past the rest of the header: the next stop. */
+/* From the link home, Tab through the header to the field's button, which
+   sits as the last control inside the top bar before the main content. */
 async function tabPastNavigation(page: Page) {
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: siteName, exact: true }).focus()
-  for (let step = 0; step < 12 && await page.evaluate(() => Boolean(document.activeElement?.closest('.site-header'))); step += 1) {
+  for (let step = 0; step < 12; step += 1) {
     await page.keyboard.press('Tab')
+    if (await page.evaluate(() => Boolean(document.activeElement?.classList.contains('listing-field__toggle')))) return
+    if (await page.evaluate(() => !document.activeElement?.closest('.site-header'))) return
   }
 }
 

@@ -4214,10 +4214,6 @@ a.control {
     padding-block: 6px;
   }
 
-  .post-card__tags {
-    margin-top: -10px;
-  }
-
   .post-tags {
     align-items: center;
     gap: 0 12px;
@@ -4233,6 +4229,38 @@ a.control {
     min-height: 44px;
     padding-block: 0;
     line-height: 1.25;
+  }
+
+  /* On phones, keep the featured card's tags on a single horizontally scrollable
+     row (matching the category pills) at 44px tall, aligned to the card row gap. */
+  .post-card__tags {
+    position: relative;
+    z-index: 2;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    margin-top: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .post-card__tags::-webkit-scrollbar {
+    display: none;
+  }
+
+  .post-card__tags li {
+    flex: 0 0 auto;
+  }
+
+  .post-card__tags .post-tags__link {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .post-card__tags .post-tags__link:focus-visible {
+    outline-offset: -2px;
   }
 
   .code-block__body::before,

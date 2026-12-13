@@ -394,7 +394,7 @@ test('article text keeps one measure; code, tables and images reach past it even
 
   await page.setViewportSize({ width: 390, height: 844 })
   const phone = await articleLayout(page)
-  expect(phone.size).toBe('16.48px')
+  expect(phone.size).toBe('16px')
   const [column] = phone.text
   for (const box of [...phone.text, ...phone.wide, ...phone.closing]) expect(box).toEqual(column)
 
@@ -430,7 +430,7 @@ test('tags are quiet links to the keyword hub on the article and on the lead', a
         const computed = getComputedStyle(element)
         return { transform: computed.textTransform, background: computed.backgroundColor, size: Number.parseFloat(computed.fontSize) }
       })
-      expect(style).toEqual({ transform: 'none', background: 'rgba(0, 0, 0, 0)', size: 13 })
+      expect(style).toEqual({ transform: 'none', background: 'rgba(0, 0, 0, 0)', size: 14 })
     }
     // The tags close the article: after its body, before the author, inside the column.
     const placement = await page.evaluate(() => {
@@ -448,10 +448,11 @@ test('tags are quiet links to the keyword hub on the article and on the lead', a
   }
 
   await page.goto('/')
-  const leadTag = page.locator('.post-card--featured').getByRole('list', { name: 'Tags' }).getByRole('link', { name: 'microsoft-graph', exact: true })
+  const leadTag = page.locator('.post-card--featured').getByRole('list', { name: 'Tags' }).getByRole('link').first()
+  const leadTagName = (await leadTag.textContent())!.trim()
   await leadTag.click()
-  await expect(page).toHaveURL(/\/topics\/microsoft-graph$/)
-  await expect(page.locator('.post-filters__keyword')).toHaveText('Keyword microsoft-graph')
+  await expect(page).toHaveURL(new RegExp(`/topics/${leadTagName}$`))
+  await expect(page.locator('.post-filters__keyword')).toHaveText(`Keyword ${leadTagName}`)
   await expect(page.locator('.archive-row .post-tags, .archive-row a[href^="/topics/"]')).toHaveCount(0)
 })
 

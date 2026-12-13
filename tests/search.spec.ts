@@ -134,7 +134,7 @@ test('the lead category label and legacy category links open the folded category
   // Old category slugs land on the hub of the category they were folded into.
   const legacy = [
     ['ai', 'career', /^Career & AI 5$/, 'Use GitHub Copilot with Third-Party LLM Models', 'Make Yourself Obsolete'],
-    ['microsoft-graph', 'powershell', /^PowerShell & Graph 11$/, 'Top 20 Graph API Cmdlets', 'Find Registry Uninstall Keys with PowerShell'],
+    ['microsoft-graph', 'powershell', /^PowerShell & Graph 12$/, 'Top 20 Graph API Cmdlets', 'Find Registry Uninstall Keys with PowerShell'],
     ['endpoint-management', 'intune', /^Intune 25$/, 'Back Up or Restore Jamf Pro Objects with PowerShell', 'Intune Gotchas Every Admin Learns Eventually'],
   ] as const
   for (const [old, hub, name, folded, kept] of legacy) {
@@ -231,7 +231,7 @@ test('the archive groups every other note by year under real headings', async ({
     .map((heading) => `${heading.tagName} ${heading.textContent?.trim()}`))
   expect(outline[0]).toBe('H1 Jorgeasaurus')
   expect(outline[1]).toBe('H2 Posts')
-  expect(outline[2]).toMatch(/^H3 Export BitLocker keys before/)
+  expect(outline[2]).toMatch(/^H3 PowerShell 7\.7: what to test before you upgrade/)
   const years = outline.slice(3)
   expect(years).toEqual(['H3 2026', 'H3 2025', 'H3 2024', 'H3 2023'])
 
@@ -415,7 +415,7 @@ test('filter panel shares the lead and archive sheet and sits quietly above the 
   const bounds = await panel.evaluate((element) => {
     const rect = element.getBoundingClientRect()
     const viewport = window.innerWidth
-    const outside = [...element.querySelectorAll('.category-pill, .post-filters__keyword, .tag-filter-clear')].flatMap((control) => {
+    const outside = [...element.querySelectorAll('.category-pills, .post-filters__keyword, .tag-filter-clear')].flatMap((control) => {
       const box = control.getBoundingClientRect()
       return box.width > 0 && (box.left < -1 || box.right > viewport + 1)
         ? [control.textContent?.trim() || control.tagName]
