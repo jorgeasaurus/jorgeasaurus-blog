@@ -53,12 +53,12 @@ const pages = {
     path: topicsPath,
   },
   'social-card': {
-    title: 'Social Card',
+    title: 'Social card',
     description: 'Internal tool for generating post social card images.',
     path: '/social-card',
   },
   'not-found': {
-    title: 'Page Not Found',
+    title: 'Page not found',
     description: 'The page you are looking for does not exist.',
     path: '/404',
   },

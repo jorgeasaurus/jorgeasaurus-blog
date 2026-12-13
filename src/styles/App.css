@@ -81,7 +81,9 @@
   --mvp-badge-blend: lighten;
   --control-ink: #fff;
   --field-ink: #fff;
+  --field-border: #6e8577;
   --field-placeholder: rgba(255, 255, 255, 0.66);
+  --wayfinder-sticky-shadow: var(--sheet-edge), inset 0 -1px 0 var(--hairline-strong);
   --error-ink: #ffd2d2;
   /* The author's name, under the title and at the end, is the page's own
      chrome, not a link in the prose: it keeps the neutral ink and this quiet
@@ -107,6 +109,9 @@
   /* Code: a well of its own tint, darker than the sheet and cool, so the
      green stays the accent's. */
   --code-surface: rgb(12, 20, 27);
+  --code-fade: rgb(12, 20, 27);
+  --code-scrollbar: rgba(157, 240, 182, 0.48);
+  --code-scrollbar-track: rgba(225, 255, 235, 0.08);
   --code-rim: inset 0 0 0 1px rgba(147, 199, 255, 0.12);
   --code-ink: #e8fff0;
   --code-inline-ink: #dcfbe5;
@@ -131,12 +136,13 @@
   --contrast-edge: rgba(215, 255, 227, 0.9);
   --contrast-ink: #fff;
 
-  /* Type */
+  /* Type: consolidated scale (14, 16, 18, 21, 26, 32, display) */
   --font-sans: 'Instrument Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --fs-meta: 0.8125rem;
-  --fs-small: 0.9375rem;
-  --fs-body: 1.0625rem;
+  --fs-meta: 0.875rem;
+  --fs-small: var(--fs-meta);
+  --fs-body: 1rem;
+  --fs-prose: 1.125rem;
   --fs-2: 1.3125rem;
   --fs-3: 1.625rem;
   --fs-4: 2rem;
@@ -180,7 +186,7 @@
   the sheet with a 1px edge; state still adds light: hover lifts toward white.
 */
 @media (prefers-color-scheme: light) {
-  :root:not(:has(.social-card-page)) {
+  :root:not([data-color-scheme='dark']):not(:has(.social-card-page)) {
     --reading-sheet: rgb(239, 244, 241);
     /* Paper on a darker page stands apart by its colour alone. */
     --sheet-edge: 0 0 transparent;
@@ -232,7 +238,9 @@
     --mvp-badge-blend: normal;
     --control-ink: var(--ink-1);
     --field-ink: var(--ink-1);
-    --field-placeholder: rgba(11, 26, 18, 0.62);
+    --field-border: #6b7f73;
+    --field-placeholder: rgba(11, 26, 18, 0.72);
+    --wayfinder-sticky-shadow: inset 0 -1px 0 var(--hairline-strong);
     --error-ink: #a3241b;
     --link-underline: rgba(19, 85, 51, 0.4);
     --name-underline: var(--link-underline);
@@ -249,6 +257,9 @@
     --toc-current-wash: var(--wash-idle);
 
     --code-surface: rgba(16, 52, 32, 0.085);
+    --code-fade: rgb(220, 228, 223);
+    --code-scrollbar: rgba(11, 40, 24, 0.44);
+    --code-scrollbar-track: rgba(11, 40, 24, 0.1);
     --code-rim: inset 0 0 0 1px rgba(11, 40, 24, 0.16);
     --code-ink: #0d2318;
     --code-inline-ink: #123a24;
@@ -271,6 +282,99 @@
     --contrast-edge: rgba(11, 40, 24, 0.85);
     --contrast-ink: #000;
   }
+}
+
+:root[data-color-scheme='light']:not(:has(.social-card-page)) {
+  --reading-sheet: rgb(239, 244, 241);
+  --sheet-edge: 0 0 transparent;
+  --sheet-lift: 0 0 transparent;
+  --topbar-edge: 0 0 0 1px rgba(11, 40, 24, 0.18), 0 8px 24px rgba(11, 40, 24, 0.14);
+  --nav-current-edge: rgba(11, 40, 24, 0.3);
+
+  --catch-sheet: 0.9;
+  --catch-raised: 1;
+  --catch-lit: 1;
+  --specular-sheet: linear-gradient(90deg, rgba(255, 255, 255, var(--catch-sheet)), rgba(255, 255, 255, 0.55) 62%, rgba(255, 255, 255, 0.3));
+  --specular-raised: linear-gradient(90deg, rgba(255, 255, 255, var(--catch-raised)), rgba(255, 255, 255, 0.65) 62%, rgba(255, 255, 255, 0.35));
+
+  --wash-idle: rgba(16, 52, 32, 0.06);
+  --wash-hover: rgba(255, 255, 255, 0.8);
+  --wash-lit: rgba(28, 112, 66, 0.14);
+  --wash-row-hover: rgba(255, 255, 255, 0.55);
+  --wash-layer: -1;
+  --well: rgba(16, 52, 32, 0.06);
+
+  --hairline: rgba(11, 40, 24, 0.12);
+  --hairline-strong: rgba(11, 40, 24, 0.24);
+  --pill-lit-rim: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(19, 85, 51, 0.24);
+  --pill-active-edge: rgba(19, 85, 51, 0.8);
+  --well-divider: rgba(11, 40, 24, 0.08);
+  --kbd-lip: rgba(11, 40, 24, 0.2);
+  --control-rim:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(11, 40, 24, 0.18);
+
+  --ink-strong: #04100a;
+  --hero-scrim-name: 0.32;
+  --hero-scrim-tagline: 0.72;
+  --lead-glow: radial-gradient(ellipse 75% 85% at 15% 0%, rgba(35, 115, 71, 0.06), transparent 70%);
+  --code-header-bg: rgba(11, 40, 24, 0.03);
+  --project-surface: rgba(255, 255, 255, 0.56);
+  --project-surface-hover: rgba(255, 255, 255, 0.86);
+  --project-featured-tint: linear-gradient(180deg, rgba(35, 115, 71, 0.06), transparent 55%);
+  --project-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px var(--hairline);
+  --project-edge-hover: inset 0 1px 0 #fff, inset 0 0 0 1px var(--hairline-strong);
+  --project-featured-edge: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px var(--hairline-strong);
+  --mvp-badge-bg: rgba(255, 255, 255, 0.88);
+  --mvp-badge-hover: #fff;
+  --mvp-badge-edge: inset 0 0 0 1px var(--hairline);
+  --mvp-badge-filter: none;
+  --mvp-badge-blend: normal;
+  --control-ink: var(--ink-1);
+  --field-ink: var(--ink-1);
+  --field-border: #6b7f73;
+  --field-placeholder: rgba(11, 26, 18, 0.72);
+  --wayfinder-sticky-shadow: inset 0 -1px 0 var(--hairline-strong);
+  --error-ink: #a3241b;
+  --link-underline: rgba(19, 85, 51, 0.4);
+  --name-underline: var(--link-underline);
+  --quote-bar: rgba(35, 115, 71, 0.6);
+  --progress-start: rgba(19, 85, 51, 0.12);
+  --spinner-track: rgba(11, 40, 24, 0.15);
+  --spinner-head: rgba(11, 26, 18, 0.85);
+  --lightbox-scrim: rgba(232, 238, 234, 0.98);
+  --lightbox-image-bg: rgba(11, 40, 24, 0.06);
+
+  --link-ink: var(--sprout-bright);
+  --marker-ink: var(--sprout);
+  --toc-current-ink: var(--ink-1);
+  --toc-current-wash: var(--wash-idle);
+
+  --code-surface: rgba(16, 52, 32, 0.085);
+  --code-fade: rgb(220, 228, 223);
+  --code-scrollbar: rgba(11, 40, 24, 0.44);
+  --code-scrollbar-track: rgba(11, 40, 24, 0.1);
+  --code-rim: inset 0 0 0 1px rgba(11, 40, 24, 0.16);
+  --code-ink: #0d2318;
+  --code-inline-ink: #123a24;
+  --code-inline-bg: rgba(16, 52, 32, 0.085);
+  --syntax-comment: #4d5f55;
+  --syntax-keyword: #0b5c32;
+  --syntax-string: #774d00;
+  --syntax-number: #1d52a3;
+  --syntax-function: #6639b0;
+  --syntax-meta: #944100;
+  --syntax-deletion: #ab231c;
+  --syntax-addition: #0f6236;
+
+  --warning-wash: rgba(214, 148, 0, 0.12);
+  --warning-bar: #c98600;
+  --warning-title: #6b4700;
+  --warning-ink: #3a2a00;
+
+  --hairline-more: rgba(11, 40, 24, 0.42);
+  --contrast-edge: rgba(11, 40, 24, 0.85);
+  --contrast-ink: #000;
 }
 
 /* ── Shell ── */
@@ -304,8 +408,6 @@
   position: relative;
   grid-area: content;
   min-width: 0;
-  /* A row above the content for the field's button (.listing-field__toggle). */
-  margin-top: 56px;
   scroll-margin-top: calc(var(--fixed-nav-offset) + var(--fixed-nav-block-size) + var(--fixed-nav-gap));
 }
 
@@ -340,8 +442,12 @@
   top: calc(var(--fixed-nav-offset) + 11px);
   left: calc(max(var(--fixed-nav-offset), (100% - 1120px) / 2) + 10px);
   z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   /* Wide enough to cover the wordmark it sits on. */
   min-width: 11rem;
+  min-height: 44px;
   padding: 10px 18px;
   border-radius: var(--radius-pill);
   background: var(--reading-sheet);
@@ -358,6 +464,7 @@
   width: 1px;
   min-width: 0;
   height: 1px;
+  min-height: 0;
   padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
@@ -389,7 +496,8 @@
    nothing there. */
 @media print {
   .listing-field,
-  .listing-field__toggle {
+  .listing-field__toggle,
+  .theme-toggle {
     display: none;
   }
 }
@@ -544,12 +652,25 @@
   display: flex;
   align-items: center;
   gap: 2px;
+  margin-left: auto;
 }
 
 /* Above the bar's sheet. */
-.topbar-links {
+.topbar-links,
+.topbar-controls {
   position: relative;
   z-index: 1;
+}
+
+.topbar-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.topbar-controls:empty {
+  display: none;
 }
 
 .brand-link {
@@ -572,8 +693,8 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-raised));
   color: var(--sprout-bright);
   font-family: var(--font-mono);
-  font-size: 0.875rem;
-  font-weight: 700;
+  font-size: var(--fs-meta);
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -582,19 +703,11 @@
   margin: 0;
   color: var(--ink-1);
   font-family: var(--font-sans);
-  font-size: 1.0625rem;
+  font-size: var(--fs-body);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.035em;
   white-space: nowrap;
-}
-
-/* On the listing (the home page and every hub) the hero sets the name, so
-   the bar does not paint it a second time. The word keeps its place, so
-   nothing in the bar moves from page to page, and the link keeps it as its
-   name. Focused from the keyboard, the link shows it. */
-.blog-shell:has(.listing-hero__name) .brand-link:not(:focus-visible) .brand-name {
-  opacity: 0;
 }
 
 .nav-link {
@@ -739,7 +852,7 @@ h2 {
 .hero-copy {
   margin: 0;
   color: var(--ink-2);
-  font-size: 1.1875rem;
+  font-size: var(--fs-prose);
   font-weight: 500;
   line-height: 1.55;
 }
@@ -990,33 +1103,20 @@ code {
     inset 0 -1px 0 rgba(255, 255, 255, 0.05);
 }
 
-/* The field's pause button (WCAG 2.2.2, src/components/ListingField.tsx), in
-   the top corner of the page's column, under the end of the bar, in a row
-   the page's content leaves it (.page-main). It is a small solid sheet, so
-   the field never runs under its mark, and hovered it lifts as the controls
-   do, still solid. */
-.listing-field__toggle {
-  --control-glass: var(--reading-sheet);
-  --control-rim: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet)), var(--sheet-edge);
+/* The field's pause button (WCAG 2.2.2) and manual light/dark toggle sit
+   inside the top bar (.topbar-controls) so they stay reachable on scroll
+   without reserving a separate row above the content. */
+.listing-field__toggle,
+.theme-toggle {
   --control-foreground: var(--ink-2);
-  position: absolute;
-  grid-area: content;
-  top: 0;
-  right: 0;
-  /* Above the page's content (.content-area), whose box spans this corner. */
-  z-index: 2;
-}
-
-/* Its focus ring is the controls' own, with the page's tone round it, so the
-   ring never lies on the field's cells. */
-.listing-field__toggle:focus-visible {
-  box-shadow: var(--control-rim), 0 0 0 6px var(--deep-forest);
+  flex: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .listing-field__toggle.control:hover {
+  .listing-field__toggle.control:hover,
+  .theme-toggle.control:hover {
     --control-foreground: var(--ink-1);
-    background: linear-gradient(var(--wash-hover), var(--wash-hover)) var(--reading-sheet);
+    background-color: var(--wash-hover);
   }
 }
 
@@ -1070,9 +1170,16 @@ code {
   /* The chrome keeps a plate and an edge over the page. */
   .topbar.glass-panel,
   .topbar.glass-panel > .topbar-menu,
+  .wayfinder,
+  .wayfinder__list,
   .reading-status {
     background: Canvas;
     border: 1px solid CanvasText;
+  }
+
+  .code-block__body::before,
+  .code-block__body::after {
+    display: none;
   }
 }
 
@@ -1333,7 +1440,7 @@ code {
 
   .listing-tools + .post-card--text .post-card-title {
     max-width: 30ch;
-    font-size: clamp(2.75rem, 1rem + 2.9vw, 3.75rem);
+    font-size: var(--fs-6);
     line-height: 1;
     letter-spacing: -0.04em;
   }
@@ -1344,9 +1451,15 @@ code {
     line-height: 1.5;
   }
 
-  /* On a hub the topic's name heads the page, so the lead under it keeps its
-     usual size and spreads across the card instead: the title on the left,
-     the summary, date and tags on the right. */
+  /* On a hub the intro row and the lead under it share the same two-column
+     grid: the heading on the left, the intro paragraph on the right, and below
+     it the lead's title on the left and its summary, date and tags on the right. */
+  .topic-intro.glass-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--s-7);
+    align-items: start;
+  }
+
   .topic-intro + .post-card--text .post-card-body {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto auto auto 1fr;
@@ -1423,10 +1536,9 @@ code {
   opacity: 0.92;
 }
 
-/* On the narrowest phones the pills are one row that scrolls sideways (the
-   pressed one is scrolled into view; each pill takes focus), not a stack of
-   three lines. */
-@media (max-width: 380px) {
+/* On phones the pills stay in one row that scrolls sideways (the pressed one
+   is scrolled into view; each pill takes focus) instead of wrapping. */
+@media (max-width: 640px) {
   .post-filters {
     flex-wrap: nowrap;
     flex-direction: column;
@@ -1544,9 +1656,8 @@ code {
   }
 }
 
-/* On the narrowest phones the filters are a column (above): the box keeps
-   its own height there. */
-@media (max-width: 380px) {
+/* On phones the filters are a column (above): the box keeps its own height. */
+@media (max-width: 640px) {
   .post-search {
     flex: none;
   }
@@ -1578,7 +1689,7 @@ code {
 /* A topic hub's name and intro, under the pills and above its lead (SEO-3). */
 .topic-intro.glass-panel {
   display: grid;
-  gap: var(--s-2);
+  row-gap: var(--s-2);
   padding: var(--s-6) var(--sheet-pad) var(--s-5);
 }
 
@@ -1633,17 +1744,33 @@ code {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
+  align-items: center;
   gap: 2px var(--s-5);
   min-height: 44px;
-  padding: 13px 0;
+  padding: 0;
   border-top: 1px solid var(--hairline);
 }
 
 /* A note's row has nothing on the right: its date is in the line under the
-   title, so the title takes the row's full width. */
+   title, so the title takes the row's full width. Padding sits on the link so
+   single-line titles still have a 44px+ tap target. */
 .archive-row:has(> .archive-row__meta) {
   grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+  padding-bottom: 13px;
+}
+
+.archive-row:has(> .archive-row__meta) .archive-row__link {
+  display: block;
+  padding: 13px 0 2px;
+}
+
+.archive-row:not(:has(> .archive-row__meta)) .archive-row__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 0;
 }
 
 /* Hover: the row catches a little more light. */
@@ -1702,7 +1829,7 @@ code {
 }
 
 /* The line under a note's title: its date, then its excerpt, quiet and
-   clamped to two lines, from 700px wide; on a phone the line is the date.
+   clamped to two lines from 700px wide, and one line on phones.
    The date takes about 4rem of the first line, so the line is that much
    wider than the excerpt's 48rem measure and the excerpt wraps as before. */
 .archive-row__meta {
@@ -1711,8 +1838,9 @@ code {
   max-width: 52rem;
   margin: 0;
   overflow: hidden;
+  pointer-events: none;
   color: var(--ink-3);
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   font-weight: 500;
   line-height: 1.45;
   display: -webkit-box;
@@ -1728,14 +1856,20 @@ code {
 }
 
 @media (max-width: 699.98px) {
-  .archive-row__excerpt {
-    display: none;
+  .archive-row__meta {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
   }
 }
 
 @media (max-width: 640px) {
   .archive-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .archive-row:not(:has(> .archive-row__meta)) .archive-row__date {
+    padding-bottom: 10px;
+    margin-top: -8px;
   }
 }
 
@@ -1939,9 +2073,10 @@ code {
   width: 100%;
   height: 40px;
   padding: 0 16px;
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-pill);
   background-color: var(--control-glass);
-  box-shadow: var(--control-rim);
+  box-shadow: none;
   color: var(--field-ink);
   cursor: text;
 }
@@ -1961,6 +2096,7 @@ code {
 
 .email-field input::placeholder {
   color: var(--field-placeholder);
+  opacity: 1;
 }
 
 .email-field:has(input:focus-visible) {
@@ -1979,6 +2115,8 @@ code {
   width: 1px;
   height: 1px;
   overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 
 .newsletter-signup__message {
@@ -2267,7 +2405,7 @@ code {
 .post-byline__author a,
 .author-card__name a {
   color: var(--ink-1);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-decoration-color: var(--name-underline);
@@ -2301,20 +2439,30 @@ code {
 
 /* Outline */
 .wayfinder {
+  position: sticky;
+  top: calc(var(--fixed-nav-offset) + var(--fixed-nav-block-size) + 6px);
+  z-index: 10;
   min-width: 0;
-  box-shadow: inset 0 -1px 0 var(--hairline);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--reading-sheet);
+  box-shadow: var(--wayfinder-sticky-shadow);
+}
+
+.wayfinder__heading {
+  display: none;
 }
 
 .wayfinder__toggle {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-3);
+  gap: var(--s-1) var(--s-2);
   width: 100%;
-  min-height: 56px;
+  min-height: 48px;
   margin: 0;
   padding: var(--s-2) var(--sheet-pad);
   border: 0;
-  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  border-radius: inherit;
   background: transparent;
   color: var(--ink-3);
   font-size: var(--fs-meta);
@@ -2333,6 +2481,11 @@ code {
   outline-offset: -4px;
 }
 
+.wayfinder__title {
+  flex: none;
+  white-space: nowrap;
+}
+
 .wayfinder__current {
   flex: 1;
   min-width: 0;
@@ -2340,10 +2493,22 @@ code {
   font-size: var(--fs-small);
   font-weight: 600;
   line-height: 1.35;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wayfinder__status {
+  flex: none;
+  color: var(--ink-3);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .wayfinder__chevron {
+  flex: none;
   transition: transform var(--t-light) var(--ease-light);
 }
 
@@ -2352,11 +2517,22 @@ code {
 }
 
 .wayfinder__list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;
   display: grid;
   gap: 0;
+  max-height: calc(100svh - var(--fixed-nav-offset) - var(--fixed-nav-block-size) - 76px);
   margin: 0;
-  padding: 0 calc(var(--sheet-pad) - 12px) var(--s-4);
+  padding: var(--s-2) calc(var(--sheet-pad) - 12px) var(--s-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
+  border-radius: 0 0 var(--radius-sheet) var(--radius-sheet);
+  background: var(--reading-sheet);
+  box-shadow: var(--topbar-edge);
 }
 
 .wayfinder__list[hidden] {
@@ -2371,7 +2547,7 @@ code {
   padding: 6px 12px;
   border-radius: var(--radius-block);
   color: var(--ink-3);
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   font-weight: 500;
   line-height: 1.35;
   text-decoration: none;
@@ -2381,7 +2557,7 @@ code {
 
 .wayfinder__item--nested a {
   padding-left: 24px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
 }
 
 .wayfinder__list a:hover {
@@ -2399,6 +2575,13 @@ code {
 .wayfinder__list a:focus-visible {
   outline: 2px solid var(--sprout-bright);
   outline-offset: -2px;
+}
+
+@media (max-width: 1039.98px) {
+  .post-frame--with-wayfinder .post-content h2,
+  .post-frame--with-wayfinder .post-content h3 {
+    scroll-margin-top: calc(var(--fixed-nav-offset) + var(--fixed-nav-block-size) + 66px);
+  }
 }
 
 @media (min-width: 1040px) {
@@ -2424,11 +2607,26 @@ code {
   .post-frame--with-wayfinder > .wayfinder {
     position: sticky;
     top: calc(var(--fixed-nav-offset) + var(--fixed-nav-block-size) + var(--s-4));
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
     max-height: calc(100svh - var(--fixed-nav-offset) - var(--fixed-nav-block-size) - var(--s-6));
     padding: var(--s-6) 0 var(--s-4);
-    overflow: auto;
+    border-radius: 0;
+    background: transparent;
+    overflow: hidden;
     box-shadow: none;
-    scrollbar-width: thin;
+  }
+
+  .post-frame--with-wayfinder > .wayfinder > .wayfinder__heading {
+    display: block;
+    flex: none;
+    margin: 0 0 var(--s-2);
+    padding: 0 var(--s-4) 0 calc(var(--s-4) + 12px);
+    color: var(--ink-2);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    line-height: 1.3;
   }
 
   .post-frame--with-wayfinder > .wayfinder > .wayfinder__toggle {
@@ -2436,8 +2634,31 @@ code {
   }
 
   .post-frame--with-wayfinder > .wayfinder > .wayfinder__list {
+    position: static;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
     display: grid;
-    padding: 0 var(--s-4) 0 var(--s-4);
+    align-content: start;
+    padding: 0 var(--s-4) var(--s-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .post-frame--with-wayfinder > .wayfinder > .wayfinder__list[data-overflow-bottom]:not([data-overflow-top]) {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  }
+
+  .post-frame--with-wayfinder > .wayfinder > .wayfinder__list[data-overflow-top]:not([data-overflow-bottom]) {
+    mask-image: linear-gradient(to bottom, transparent, #000 32px);
+  }
+
+  .post-frame--with-wayfinder > .wayfinder > .wayfinder__list[data-overflow-top][data-overflow-bottom] {
+    mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 40px), transparent);
   }
 }
 
@@ -2468,7 +2689,7 @@ code {
   background: var(--wash-idle);
   color: var(--ink-2);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -2529,9 +2750,10 @@ a.control {
   unbreakable strings (cmdlet names, paths, URLs) wrap anywhere rather
   than push the page sideways. */
 .post-content {
+  container-type: inline-size;
   color: var(--ink-1);
-  font-size: 1.125rem;
-  font-weight: 450;
+  font-size: var(--fs-prose);
+  font-weight: 500;
   line-height: 1.72;
   font-optical-sizing: auto;
 }
@@ -2629,6 +2851,7 @@ a.control {
 
 .post-content h2::before {
   content: '>';
+  content: '>' / '';
   position: absolute;
   left: 0;
   top: 1.1em;
@@ -2688,6 +2911,13 @@ a.control {
   overflow-wrap: anywhere;
 }
 
+@container (min-width: 17rem) {
+  .post-content :not(pre) > code[data-nowrap],
+  .post-content :not(pre) > code .code-token {
+    white-space: nowrap;
+  }
+}
+
 .post-content kbd {
   display: inline-block;
   padding: 0.05em 0.45em;
@@ -2732,8 +2962,8 @@ a.control {
   background: var(--wash-idle);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--catch-sheet));
   color: var(--sprout-bright);
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: var(--fs-meta);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2759,6 +2989,7 @@ a.control {
   border-radius: 0;
   background: none;
   color: var(--code-ink);
+  font-size: var(--fs-body);
   line-height: 1.6;
 }
 
@@ -2788,7 +3019,7 @@ a.control {
   min-width: 0;
   color: var(--ink-3);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   letter-spacing: 0.05em;
 }
@@ -2799,12 +3030,74 @@ a.control {
 
 /* The label row sits flush over the code well; 6px top padding keeps code
    immediately below its label (<= 52px lead). */
+.code-block__body {
+  position: relative;
+}
+
+.code-block__body::before,
+.code-block__body::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 44px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-light) var(--ease-light);
+}
+
+.code-block[data-scrollable] .code-block__body::before,
+.code-block[data-scrollable] .code-block__body::after {
+  bottom: 8px;
+}
+
+.code-block__body::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--code-fade) 0%, var(--code-fade) 32%, transparent 100%);
+}
+
+.code-block__body::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--code-fade) 0%, var(--code-fade) 35%, transparent 100%);
+}
+
+.code-block__body[data-overflow-left]::before,
+.code-block__body[data-overflow-right]::after {
+  opacity: 1;
+}
+
 .post-content .code-block pre {
   margin: 0;
   padding-top: 6px;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+}
+
+/* Always-visible thin scrollbar only when the block actually overflows.
+   Chrome ignores ::-webkit-scrollbar when scrollbar-width/color are set and
+   falls back to hidden macOS overlay scrollbars, so scope the standard
+   properties to browsers without ::-webkit-scrollbar (Firefox). */
+.post-content .code-block[data-scrollable] pre::-webkit-scrollbar {
+  height: 7px;
+}
+
+.post-content .code-block[data-scrollable] pre::-webkit-scrollbar-track {
+  border-radius: var(--radius-pill);
+  background: var(--code-scrollbar-track);
+}
+
+.post-content .code-block[data-scrollable] pre::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--code-scrollbar);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .post-content .code-block[data-scrollable] pre {
+    scrollbar-width: thin;
+    scrollbar-color: var(--code-scrollbar) var(--code-scrollbar-track);
+  }
 }
 
 .post-content .hljs-comment,
@@ -3075,7 +3368,7 @@ a.control {
 .post-video-figure figcaption {
   padding: var(--s-3) var(--s-4);
   color: var(--ink-2);
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
   line-height: 1.5;
   box-shadow: inset 0 1px 0 var(--well-divider);
 }
@@ -3199,7 +3492,7 @@ a.control {
   margin: 0;
   color: var(--ink-2);
   font-size: var(--fs-small);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
 }
 
@@ -3276,7 +3569,7 @@ a.control {
   max-width: 40ch;
   margin: 0;
   color: var(--ink-2);
-  font-size: 1.1875rem;
+  font-size: var(--fs-prose);
   font-weight: 500;
   line-height: 1.55;
 }
@@ -3336,7 +3629,7 @@ a.control {
   max-width: 44rem;
   color: var(--ink-1);
   font-size: var(--fs-body);
-  font-weight: 450;
+  font-weight: 500;
   line-height: 1.72;
 }
 
@@ -3409,7 +3702,7 @@ a.control {
   margin: 0 0 var(--s-2);
   color: var(--ink-2);
   font-size: var(--fs-small);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
 }
 
@@ -3470,7 +3763,7 @@ a.control {
 .project-card-title {
   margin: 0;
   color: var(--ink-1);
-  font-size: 1.1875rem;
+  font-size: var(--fs-prose);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -3617,9 +3910,10 @@ a.control {
 }
 
 @media (prefers-contrast: more) {
-  /* The second selector outweighs the light tokens' own. */
+  /* These selectors outweigh both OS-light and manual-light token blocks. */
   :root,
-  :root:not(:has(.social-card-page)) {
+  :root:not([data-color-scheme='dark']):not(:has(.social-card-page)),
+  :root[data-color-scheme='light']:not(:has(.social-card-page)) {
     --hairline: var(--hairline-more);
   }
 
@@ -3629,6 +3923,7 @@ a.control {
   .article-action,
   .code-block__copy,
   .listing-field__toggle,
+  .theme-toggle,
   .reading-status,
   .site-footer,
   .site-tagline,
@@ -3643,7 +3938,8 @@ a.control {
 
   .category-pill,
   .article-action,
-  .listing-field__toggle {
+  .listing-field__toggle,
+  .theme-toggle {
     --control-foreground: var(--contrast-ink);
   }
 
@@ -3691,6 +3987,7 @@ a.control {
 
   .topbar {
     flex-wrap: nowrap;
+    gap: var(--s-2);
     overflow: visible;
     padding: 8px 8px 8px 16px;
   }
@@ -3757,7 +4054,7 @@ a.control {
   /* Over a bright sheet, the menu's own colour does not separate it from the
      page under it: a 1px edge does. */
   @media (prefers-color-scheme: light) {
-    .topbar > .topbar-menu::after {
+    :root:not([data-color-scheme='dark']) .topbar > .topbar-menu::after {
       content: '';
       position: absolute;
       inset: 0;
@@ -3768,6 +4065,16 @@ a.control {
     }
   }
 
+  :root[data-color-scheme='light'] .topbar > .topbar-menu::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--hairline-strong);
+    pointer-events: none;
+  }
+
   .topbar-links {
     position: relative;
     z-index: 1;
@@ -3775,6 +4082,7 @@ a.control {
     flex-direction: column;
     justify-content: flex-start;
     align-items: stretch;
+    margin-left: 0;
     max-height: calc(100svh - var(--fixed-nav-offset) - var(--fixed-nav-block-size) - 24px);
     padding: 6px;
     gap: 2px;
@@ -3833,7 +4141,7 @@ a.control {
 
   .brand-prompt {
     width: 22px;
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
 
   /* The tagline may take two lines here. */
@@ -3842,12 +4150,149 @@ a.control {
   }
 
   .brand-name {
-    font-size: 1rem;
+    font-size: var(--fs-body);
     letter-spacing: -0.025em;
   }
 
   .content-area {
     gap: var(--s-3);
+  }
+
+  /* Touch targets on phones are at least 44px tall (and wide for icon buttons). */
+  .control::before,
+  .email-field::before {
+    inset: 0;
+  }
+
+  :where(.control, .category-pill) {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  :where(.control, .category-pill)[data-icon="only"] {
+    width: 44px;
+    height: 44px;
+  }
+
+  .youtube-links__link.control {
+    height: auto;
+    min-height: 44px;
+  }
+
+  /* 46px outer height with 1px border leaves a 44px inner <input> target;
+     match the submit button height so both stay aligned. */
+  .email-field {
+    height: 46px;
+    min-height: 46px;
+  }
+
+  .newsletter-signup__submit {
+    height: 46px;
+    min-height: 46px;
+  }
+
+  .archive-row:has(> .archive-row__meta) .archive-row__link {
+    min-height: 44px;
+    padding: 16px 0 6px;
+  }
+
+  .post-card-tags a {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
+  .post-card__meta > :has(+ .post-card__category)::after {
+    content: none;
+  }
+
+  .post-card__meta::after {
+    content: '';
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .post-card__category {
+    display: inline-flex;
+    align-items: center;
+    order: 2;
+    min-height: 44px;
+    margin-block: -6px;
+    padding-block: 6px;
+  }
+
+  .post-tags {
+    align-items: center;
+    gap: 0 12px;
+  }
+
+  .post-tags li {
+    display: flex;
+  }
+
+  .post-tags__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 0;
+    line-height: 1.25;
+  }
+
+  /* On phones, keep the featured card's tags on a single horizontally scrollable
+     row (matching the category pills) at 44px tall, aligned to the card row gap. */
+  .post-card__tags {
+    position: relative;
+    z-index: 2;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    margin-top: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .post-card__tags::-webkit-scrollbar {
+    display: none;
+  }
+
+  .post-card__tags[data-overflow-right]:not([data-overflow-left]) {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+
+  .post-card__tags[data-overflow-left]:not([data-overflow-right]) {
+    mask-image: linear-gradient(to right, transparent, #000 32px);
+  }
+
+  .post-card__tags[data-overflow-left][data-overflow-right] {
+    mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  }
+
+  .post-card__tags li {
+    flex: 0 0 auto;
+  }
+
+  .post-card__tags .post-tags__link {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .post-card__tags .post-tags__link:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .code-block__body::before,
+  .code-block__body::after {
+    width: 48px;
+  }
+
+  .post-byline__author a,
+  .author-card__name a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 11px;
+    margin-block: -11px;
   }
 
   .post-card {
@@ -3882,11 +4327,15 @@ a.control {
   }
 
   .post-content {
-    font-size: 1.03rem;
+    font-size: var(--fs-body);
+  }
+
+  .post-content pre code {
+    font-size: var(--fs-meta);
   }
 
   .post-content h2 {
-    font-size: 1.4rem;
+    font-size: var(--fs-3);
   }
 
   .post-content pre {
@@ -3933,15 +4382,24 @@ a.control {
 
 @media (max-width: 380px) {
   .topbar {
-    gap: 8px;
-    padding-left: 12px;
+    gap: 4px;
+    padding: 8px 6px 8px 12px;
   }
 
   .brand-link {
-    gap: 8px;
+    gap: 6px;
+    padding-right: 0;
   }
 
   .brand-name {
     font-size: 0.94rem;
+  }
+
+  .nav-toggle {
+    padding: 0 12px;
+  }
+
+  .topbar-controls {
+    gap: 4px;
   }
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { brightestWindow, darkestWindow, decodePng, maxChannelDelta, measureBrightestGlass, measureText } from './contrast.mjs'
-import { waitForField } from './field.mjs'
+import { preserveFieldBuffer, waitForField } from './field.mjs'
 
 /*
   The light interface: chosen by the reader's system alone. Every check here
@@ -18,6 +18,7 @@ test.beforeEach(async ({ context, baseURL }) => {
   const localOrigin = new URL(baseURL!).origin
   await context.route((url) => url.origin !== localOrigin, (route) => route.abort())
   await context.route('**/api/subscribe', (route) => route.abort())
+  await preserveFieldBuffer(context)
 })
 
 async function settle(page: Page) {

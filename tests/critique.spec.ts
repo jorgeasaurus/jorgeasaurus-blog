@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { decodePng, maxChannelDelta, measureBrightestGlass, measureText } from './contrast.mjs'
-import { waitForField } from './field.mjs'
+import { preserveFieldBuffer, waitForField } from './field.mjs'
 
 const minimumContrast = 4.5
 
@@ -46,7 +46,7 @@ test('posts carry at most one quiet category label, quiet tag links on the lead,
       return { transform: computed.textTransform, size: Number.parseFloat(computed.fontSize), background: computed.backgroundColor }
     })
     expect(style.transform).toBe('none')
-    expect(style.size).toBeLessThanOrEqual(13)
+    expect(style.size).toBeLessThanOrEqual(14)
     expect(style.background).toBe('rgba(0, 0, 0, 0)')
     // A lead links to its note, its category and its tags, nothing else.
     // Tags are quiet lowercase links, not chips.
@@ -374,13 +374,14 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
   await expect(compactMenu).toHaveAttribute('aria-expanded', 'false')
 
   await compactMenu.click()
-  await compact.getByRole('link', { name: 'Projects', exact: true }).click({ modifiers: ['Control'] })
+  await compact.getByRole('link', { name: 'Projects', exact: true }).click({ modifiers: ['ControlOrMeta'] })
   await expect(page).toHaveURL(/\/$/)
   await expect(compactMenu).toBeFocused()
   await expect(compactMenu).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('small text on a sheet, and the tagline on the band, clear WCAG AA', async ({ page }) => {
+  await preserveFieldBuffer(page.context())
   await page.goto('/')
   await waitForField(page)
 
@@ -392,8 +393,8 @@ test('small text on a sheet, and the tagline on the band, clear WCAG AA', async 
         letterSpacing: style.letterSpacing === 'normal' ? 0 : Number.parseFloat(style.letterSpacing),
       }
     })
-    expect(metrics.fontSize).toBeGreaterThanOrEqual(12)
-    expect(metrics.fontSize).toBeLessThanOrEqual(13)
+    expect(metrics.fontSize).toBeGreaterThanOrEqual(14)
+    expect(metrics.fontSize).toBeLessThanOrEqual(15)
     expect(metrics.letterSpacing).toBeLessThanOrEqual(1)
   }
   const reading = await measureBrightestGlass(page)

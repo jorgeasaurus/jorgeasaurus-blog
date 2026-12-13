@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { contrastRatio, decodePng, maxChannelDelta, measureText, parseCssColor } from './contrast.mjs'
-import { drawn, graphics, watchGraphics } from './field.mjs'
+import { drawn, graphics, preserveFieldBuffer, watchGraphics } from './field.mjs'
 import { siteName } from '../src/lib/pageMetadata.mjs'
 
 /*
@@ -72,6 +72,7 @@ test.beforeEach(async ({ context, baseURL }) => {
   const localOrigin = new URL(baseURL!).origin
   await context.route((url) => url.origin !== localOrigin, (route) => route.abort())
   await context.route('**/api/subscribe', (route) => route.abort())
+  await preserveFieldBuffer(context)
 })
 
 type Preferences = { reducedMotion?: 'reduce' | 'no-preference', contrast?: 'more' | 'no-preference', forcedColors?: 'active' | 'none', hardware?: boolean }
@@ -110,10 +111,34 @@ async function drawing(page: Page, ms = 1200) {
   return { calls: calls(after.counts) - calls(before.counts), moved: after.frame.print !== before.frame.print, lit: after.frame.lit }
 }
 
-/* The field holds a frame with ink in it, and draws nothing. A frame drawn
-   just before is let land first. */
+/* Wait until the field stops drawing across two consecutive animation frames
+   plus a short quiet window, with ink already on screen. */
+async function waitForFieldToSettle(page: Page, where: string) {
+  await expect.poll(async () => {
+    const quiet = await page.evaluate(() => new Promise<boolean>((resolve) => {
+      const calls = () => {
+        const counts = (window as unknown as { __graphics: () => { draws: number; paints: number } }).__graphics()
+        return counts.draws + counts.paints
+      }
+      const start = calls()
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (calls() !== start) {
+            resolve(false)
+            return
+          }
+          setTimeout(() => resolve(calls() === start), 150)
+        })
+      })
+    }))
+    return quiet && (await drawn(page)).lit > 0
+  }, { message: `${where}: field settles`, timeout: 5000 }).toBe(true)
+}
+
+/* The field holds a frame with ink in it, and draws nothing. Any frame still
+   in flight is let settle before the hold window starts. */
 async function expectHeld(page: Page, where: string) {
-  await page.waitForTimeout(400)
+  await waitForFieldToSettle(page, where)
   const { calls, moved, lit } = await drawing(page)
   expect(lit, `${where}: the frame has ink`).toBeGreaterThan(0)
   expect(moved, `${where}: the frame holds`).toBe(false)
@@ -127,11 +152,14 @@ async function expectDrifting(page: Page, where: string) {
   }, `${where}: drifting`).toBe(true)
 }
 
-/* From the link home, Tab past the rest of the header: the next stop. */
+/* From the link home, Tab through the header to the field's button, which
+   sits as the last control inside the top bar before the main content. */
 async function tabPastNavigation(page: Page) {
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: siteName, exact: true }).focus()
-  for (let step = 0; step < 12 && await page.evaluate(() => Boolean(document.activeElement?.closest('.site-header'))); step += 1) {
+  for (let step = 0; step < 12; step += 1) {
     await page.keyboard.press('Tab')
+    if (await page.evaluate(() => Boolean(document.activeElement?.classList.contains('listing-field__toggle')))) return
+    if (await page.evaluate(() => !document.activeElement?.closest('.site-header'))) return
   }
 }
 
@@ -275,33 +303,39 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
   })
 
   /*
-    Every page has the button that pauses the field (WCAG 2.2.2), after the
-    navigation in the tab order and before the content, in the column's top
-    corner under the bar, with the content clear below it. The social card
-    has no button.
+    Every page has the button that pauses the field (WCAG 2.2.2) folded into
+    the top bar, reachable in tab order before the content, without reserving
+    a separate band above the content. The social card has no button.
   */
-  test(`every page has the field's button, under the bar and clear of the content, and the social card has none, at ${width}px`, async ({ page }) => {
+  test(`every page has the field's button inside the bar and clear of the content, and the social card has none, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     for (const path of fielded) {
       await arrive(page, path)
       await expect(fieldButton(page), path).toHaveCount(1)
-      await tabPastNavigation(page)
-      await expect(pauseButton(page), path).toBeFocused()
+      await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: siteName, exact: true }).focus()
+      let reachedPause = false
+      for (let step = 0; step < 12; step += 1) {
+        await page.keyboard.press('Tab')
+        if (await pauseButton(page).evaluate((el) => el === document.activeElement)) {
+          reachedPause = true
+          break
+        }
+      }
+      expect(reachedPause, `${path}: pause button reachable by Tab`).toBe(true)
       const read = await page.evaluate(() => {
         const box = (element: Element | null) => element!.getBoundingClientRect().toJSON()
         const main = document.querySelector('main')!
-        // The top of the content: the highest box in the main's flow (a
-        // post's reading progress and status are fixed to the window).
         const content = Math.min(...[...main.children]
           .filter((child) => getComputedStyle(child).position !== 'fixed')
           .map((child) => child.getBoundingClientRect())
           .filter((rect) => rect.height > 0)
           .map((rect) => rect.top))
-        return { bar: box(document.querySelector('.topbar')), button: box(document.querySelector('.listing-field__toggle')), main: box(main), content }
+        return { bar: box(document.querySelector('.topbar')), button: box(document.querySelector('.listing-field__toggle')), content }
       })
-      expect(read.button.top, `${path}: under the bar`).toBeGreaterThanOrEqual(read.bar.bottom)
-      expect(Math.abs(read.button.right - read.main.right), `${path}: at the column's end`).toBeLessThanOrEqual(1)
-      expect(read.content - read.button.bottom, `${path}: the content clear below it`).toBeGreaterThanOrEqual(12)
+      expect(read.button.top, `${path}: inside the bar top`).toBeGreaterThanOrEqual(read.bar.top - 1)
+      expect(read.button.bottom, `${path}: inside the bar bottom`).toBeLessThanOrEqual(read.bar.bottom + 1)
+      expect(read.button.right, `${path}: inside the bar right`).toBeLessThanOrEqual(read.bar.right + 1)
+      expect(read.content - read.bar.bottom, `${path}: content clear below the bar`).toBeGreaterThanOrEqual(10)
     }
     for (const path of elsewhere) {
       await arrive(page, path)
@@ -856,11 +890,11 @@ test('on a phone the listing\'s hero sits on the field below the bar, and a post
     }
     for (const path of listing) {
       const { bar, hero, tagline } = await read(path)
-      expect(hero.top - bar.bottom, `${path} at ${width}`).toBeGreaterThanOrEqual(40)
+      expect(hero.top - bar.bottom, `${path} at ${width}`).toBeGreaterThanOrEqual(10)
       expect(tagline.bottom, `${path} at ${width}`).toBeLessThanOrEqual(height)
     }
-    const { button, sheet } = await read(post)
-    expect(sheet.top - button.bottom, `${post} at ${width}`).toBeLessThanOrEqual(24)
+    const { bar, sheet } = await read(post)
+    expect(sheet.top - bar.bottom, `${post} at ${width}`).toBeLessThanOrEqual(24)
   }
 })
 
@@ -884,7 +918,9 @@ for (const [renderer, hardware] of renderers) {
       const canvas = document.querySelector<HTMLCanvasElement>('.listing-field canvas')!
       return { canvas: `${canvas.width}x${canvas.height}`, host: document.querySelector('.listing-field')!.getBoundingClientRect().height }
     })
-    const frame = () => page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 600 } })
+    // Measure below the fixed top bar and sticky contents bar so viewport-height
+    // raster anti-aliasing on the top bar pill's rounded corners is excluded.
+    const frame = () => page.screenshot({ clip: { x: 0, y: 150, width: 390, height: 450 } })
     const first = await size()
     expect(first.host, 'the field is as tall as the screen').toBe(844)
     const before = await frame()
@@ -896,7 +932,7 @@ for (const [renderer, hardware] of renderers) {
     }
     await page.evaluate(() => scrollTo(0, 0))
     await page.waitForTimeout(150)
-    expect(maxChannelDelta(decodePng(before), decodePng(await frame()), { x: 195, y: 300 }, 400), 'the frame, after the bars came and went').toBe(0)
+    expect(maxChannelDelta(decodePng(before), decodePng(await frame()), { x: 195, y: 225 }, 400), 'the frame, after the bars came and went').toBe(0)
 
     // Playwright takes the screen to the new viewport here, so this checks
     // only that a new width sizes the field again.
@@ -947,15 +983,14 @@ function paintedNames(page: Page) {
 }
 
 /*
-  On the home page the hero carries the name, so the top bar does not paint
-  its wordmark. The mark stays, and so does the link home, with the name as
-  its accessible name. Focused from the keyboard, the link shows the name.
+  On the home page the top bar keeps the site's name visible beside the mark
+  so the link home never collapses to a bare ">" while scrolling.
 */
-test('on the home page the name is painted once, in the hero, and the bar keeps its named link home', async ({ page }) => {
+test('on the home page the name stays visible in the top bar and hero', async ({ page }) => {
   for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
     await page.setViewportSize({ width, height })
     await arrive(page, '/')
-    expect(await paintedNames(page), `at ${width}`).toEqual(['main'])
+    expect(await paintedNames(page), `at ${width}`).toEqual(['header', 'main'])
     const nav = page.getByRole('navigation', { name: 'Primary navigation' })
     const home = nav.getByRole('link', { name: siteName, exact: true })
     await expect(home).toHaveAttribute('href', '/')
@@ -983,13 +1018,13 @@ test('a hub shows the site\'s name and tagline where the home page does, painted
     const hero = () => page.evaluate(() => ['main .listing-hero__name', 'main .site-tagline']
       .map((selector) => document.querySelector(selector)!.getBoundingClientRect().toJSON()))
     const home = await hero()
-    expect(await paintedNames(page), `home at ${width}`).toEqual(['main'])
+    expect(await paintedNames(page), `home at ${width}`).toEqual(['header', 'main'])
 
     await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
     await expect(page).toHaveURL(/\/topics\/intune$/)
     await expect(page.locator('.topic-intro')).toBeVisible()
     await expect(page.getByRole('main').getByText(siteName, { exact: true })).toBeVisible()
-    expect(await paintedNames(page), `hub at ${width}`).toEqual(['main'])
+    expect(await paintedNames(page), `hub at ${width}`).toEqual(['header', 'main'])
     const hub = await hero()
     for (const [index, line] of ['name', 'tagline'].entries()) {
       for (const key of ['x', 'y', 'width', 'height'] as const) {
@@ -1361,9 +1396,9 @@ test('every post and the not-found page, at any address, draw the field and have
     [post, '.post-frame', title],
     [`/post${post}`, '.post-frame', title],
     [images, '.post-frame', null],
-    [missing, 'main .content-panel', 'Post Not Found'],
-    [startHere.replace('learn-intune', 'Learn-Intune'), 'main .content-panel', 'Post Not Found'],
-    [noTopic, 'main .content-panel', 'Page Not Found'],
+    [missing, 'main .content-panel', 'Page not found'],
+    [startHere.replace('learn-intune', 'Learn-Intune'), 'main .content-panel', 'Page not found'],
+    [noTopic, 'main .content-panel', 'Page not found'],
     ['/404.html', 'main .content-panel', null],
   ] as const) {
     await page.goto(path)

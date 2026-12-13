@@ -89,7 +89,7 @@ export default function About() {
             </a>
             <a href="/rss.xml" type="application/rss+xml">
               <SocialIcon name="rss" />
-              RSS Feed
+              RSS feed
             </a>
           </div>
         </div>

@@ -100,7 +100,7 @@ test('at 320px the pills are one row that scrolls sideways and keeps the pressed
   expect(await pageOverflow(page)).toBeLessThanOrEqual(0)
 })
 
-test('archive rows carry a quiet excerpt of at most two lines from 700px wide and none below', async ({ page }) => {
+test('archive rows carry a quiet excerpt of at most two lines from 700px wide and one line below', async ({ page }) => {
   for (const width of [1440, 700]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
@@ -139,7 +139,19 @@ test('archive rows carry a quiet excerpt of at most two lines from 700px wide an
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
     await expect(page.locator('.archive-row').first()).toBeVisible()
-    expect(await page.locator('.archive-row__excerpt').evaluateAll((nodes) => nodes.filter((node) => node.getBoundingClientRect().height > 0).length), `excerpts at ${width}`).toBe(0)
+    const rows = await page.locator('.archive-row').evaluateAll((nodes) => nodes.map((row) => {
+      const excerpt = row.querySelector<HTMLElement>('.archive-row__excerpt')
+      if (!excerpt) return { visible: false, clamped: false }
+      const lineStyle = getComputedStyle(excerpt.parentElement!)
+      return {
+        visible: excerpt.getBoundingClientRect().height > 0,
+        clamped: lineStyle.webkitLineClamp === '1' && lineStyle.overflow === 'hidden',
+      }
+    }))
+    expect(rows.length, `rows at ${width}`).toBeGreaterThan(30)
+    for (const row of rows) {
+      expect(row, `phone row at ${width}`).toEqual({ visible: true, clamped: true })
+    }
   }
 })
 
@@ -382,7 +394,7 @@ test('article text keeps one measure; code, tables and images reach past it even
 
   await page.setViewportSize({ width: 390, height: 844 })
   const phone = await articleLayout(page)
-  expect(phone.size).toBe('16.48px')
+  expect(phone.size).toBe('16px')
   const [column] = phone.text
   for (const box of [...phone.text, ...phone.wide, ...phone.closing]) expect(box).toEqual(column)
 
@@ -418,7 +430,7 @@ test('tags are quiet links to the keyword hub on the article and on the lead', a
         const computed = getComputedStyle(element)
         return { transform: computed.textTransform, background: computed.backgroundColor, size: Number.parseFloat(computed.fontSize) }
       })
-      expect(style).toEqual({ transform: 'none', background: 'rgba(0, 0, 0, 0)', size: 13 })
+      expect(style).toEqual({ transform: 'none', background: 'rgba(0, 0, 0, 0)', size: 14 })
     }
     // The tags close the article: after its body, before the author, inside the column.
     const placement = await page.evaluate(() => {
@@ -436,10 +448,11 @@ test('tags are quiet links to the keyword hub on the article and on the lead', a
   }
 
   await page.goto('/')
-  const leadTag = page.locator('.post-card--featured').getByRole('list', { name: 'Tags' }).getByRole('link', { name: 'microsoft-graph', exact: true })
+  const leadTag = page.locator('.post-card--featured').getByRole('list', { name: 'Tags' }).getByRole('link', { name: 'windows', exact: true })
+  const leadTagName = (await leadTag.textContent())!.trim()
   await leadTag.click()
-  await expect(page).toHaveURL(/\/topics\/microsoft-graph$/)
-  await expect(page.locator('.post-filters__keyword')).toHaveText('Keyword microsoft-graph')
+  await expect(page).toHaveURL(new RegExp(`/topics/${leadTagName}$`))
+  await expect(page.locator('.post-filters__keyword')).toHaveText(`Keyword ${leadTagName}`)
   await expect(page.locator('.archive-row .post-tags, .archive-row a[href^="/topics/"]')).toHaveCount(0)
 })
 

@@ -1,4 +1,4 @@
-import { Children, isValidElement, useEffect, useRef, useState } from 'react'
+import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useOverflowsX } from '../lib/useOverflowsX'
 import { IconCheck, IconCopy } from './Icons'
 import { copyText } from '../lib/copyText'
@@ -41,6 +41,7 @@ function languageFromChildren(children: React.ReactNode) {
 
 export default function CodeBlock({ children }: { children?: React.ReactNode }) {
   const preRef = useRef<HTMLPreElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
   const [copied, setCopied] = useState(false)
   const timer = useRef(0)
   const language = languageFromChildren(children)
@@ -48,6 +49,32 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
   // A block wider than its well scrolls sideways; it takes focus then, so a
   // keyboard can scroll it too.
   const scrollable = useOverflowsX(preRef)
+
+  useLayoutEffect(() => {
+    const pre = preRef.current
+    const body = bodyRef.current
+    if (!pre || !body) return
+    let active = true
+    const sync = () => {
+      if (!active) return
+      const overflows = pre.scrollWidth > pre.clientWidth + 1
+      body.toggleAttribute('data-overflow-left', overflows && pre.scrollLeft > 1)
+      body.toggleAttribute('data-overflow-right', overflows && pre.scrollLeft + pre.clientWidth < pre.scrollWidth - 1)
+    }
+    sync()
+    pre.addEventListener('scroll', sync, { passive: true })
+    const fonts = document.fonts
+    fonts?.addEventListener?.('loadingdone', sync)
+    void fonts?.ready.then(sync)
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(sync)
+    observer?.observe(pre)
+    return () => {
+      active = false
+      pre.removeEventListener('scroll', sync)
+      fonts?.removeEventListener?.('loadingdone', sync)
+      observer?.disconnect()
+    }
+  }, [scrollable])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
@@ -60,7 +87,7 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
   }
 
   return (
-    <div className="code-block">
+    <div className="code-block" data-scrollable={scrollable ? '' : undefined}>
       <div className="code-block__header">
         <span className="code-block__language">{language}</span>
         <button
@@ -73,14 +100,16 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
-      <pre
-        ref={preRef}
-        tabIndex={scrollable ? 0 : undefined}
-        role={scrollable ? 'region' : undefined}
-        aria-label={scrollable ? (language === 'Code' ? 'Code sample' : `${language} code sample`) : undefined}
-      >
-        {children}
-      </pre>
+      <div className="code-block__body" ref={bodyRef}>
+        <pre
+          ref={preRef}
+          tabIndex={scrollable ? 0 : undefined}
+          role={scrollable ? 'region' : undefined}
+          aria-label={scrollable ? (language === 'Code' ? 'Code sample' : `${language} code sample`) : undefined}
+        >
+          {children}
+        </pre>
+      </div>
       <span className="visually-hidden" aria-live="polite">{copied ? 'Copied' : ''}</span>
     </div>
   )

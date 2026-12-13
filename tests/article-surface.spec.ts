@@ -206,7 +206,7 @@ test('the footer carries the social links and the feed on every page', async ({ 
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   }
-  const feed = profile.getByRole('link', { name: 'RSS Feed', exact: true })
+  const feed = profile.getByRole('link', { name: 'RSS feed', exact: true })
   await expect(feed).toHaveAttribute('href', '/rss.xml')
   await expect(feed).toHaveAttribute('type', 'application/rss+xml')
   await expect(page.locator('head link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute('href', '/rss.xml')
