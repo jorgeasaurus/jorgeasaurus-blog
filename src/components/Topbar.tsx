@@ -57,9 +57,6 @@ export default function Topbar() {
     wasOpenRef.current = open
     if (!keyChanged || !wasOpen) return
     focusMenuAfterNavigation = false
-    queueMicrotask(() => {
-      setOpenFor((current) => (current === locationKey ? current : null))
-    })
     const nav = navRef.current
     if (!nav || !window.matchMedia(compactQuery).matches) return
     const active = document.activeElement

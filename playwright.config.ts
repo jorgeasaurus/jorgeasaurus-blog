@@ -5,7 +5,11 @@ export default defineConfig({
   fullyParallel: true,
   use: {
     baseURL: 'http://127.0.0.1:4173',
-    channel: 'chrome',
+    // Use Playwright's bundled Chromium rather than `channel: 'chrome'`: branded
+    // Google Chrome on macOS spawns chrome_crashpad_handler and GoogleUpdater
+    // (--wake-all) helpers that inherit stdio pipes and outlive the browser, so
+    // Playwright's 'close' wait never resolves and workers hang after the last
+    // test. Bundled Chromium does not start those helpers.
     // The site is dark unless the reader's system asks for light; Playwright
     // emulates light by default, so the suite reads the dark interface unless
     // a test asks for light (tests/light-scheme.spec.ts).
