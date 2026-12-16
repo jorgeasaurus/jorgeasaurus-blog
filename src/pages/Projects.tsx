@@ -58,6 +58,14 @@ const featuredProjects: Project[] = [
     tags: ['PowerShell', 'Reference', 'MCP'],
     cta: 'Visit site',
   },
+  {
+    name: 'Microsoft MVP Agent',
+    href: 'https://mvp.jorgeasaur.us/',
+    description:
+      'Type-safe CLI, local and remote MCP server, and Agent Skill for managing Microsoft MVP portal activities with live taxonomy validation, duplicate checks, and dry-run previews.',
+    tags: ['MCP', 'CLI', 'Microsoft MVP'],
+    cta: 'Visit site',
+  },
 ]
 
 const repositoryProjects: Project[] = [
