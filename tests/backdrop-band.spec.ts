@@ -507,6 +507,52 @@ for (const [renderer, hardware, width, height] of paths) {
     await expectRenderer(page, hardware)
     await context.close()
   })
+
+  /*
+    Manual theme toggle (data-color-scheme on <html>): flipping between dark
+    and light with the topbar button must immediately re-read --sprout so the
+    field never keeps dark-mode mint ink (#9df0b6) on the light background
+    (or light-mode forest ink on dark), both while playing and while paused.
+  */
+  test(`toggling light/dark mode with the topbar button updates the field's --sprout ink, on the ${renderer} path`, async ({ browser, baseURL }) => {
+    test.setTimeout(60_000)
+    const context = await open(browser, baseURL!, 'dark', width, height, { hardware })
+    const page = await context.newPage()
+    await arrive(page, '/')
+
+    const expectInkMatchesSprout = async (label: string) => {
+      const token = await page.evaluate(() => {
+        const hex = getComputedStyle(document.documentElement).getPropertyValue('--sprout').trim()
+        return [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16))
+      })
+      await expect.poll(async () => {
+        const { ink } = await drawn(page)
+        return Math.max(...ink.map((channel, index) => Math.abs(channel - token[index])))
+      }, `${label} against --sprout ${token}`).toBeLessThanOrEqual(3)
+    }
+
+    // Dark -> manual Light (playing)
+    await page.getByRole('button', { name: 'Switch to light mode' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light')
+    await expectInkMatchesSprout('manual toggle dark -> light')
+
+    // Manual Light -> manual Dark (playing)
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'dark')
+    await expectInkMatchesSprout('manual toggle light -> dark')
+
+    // Pause, then toggle Dark -> Light: ink updates and field stays held
+    await pauseButton(page).click()
+    await expect(playButton(page)).toBeVisible()
+    await expectHeld(page, 'paused before manual theme toggle')
+    await page.getByRole('button', { name: 'Switch to light mode' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light')
+    await expectInkMatchesSprout('paused manual toggle dark -> light')
+    await expectHeld(page, 'paused after manual theme toggle')
+
+    await expectRenderer(page, hardware)
+    await context.close()
+  })
 }
 
 for (const [renderer, hardware] of renderers) {

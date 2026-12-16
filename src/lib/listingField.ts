@@ -1,4 +1,5 @@
 import { background, drift, type BackgroundHandle } from 'asciify-engine/kit'
+import { subscribeColorScheme } from './colorScheme'
 import { fieldLook } from './fieldLook.mjs'
 
 /*
@@ -36,6 +37,29 @@ export function mountListingField(host: HTMLElement, motion: Motion) {
   }
   window.addEventListener('resize', resize)
 
+  /*
+    asciify-engine watches prefers-color-scheme plus class, data-theme,
+    data-mode and style — not data-color-scheme. Refresh the field whenever
+    the reader toggles light/dark mode (or data-color-scheme changes) so
+    --sprout is re-read instead of keeping dark-mode ink over light paper.
+  */
+  const readSprout = () => getComputedStyle(host).getPropertyValue('--sprout').trim()
+  let lastSprout = readSprout()
+  const syncTheme = () => {
+    const nextSprout = readSprout()
+    if (!nextSprout || nextSprout === lastSprout) return
+    lastSprout = nextSprout
+    field.update({})
+  }
+  const unsubscribeScheme = subscribeColorScheme(syncTheme)
+  const schemeObserver = typeof MutationObserver !== 'undefined'
+    ? new MutationObserver(syncTheme)
+    : null
+  schemeObserver?.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-color-scheme'],
+  })
+
   const page = host.parentElement!
   const pass = (event: PointerEvent) => {
     if (!event.isTrusted) return
@@ -49,6 +73,8 @@ export function mountListingField(host: HTMLElement, motion: Motion) {
     follow: (next: Motion) => follow(field, next),
     unmount: () => {
       window.removeEventListener('resize', resize)
+      unsubscribeScheme()
+      schemeObserver?.disconnect()
       page.removeEventListener('pointermove', pass)
       page.removeEventListener('pointerleave', pass)
       field.destroy()
