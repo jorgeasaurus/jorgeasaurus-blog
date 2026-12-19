@@ -200,7 +200,7 @@ InstallScope       : User
 UninstallString    :
 ```
 
-ChatGPT returns `WindowsStore`, so `PlatformSpecificId` is the Store package full name to add to the policy. `-NamePattern` matches part of a Win32 app's `DisplayName`, or part of a Store package's identity `Name` or Start menu name. If an app returns `Win32-MSI` (a GUID product code) or `WindowsStore` (a package full name), you have an identifier the preview accepts. If it returns nothing, or only `Win32-NonMSI` without an MSI product code, do not assume software compliance will detect it.
+ChatGPT returns `WindowsStore`, so `PlatformSpecificId` is the Store package full name to add to the policy. That identifier is the current ChatGPT desktop app. OpenAI also ships the previous desktop app as **ChatGPT Classic**, a separate Store package whose identity name is `OpenAI.ChatGPT-Desktop`. If Classic is installed, capture its package full name as well. A policy that lists only the current ChatGPT package leaves ChatGPT Classic installs compliant. `-NamePattern` matches part of a Win32 app's `DisplayName`, or part of a Store package's identity `Name` or Start menu name. If an app returns `Win32-MSI` (a GUID product code) or `WindowsStore` (a package full name), you have an identifier the preview accepts. If it returns nothing, or only `Win32-NonMSI` without an MSI product code, do not assume software compliance will detect it.
 
 A GUID key name usually means an MSI product code, but some non-MSI installers also use GUID key names. Confirm the type in the App inventory **Platform Specific App ID Type** column, or check that the key's `UninstallString` calls `MsiExec.exe`. The lookup returns `UninstallString` for each Win32 result.
 
@@ -214,7 +214,7 @@ Follow Microsoft's documented path in the Intune admin center:
 2. Set **Platform** to **Windows 10 and later**.
 3. Set **Policy type** to **Software compliance**.
 4. Enter a clear name and description on **Basics**.
-5. On **Software**, add each restricted app manually (product family name and MSI product code or Store package full name) or import a JSON file with the software definitions. For ChatGPT on ARM64, enter `ChatGPT` as the product family name and `OpenAI.Codex_26.1215.5372.0_arm64__2p2nqsd0c76g0` as the identifier.
+5. On **Software**, add each restricted app manually (product family name and MSI product code or Store package full name) or import a JSON file with the software definitions. For the current ChatGPT app on ARM64, enter `ChatGPT` as the product family name and `OpenAI.Codex_26.1215.5372.0_arm64__2p2nqsd0c76g0` as the identifier. Add ChatGPT Classic as a separate entry if that package is installed.
 6. On **Actions for noncompliance**, do not leave **Mark device noncompliant** at `Immediately` for your initial rollout. Set a grace period—for example, 1 to 3 days—so affected devices enter `InGracePeriod` instead of losing corporate access on the first check-in.
 7. Add a **Send email to end user** action at day 0 with a custom message naming the restricted app, such as ChatGPT, and telling the user how to remove it. Create the notification message template first. Intune sends to the email address in the user's profile.
 8. Assign the policy to a pilot **device group**. Microsoft Learn notes that device groups simplify compliance reporting for software compliance policies; user-group assignments evaluate all Windows devices for each targeted user.
