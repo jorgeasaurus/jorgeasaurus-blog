@@ -3320,7 +3320,8 @@ a.control {
 
 .post-hero-figure,
 .post-inline-figure,
-.post-video-figure {
+.post-video-figure,
+.post-audio-figure {
   margin: 1.4em 0 1.8em;
   overflow: hidden;
   border-radius: var(--radius-block);
@@ -3350,6 +3351,18 @@ a.control {
   background: #020805;
 }
 
+/* Native controls follow the reader's scheme; padding keeps the bar off the
+   well's rounded edge. min-width lets the player shrink with the measure. */
+.post-audio-figure audio {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  color-scheme: var(--scheme);
+}
+
 .post-content .post-inline-figure .image-expand-trigger--content {
   width: 100%;
   margin: 0;
@@ -3365,12 +3378,19 @@ a.control {
 
 .post-hero-figure figcaption,
 .post-inline-figure figcaption,
-.post-video-figure figcaption {
+.post-video-figure figcaption,
+.post-audio-figure figcaption {
   padding: var(--s-3) var(--s-4);
   color: var(--ink-2);
   font-size: var(--fs-meta);
   line-height: 1.5;
   box-shadow: inset 0 1px 0 var(--well-divider);
+}
+
+/* Planned audio markup puts the caption above the player, so the divider
+   sits under the caption instead of above it. No counter prefix. */
+.post-audio-figure figcaption:first-child {
+  box-shadow: inset 0 -1px 0 var(--well-divider);
 }
 
 .post-hero-figure figcaption::before,
