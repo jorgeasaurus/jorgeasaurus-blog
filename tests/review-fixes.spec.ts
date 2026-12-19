@@ -6,8 +6,8 @@ import { decodePng } from './contrast.mjs'
   The fixes from the design review against production: the filters open the
   home sheet and never move when pressed; archive rows carry one quiet
   excerpt line on wide screens; the pressed pill has a 3:1 edge; no post
-  scrolls a phone sideways; prose is 18px in one measure of about 66
-  characters on desktop, with code, tables and images wider; tags
+  scrolls a phone sideways; prose is 18px and fills the padded reading
+  pane with the header, code, tables and images; tags
   are quiet links again; the chrome keeps a plate in forced colours; the social
   card loads no photograph; scrollable code takes keyboard focus.
 */
@@ -361,13 +361,10 @@ function articleLayout(page: Page) {
   })
 }
 
-// One measure for an article's text, about 66 characters a line: its prose,
-// lists, headings and quotes share one left and one right edge, the lede
-// keeps within it, and the title and the closing blocks start where the
-// text does. Code and tables
-// are wider and reach past the text evenly on both sides; on a phone
-// everything takes the column's width.
-test('article text keeps one measure; code, tables and images reach past it evenly', async ({ page }) => {
+// The article fills the padded reading pane: prose, lists, headings, quotes,
+// the title, the lede, code, tables and the closing blocks share one left
+// and one right edge. On a phone everything still takes the column's width.
+test('article text fills the reading pane; code, tables and images share its edges', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/export-bitlocker-keys-before-deleting-stale-entra-devices')
   await expect(page.locator('.post-content')).toBeVisible()
@@ -376,21 +373,21 @@ test('article text keeps one measure; code, tables and images reach past it even
   expect(desktop.size).toBe('18px')
   const [text] = desktop.text
   expect(desktop.text.filter((box) => box.left !== text.left || box.right !== text.right)).toEqual([])
-  expect(desktop.median).toBeGreaterThanOrEqual(60)
-  expect(desktop.median).toBeLessThanOrEqual(70)
-  expect(desktop.longest).toBeLessThanOrEqual(80)
   expect(desktop.header[0].left).toBe(text.left)
-  // The lede is prose: it starts where the text does and keeps to its measure.
+  expect(desktop.header[0].right).toBe(text.right)
   expect(desktop.lede[0].left).toBe(text.left)
-  expect(desktop.lede[0].right).toBeLessThanOrEqual(text.right)
+  expect(desktop.lede[0].right).toBe(text.right)
   expect(desktop.closing.length).toBeGreaterThanOrEqual(3)
-  expect(desktop.closing.filter((box) => box.left !== text.left)).toEqual([])
+  expect(desktop.closing.filter((box) => box.left !== text.left || box.right !== text.right)).toEqual([])
   expect(desktop.wide.length).toBeGreaterThanOrEqual(2)
   for (const box of desktop.wide) {
-    expect(text.left - box.left).toBeGreaterThan(40)
-    expect(Math.abs((text.left - box.left) - (box.right - text.right))).toBeLessThanOrEqual(1)
+    expect(box.left).toBe(text.left)
+    expect(box.right).toBe(text.right)
     expect(box.right).toBeLessThanOrEqual(desktop.sheet.right)
   }
+  // The padded column sits inside the sheet, clear of its edges.
+  expect(text.left).toBeGreaterThan(desktop.sheet.left)
+  expect(text.right).toBeLessThan(desktop.sheet.right)
 
   await page.setViewportSize({ width: 390, height: 844 })
   const phone = await articleLayout(page)
@@ -398,7 +395,7 @@ test('article text keeps one measure; code, tables and images reach past it even
   const [column] = phone.text
   for (const box of [...phone.text, ...phone.wide, ...phone.closing]) expect(box).toEqual(column)
 
-  // An image is centred on the text and may be wider than it.
+  // An image starts on the text's left edge and stays inside the column.
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/bitlocker-startup-pin-after-autopilot')
   await expect(page.locator('.post-content')).toBeVisible()
@@ -407,12 +404,14 @@ test('article text keeps one measure; code, tables and images reach past it even
     const text = document.querySelector('.post-content > p:not(:has(img))')!.getBoundingClientRect()
     return [...document.querySelectorAll('.post-content > p > .image-expand-trigger img')].map((image) => {
       const box = image.getBoundingClientRect()
-      return { offset: Math.abs((box.left + box.right) / 2 - (text.left + text.right) / 2), width: box.width, text: text.width }
+      return { left: Math.round(box.left), right: Math.round(box.right), textLeft: Math.round(text.left), textRight: Math.round(text.right) }
     })
   })
   expect(images.length).toBeGreaterThan(2)
-  for (const image of images) expect(image.offset).toBeLessThanOrEqual(1)
-  expect(images.some((image) => image.width > image.text)).toBe(true)
+  for (const image of images) {
+    expect(image.left).toBe(image.textLeft)
+    expect(image.right).toBeLessThanOrEqual(image.textRight)
+  }
 })
 
 test('tags are quiet links to the keyword hub on the article and on the lead', async ({ page }) => {
