@@ -132,7 +132,16 @@ function Get-RestrictedAppIdentifier {
     }
 
     try {
-        $startApps = @(Get-StartApps -ErrorAction SilentlyContinue)
+        $startApps = @()
+        try {
+            if (Get-Command -Name Get-StartApps -ErrorAction SilentlyContinue) {
+                $startApps = @(Get-StartApps -ErrorAction Stop)
+            }
+        }
+        catch {
+            Write-Warning "Start menu name lookup failed: $($_.Exception.Message)"
+        }
+
         $storeApps = foreach ($pkg in
             (Get-AppxPackage -ErrorAction Stop)) {
             $family = $pkg.PackageFamilyName
