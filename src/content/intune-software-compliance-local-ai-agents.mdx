@@ -5,13 +5,11 @@ description: "Intune's Windows software compliance preview blocks named MSI and 
 tags: ["intune", "conditional-access", "windows", "powershell", "endpoint-management"]
 ---
 
-Christian Buckley [posted on X](https://x.com/buckleyplanet/status/2134107028666605650) about Intune's new preview for blocking devices that run unapproved local AI agents. His recommendation was blunt: make it the default, allow no access without an approved-agent list, and let the first employee who asks kick off your approval process.
+Microsoft's new **Windows software compliance policy** (public preview) lets Intune mark a Windows device noncompliant when it detects restricted software, including unapproved local AI agents, and pair that state with Conditional Access.
 
-The governance instinct makes sense. Waiting for a committee to write an AI policy guarantees shadow AI wins.
+It is easy to assume this gives you a default-deny control for local AI agents: block everything unless IT approves it. It does not work that way.
 
-The Intune feature behind that post does not work that way.
-
-Microsoft's new **Windows software compliance policy** (public preview) is a restricted-software blocklist, not a default-deny allowlist. It evaluates installed Windows apps by MSI product code or Windows Store package full name. If you deploy it expecting "no approved-agent list, no access," you get two problems at once. Unapproved CLI and extension agents slip through as compliant. Any named desktop app marks the device noncompliant, and Conditional Access then blocks the whole device from protected resources, even when the agent is closed.
+Windows software compliance is a restricted-software blocklist, not a default-deny allowlist. It evaluates installed Windows apps by MSI product code or Windows Store package full name. If you deploy it expecting default-deny agent blocking, you get two problems at once. Unapproved CLI and extension agents slip through as compliant. Any named desktop app marks the device noncompliant, and Conditional Access then blocks the whole device from protected resources, even when the agent is closed.
 
 ## What the preview checks
 
