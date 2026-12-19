@@ -5,10 +5,12 @@ description: "Intune's Windows software compliance preview blocks named MSI and 
 tags: ["intune", "conditional-access", "windows", "powershell", "endpoint-management"]
 ---
 
-<figure className="post-audio-figure">
-  <figcaption>Listen to this field note</figcaption>
-  <audio controls preload="metadata" src="/audio/intune-software-compliance-local-ai-agents.mp3" aria-label="Listen to this field note" />
-</figure>
+import FieldNoteAudio from '../components/FieldNoteAudio'
+
+<FieldNoteAudio
+  src="/audio/intune-software-compliance-local-ai-agents.mp3"
+  label="Listen to this field note"
+/>
 
 Microsoft's new **Windows software compliance policy** (public preview) lets Intune mark a Windows device noncompliant when it detects restricted software, including unapproved local AI agents, and pair that state with Conditional Access.
 
