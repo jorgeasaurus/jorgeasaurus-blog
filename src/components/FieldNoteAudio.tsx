@@ -55,9 +55,13 @@ export default function FieldNoteAudio({
     }
     const onTime = () => setCurrent(audio.currentTime)
     const onPlay = () => setPlaying(true)
-    const onPause = () => setPlaying(false)
+    const onPause = () => {
+      setPlaying(false)
+      setBuffering(false)
+    }
     const onEnded = () => {
       setPlaying(false)
+      setBuffering(false)
       setCurrent(audio.duration || 0)
     }
     const onWaiting = () => setBuffering(true)
@@ -105,6 +109,8 @@ export default function FieldNoteAudio({
         await audio.play()
       } catch {
         // Autoplay or a transient play() rejection is not a load failure.
+        setPlaying(false)
+        setBuffering(false)
       }
     } else {
       audio.pause()
