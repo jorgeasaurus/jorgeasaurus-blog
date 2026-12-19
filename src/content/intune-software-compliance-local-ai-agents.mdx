@@ -219,6 +219,8 @@ Follow Microsoft's documented path in the Intune admin center:
 7. Add a **Send email to end user** action at day 0 with a custom message naming the restricted app, such as ChatGPT, and telling the user how to remove it. Create the notification message template first. Intune sends to the email address in the user's profile.
 8. Assign the policy to a pilot **device group**. Microsoft Learn notes that device groups simplify compliance reporting for software compliance policies; user-group assignments evaluate all Windows devices for each targeted user.
 
+During the public preview, the **Software compliance policy** blade can appear in the Intune admin center before the feature is enabled on a tenant. If saving the policy shows a misleading permissions banner, `You don't have enough permissions to update this configuration to one or more of your selected groups`, open **Click for technical details** on the error toast. If the error code is `FeatureNotEnabled` with the message `Windows software compliance policies are not supported for this account`, the block is tenant feature enablement rather than an RBAC permissions issue.
+
 My post on [Intune compliance to Conditional Access](/intune-compliance-to-conditional-access) covers how `InGracePeriod` (severity 4) and `NonCompliant` (severity 5) combine across multiple compliance policies, and how to stage Conditional Access in **Report-only** mode before switching to **On**.
 
 ## What breaks if you flip it on without a grace period
