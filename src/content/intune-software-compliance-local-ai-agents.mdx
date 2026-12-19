@@ -70,7 +70,7 @@ Microsoft's [App inventory for Windows devices](https://learn.microsoft.com/en-u
 
 Make sure your Properties catalog policy includes the optional **Platform-specific app ID** property. Microsoft Learn maps that property to the MSI product code for MSI apps, the package full name for Store apps, or the uninstall registry key name when neither applies.
 
-To inspect a specific app on a reference Windows machine before creating a policy, run this PowerShell lookup in an interactive session on that machine. It reads the machine uninstall keys, the current user's uninstall keys, and the current user's Store packages, and shows right away whether the app even exposes a supported identifier. Intune App inventory also reads per-user keys for other user profiles, so run it as the user who installed the app, or check App inventory for per-user installs.
+To inspect a specific app on a reference Windows machine before creating a policy, run this PowerShell lookup in an interactive 64-bit PowerShell session on that machine. In 32-bit PowerShell, WOW64 redirects the 64-bit uninstall key to the 32-bit view, so the lookup misses 64-bit MSI apps. It reads the machine uninstall keys, the current user's uninstall keys, and the current user's Store packages, and shows right away whether the app even exposes a supported identifier. Intune App inventory also reads per-user keys for other user profiles, so run it as the user who installed the app, or check App inventory for per-user installs.
 
 ```powershell
 function Get-RestrictedAppIdentifier {
@@ -92,6 +92,12 @@ function Get-RestrictedAppIdentifier {
     'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
            Scope = 'User' }
     )
+
+    if ([Environment]::Is64BitOperatingSystem -and
+        -not [Environment]::Is64BitProcess) {
+        Write-Warning ('This is 32-bit PowerShell. 64-bit MSI apps ' +
+            'are not listed. Run the lookup in 64-bit PowerShell.')
+    }
 
     $results = [System.Collections.Generic.List[object]]::new()
     $guidPattern = '^{[0-9A-Fa-f-]{36}}$'
@@ -126,12 +132,34 @@ function Get-RestrictedAppIdentifier {
     }
 
     try {
-        $storeApps = Get-AppxPackage -ErrorAction Stop |
-            Where-Object { $_.Name -like "*$NamePattern*" }
+        $startApps = @(Get-StartApps -ErrorAction SilentlyContinue)
+        $storeApps = foreach ($pkg in
+            (Get-AppxPackage -ErrorAction Stop)) {
+            $family = $pkg.PackageFamilyName
+            $shownNames = @($startApps |
+                Where-Object { $_.AppID -like "$family!*" } |
+                ForEach-Object { $_.Name })
+            $shownName = $shownNames |
+                Where-Object { $_ -like "*$NamePattern*" } |
+                Select-Object -First 1
+            if (-not $shownName) {
+                $shownName = $shownNames | Select-Object -First 1
+            }
+            if (-not $shownName) {
+                $shownName = $pkg.Name
+            }
+
+            $pkg | Add-Member -NotePropertyName ShownName `
+                -NotePropertyValue $shownName -Force -PassThru |
+                Where-Object {
+                    $_.Name -like "*$NamePattern*" -or
+                    $_.ShownName -like "*$NamePattern*"
+                }
+        }
 
         foreach ($app in $storeApps) {
             $results.Add([pscustomobject]@{
-                DisplayName        = $app.Name
+                DisplayName        = $app.ShownName
                 DisplayVersion     = $app.Version
                 Source             = 'WindowsStore'
                 PlatformSpecificId = $app.PackageFullName
@@ -148,11 +176,11 @@ function Get-RestrictedAppIdentifier {
 }
 ```
 
-Run `Get-RestrictedAppIdentifier -NamePattern 'AgentName'`. If an app returns `Win32-MSI` (a GUID product code) or `WindowsStore` (a package full name), you have an identifier the preview accepts. If it returns nothing, or only `Win32-NonMSI` without an MSI product code, do not assume software compliance will detect it.
+Run `Get-RestrictedAppIdentifier -NamePattern 'AgentName'`. `-NamePattern` matches part of a Win32 app's `DisplayName`, or part of a Store package's identity `Name` or Start menu name. If an app returns `Win32-MSI` (a GUID product code) or `WindowsStore` (a package full name), you have an identifier the preview accepts. If it returns nothing, or only `Win32-NonMSI` without an MSI product code, do not assume software compliance will detect it.
 
 A GUID key name usually means an MSI product code, but some non-MSI installers also use GUID key names. Confirm the type in the App inventory **Platform Specific App ID Type** column, or check that the key's `UninstallString` calls `MsiExec.exe`. The lookup returns `UninstallString` for each Win32 result.
 
-Product codes and package full names can change when an app updates to a new major version. Re-check App inventory after agent upgrades, and add the new identifier when it changes.
+Product codes can change when an app updates to a new major version. A Store package full name includes the package version, so every version update changes it. Re-check App inventory after agent upgrades, and add the new identifier when it changes.
 
 ## Build the software compliance policy with a grace period
 
