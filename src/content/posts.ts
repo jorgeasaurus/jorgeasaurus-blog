@@ -2,6 +2,15 @@ import { type PostMeta } from '../lib/posts'
 
 const posts: PostMeta[] = [
   {
+    slug: 'intune-software-compliance-local-ai-agents',
+    category: 'intune',
+    title: 'Intune software compliance for local AI agents',
+    date: '2026-12-19',
+    description:
+      "Intune's Windows software compliance preview blocks named MSI and Store apps via Conditional Access, not a default-deny AI agent allowlist.",
+    tags: ['intune', 'conditional-access', 'windows', 'powershell', 'endpoint-management'],
+  },
+  {
     slug: 'powershell-7-7-what-to-test-before-you-upgrade',
     category: 'powershell',
     title: 'PowerShell 7.7: what to test before you upgrade',
