@@ -109,8 +109,11 @@ export default function FieldNoteAudio({
         await audio.play()
       } catch {
         // Autoplay or a transient play() rejection is not a load failure.
-        setPlaying(false)
-        setBuffering(false)
+        // Ignore a stale rejection that arrives after a later play has started.
+        if (audio.paused) {
+          setPlaying(false)
+          setBuffering(false)
+        }
       }
     } else {
       audio.pause()
