@@ -18,6 +18,7 @@ export const readingMinutesBySlug: Record<string, number> = {
   'intune-device-queries-to-level-up-your-device-management': 2,
   'intune-gotchas-every-admin-learns-eventually': 10,
   'intune-hydration-kit-has-a-tui-now': 3,
+  'intune-software-compliance-local-ai-agents': 11,
   'learn-intune-powershell-automation': 5,
   'make-yourself-obsolete': 4,
   'manage-vs-code-extensions-with-intune-remediations': 15,
