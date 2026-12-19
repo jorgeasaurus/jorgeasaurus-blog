@@ -3351,15 +3351,14 @@ a.control {
   background: #020805;
 }
 
-/* Native controls follow the reader's scheme; padding keeps the bar off the
-   well's rounded edge. min-width lets the player shrink with the measure. */
+/* Native controls follow the reader's scheme. The UA sets a fixed control
+   height, so inset spacing cannot come from padding on the element itself.
+   min-width lets the player shrink with the measure. */
 .post-audio-figure audio {
   display: block;
-  box-sizing: border-box;
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  padding: var(--s-3) var(--s-4) var(--s-4);
   color-scheme: var(--scheme);
 }
 
