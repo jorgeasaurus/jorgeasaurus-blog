@@ -2006,7 +2006,6 @@ code {
 }
 
 .newsletter-signup--inline {
-  max-width: 44rem;
   padding-top: var(--s-6);
   box-shadow: inset 0 1px 0 var(--hairline);
 }
@@ -2284,11 +2283,11 @@ code {
 }
 
 .post-frame .content-panel {
-  /* One measure for an article's text: about 66 characters of its 18px
-     body a line. Not `66ch`: this face's zero is wide, so 66ch is nearly
-     800px and over 80 characters. Code, tables and images may be wider. */
-  --measure: 38rem;
-  --measure-wide: 50rem;
+  /* Header, prose, code, tables, figures and the blocks that close the
+     article share the padded reading pane. The sheet padding keeps the
+     text off the outline divider and the sheet edge. */
+  --measure: 100%;
+  --measure-wide: 100%;
   grid-area: auto;
   display: grid;
   gap: var(--s-6);
@@ -2297,15 +2296,12 @@ code {
   padding: var(--sheet-pad);
 }
 
-/* The measure is centred in the sheet, and what closes the article keeps
-   to it. The body takes the sheet's width, so that its code, tables and
-   images can reach past its text evenly on both sides. The header starts
-   where the text does; its title, display type, may run past it on the
-   right, and its lede keeps to it. On a phone the measure is wider than
-   the column, and everything takes the column. */
+/* Every block of the article takes the padded column, so the header, the
+   body and what closes the post share one left edge and one right edge. */
 .post-frame .content-panel > * {
-  justify-self: center;
-  width: min(100%, var(--measure));
+  justify-self: stretch;
+  width: 100%;
+  max-width: none;
 }
 
 .post-frame .content-panel > .post-content {
@@ -2313,17 +2309,16 @@ code {
 }
 
 .post-frame .content-panel > .post-hero-figure {
-  width: min(100%, var(--measure-wide));
+  width: 100%;
 }
 
 .post-frame .content-panel > .post__header {
   justify-self: stretch;
-  width: auto;
-  margin-left: max(0px, (100% - var(--measure)) / 2);
+  width: 100%;
 }
 
 .post-frame .post__lede {
-  max-width: var(--measure);
+  max-width: none;
 }
 
 .content-panel.glass-panel {
@@ -2334,7 +2329,6 @@ code {
   display: grid;
   gap: var(--s-4);
   min-width: 0;
-  max-width: 46rem;
 }
 
 .post__kicker {
@@ -2350,7 +2344,6 @@ code {
 }
 
 .post__header h1 {
-  max-width: 20ch;
   font-size: var(--fs-6);
   line-height: 1.04;
   letter-spacing: -0.035em;
@@ -2366,7 +2359,7 @@ code {
 }
 
 .post__lede {
-  max-width: 60ch;
+  max-width: none;
 }
 
 /* Under the title: the author and the article's dates (CON-1). The photo's
@@ -2744,11 +2737,10 @@ a.control {
 }
 
 /* ── Article body ──
-  Prose is 18px in the article's measure (about 66 characters a line);
-  code, tables and images are wider, centred on the same line, up to the
-  sheet's width. Phones keep their own size (see Layout: narrow). Long
-  unbreakable strings (cmdlet names, paths, URLs) wrap anywhere rather
-  than push the page sideways. */
+  Prose is 18px and fills the padded reading pane with the rest of the
+  article. Code, tables and images share that same column. Phones keep
+  their own size (see Layout: narrow). Long unbreakable strings (cmdlet
+  names, paths, URLs) wrap anywhere rather than push the page sideways. */
 .post-content {
   container-type: inline-size;
   color: var(--ink-1);
@@ -3398,13 +3390,11 @@ a.control {
   max-width: var(--measure-wide);
 }
 
-/* Every block of the body sits on the measure's centre line, so a wide one
-   reaches past the text by the same amount on each side; so does an image
-   narrower than its paragraph. Two classes outweigh the blocks' own
-   margins. */
+/* Body blocks stay on the column's left edge, including an image narrower
+   than its paragraph. Two classes outweigh the blocks' own margins. */
 .post-frame .post-content > *,
 .post-frame .post-content > p > .image-expand-trigger {
-  margin-inline: auto;
+  margin-inline: 0;
 }
 
 /* Notes and warnings */
@@ -3435,7 +3425,6 @@ a.control {
   display: grid;
   gap: var(--s-3);
   min-width: 0;
-  max-width: 44rem;
   padding-top: var(--s-6);
   box-shadow: inset 0 1px 0 var(--hairline);
 }
@@ -3483,7 +3472,6 @@ a.control {
   display: grid;
   gap: var(--s-3);
   min-width: 0;
-  max-width: 44rem;
   padding-top: var(--s-6);
   box-shadow: inset 0 1px 0 var(--hairline);
 }
