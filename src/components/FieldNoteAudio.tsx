@@ -150,7 +150,7 @@ export default function FieldNoteAudio({
       >
         {playing ? <IconPause /> : <IconPlay />}
       </button>
-      <p className="field-note-audio__label">{label}</p>
+      <span className="field-note-audio__label">{label}</span>
       <input
         className="field-note-audio__seek"
         type="range"
@@ -167,7 +167,7 @@ export default function FieldNoteAudio({
         style={{ '--field-note-progress': `${progress}%` } as CSSProperties}
         onChange={(event) => seekTo(Number(event.currentTarget.value))}
       />
-      <p className="field-note-audio__time">{timeText}</p>
+      <span className="field-note-audio__time">{timeText}</span>
       <button
         className="field-note-audio__speed"
         type="button"
