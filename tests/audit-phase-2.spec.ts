@@ -251,6 +251,31 @@ test('SPD-4: clearing a listing search records the cleared address', async ({ pa
   }), { timeout: 5_000 }).toEqual(['/', '/?q=try+catch', '/'])
 })
 
+test('SPD-4: returning from a listing search to the same listing records the new address', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.post-card')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? []
+    return [...layer].some((entry) => entry[0] === 'config' && entry[1] === 'G-C1DN56HMMV')
+  }), { timeout: 10_000 }).toBe(true)
+  await page.getByRole('searchbox', { name: 'Search posts' }).fill('try catch')
+  await expect(page).toHaveURL(/\/\?q=try\+catch$/)
+  await page.locator('a.brand-link').click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect.poll(() => page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer
+    return [...layer].filter((entry) => entry[0] === 'event' && entry[1] === 'page_view').map((entry) => (entry[2] as { page_path?: string }).page_path)
+  }), { timeout: 5_000 }).toEqual(['/', '/?q=try+catch', '/'])
+  await page.goBack()
+  await expect(page).toHaveURL(/\/\?q=try\+catch$/)
+  await page.goForward()
+  await expect(page).toHaveURL(/\/$/)
+  await expect.poll(() => page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer
+    return [...layer].filter((entry) => entry[0] === 'event' && entry[1] === 'page_view').map((entry) => (entry[2] as { page_path?: string }).page_path)
+  }), { timeout: 5_000 }).toEqual(['/', '/?q=try+catch', '/', '/?q=try+catch', '/'])
+})
+
 test('SPD-4: Back before a lazy route commits does not record the abandoned path', async ({ page }) => {
   await page.route(/\/assets\/Post-[\w-]+\.js$/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 800))

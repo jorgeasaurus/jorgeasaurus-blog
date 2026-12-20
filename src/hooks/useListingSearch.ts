@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import trackPageView from '../lib/pageView'
 
 // The address keeps the search in `?q=`.
 const param = 'q'
@@ -79,7 +78,6 @@ export function useListingSearch(): ListingSearch {
     else params.delete(param)
     const next = params.toString()
     navigate(`${pathname}${next ? `?${next}` : ''}${hash}`, { replace: true, state: typed })
-    trackPageView()
   }
 
   return {

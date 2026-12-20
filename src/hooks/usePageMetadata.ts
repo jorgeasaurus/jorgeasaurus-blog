@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { getPageMetadata, serializeJsonLd, type PageKind, type PageMetadataOptions } from '../lib/pageMetadata.mjs'
 import { postModified } from '../lib/postModified'
 import trackPageView from '../lib/pageView'
 
 export default function usePageMetadata(kind: PageKind, { post, topic }: PageMetadataOptions = {}) {
+  const { pathname, search } = useLocation()
   useEffect(() => {
     const metadata = getPageMetadata(kind, { post, topic, modified: post && postModified(post) })
     document.title = metadata.title
@@ -32,5 +34,5 @@ export default function usePageMetadata(kind: PageKind, { post, topic }: PageMet
       element.textContent = serializeJsonLd(metadata.jsonLd)
       document.head.append(element)
     }
-  }, [kind, post, topic])
+  }, [kind, post, topic, pathname, search])
 }
