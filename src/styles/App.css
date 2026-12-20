@@ -572,6 +572,35 @@
   outline-offset: 2px;
 }
 
+.site-footer__visits {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px 0 14px;
+  border-left: 1px solid var(--hairline);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.site-footer__visits-count {
+  margin-right: 0.45em;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+@media (max-width: 420px) {
+  .site-footer__visits {
+    border-left: 0;
+    padding-left: 14px;
+  }
+}
+
 /* ── Sheets ── */
 .glass-panel {
   position: relative;
@@ -4144,6 +4173,8 @@ a.control {
   .related-notes a,
   .related-notes a strong,
   .site-footer__link,
+  .site-footer__visits,
+  .site-footer__visits-count,
   .post-card-tags a,
   .post-tags__link,
   .archive-row__excerpt {

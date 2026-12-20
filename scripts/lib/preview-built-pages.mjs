@@ -45,13 +45,41 @@ function isExistingFile(filePath, canonicalOutDir) {
   paths with `dist/404.html` and status 404. Mirroring that here keeps local
   preview and tests aligned with production (SEO-1).
 */
+function stubVisitsApi(req, res) {
+  const rawUrl = req.url ?? '/'
+  const pathname = rawUrl.split('?')[0]
+  if (pathname !== '/api/visits') return false
+  const method = req.method ?? 'GET'
+  if (method === 'OPTIONS') {
+    res.statusCode = 204
+    res.setHeader('Allow', 'GET, POST, OPTIONS')
+    res.setHeader('Cache-Control', 'no-store')
+    res.end()
+    return true
+  }
+  const body = JSON.stringify({ count: null, configured: false })
+  res.statusCode = 200
+  res.setHeader('Content-Type', 'application/json; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('Content-Length', Buffer.byteLength(body))
+  res.end(method === 'HEAD' ? undefined : body)
+  return true
+}
+
 export function previewBuiltPages() {
   return {
     name: 'preview-built-pages',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (stubVisitsApi(req, res)) return
+        next()
+      })
+    },
     configurePreviewServer(server) {
       const outDir = resolve(server.config.root, server.config.build.outDir)
       const redirects = loadPathRedirects(server.config.root)
       server.middlewares.use((req, res, next) => {
+        if (stubVisitsApi(req, res)) return
         const method = req.method ?? 'GET'
         if (method !== 'GET' && method !== 'HEAD') return next()
 
