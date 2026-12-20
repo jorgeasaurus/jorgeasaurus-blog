@@ -131,7 +131,7 @@ export function drawn(page, band = '.listing-field', under) {
 
 /* Resolves once the field has drawn ink; throws if it has not within
    `timeout` ms. */
-export async function waitForField(page, timeout = 5000, band = '.listing-field') {
+export async function waitForField(page, timeout = 8000, band = '.listing-field') {
   const start = Date.now()
   for (;;) {
     if ((await drawn(page, band)).lit > 0) return

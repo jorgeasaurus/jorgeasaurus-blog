@@ -185,6 +185,15 @@ test('SPD-4: About and Projects paint as themselves on a first load, with no loa
   }
 })
 
+test('SPD-1: theme-init is a hashed asset under /assets/', async ({ request }) => {
+  const html = await (await request.get('/')).text()
+  expect(html).toMatch(/src="\/assets\/theme-init-[a-f0-9]+\.js"/)
+  expect(html).not.toContain('src="/theme-init.js"')
+  const href = html.match(/src="(\/assets\/theme-init-[a-f0-9]+\.js)"/)?.[1]
+  expect(href).toBeTruthy()
+  expect((await request.get(href!)).status()).toBe(200)
+})
+
 test('SPD-1 and security headers: vercel.json caches hashed assets for a year, images for 30 days, and sets the headers', () => {
   const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
     headers: { source: string; headers: { key: string; value: string }[] }[]

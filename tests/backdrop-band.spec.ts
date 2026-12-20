@@ -90,7 +90,10 @@ async function arrive(page: Page, path: string) {
   await expect(page.locator(ready[path])).toBeVisible()
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none !important;transition:none !important}' })
   await page.evaluate(() => document.fonts.ready)
-  if (!elsewhere.includes(path)) await expect.poll(async () => (await drawn(page)).lit, `the field on ${path}`).toBeGreaterThan(0)
+  const fieldRuns = await page.evaluate(() => window.innerWidth > 767)
+  if (!elsewhere.includes(path) && fieldRuns) {
+    await expect.poll(async () => (await drawn(page)).lit, `the field on ${path}`).toBeGreaterThan(0)
+  }
 }
 
 /* The field drew on the path asked for: WebGL draw calls on the one, none on
@@ -210,7 +213,21 @@ function frosted(page: Page) {
   ))
 }
 
-for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+test('a phone-sized window does not fetch or draw the listing field', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const requested: string[] = []
+  page.on('request', (request) => requested.push(new URL(request.url()).pathname))
+  for (const path of fielded) {
+    requested.length = 0
+    await arrive(page, path)
+    await page.waitForTimeout(400)
+    await expect(page.locator('.listing-field canvas'), path).toHaveCount(0)
+    await expect(fieldButton(page), path).toHaveCount(0)
+    expect(requested.filter((href) => fieldCode.test(href) || /\/assets\/kit-/.test(href)), path).toEqual([])
+  }
+})
+
+for (const [width, height] of [[1440, 900]] as const) {
   /*
     Every page of the site fetches the field's code once it is up; the
     social card, which draws its own field, does not, and shows that field
@@ -753,7 +770,7 @@ for (const scheme of ['dark', 'light'] as const) {
     }
   })
 
-  for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  for (const [width, height] of [[1440, 900]] as const) {
     /*
       The field fills the window, edge to edge and down to its foot, with no
       fade, and stays as the page scrolls over it. With the bar, the content
@@ -928,7 +945,6 @@ test('on a phone the listing\'s hero sits on the field below the bar, and a post
     const read = async (path: string) => {
       await page.goto(path)
       await page.locator(ready[path]).first().waitFor()
-      await page.locator('.listing-field__toggle').waitFor()
       return page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().toJSON()
         return { bar: box('.topbar'), hero: box('.listing-hero'), tagline: box('.site-tagline'), sheet: box('main .post-frame'), button: box('.listing-field__toggle') }
@@ -951,41 +967,20 @@ test('on a phone the listing\'s hero sits on the field below the bar, and a post
   or rescaled. A turn of the phone, a new width, sizes it again.
 */
 for (const [renderer, hardware] of renderers) {
-  test(`on a phone the field holds its size and frame as the browser's bars come and go, on the ${renderer} path`, async ({ browser, baseURL }) => {
+  test(`on a phone the listing field is not drawn, on the ${renderer} path`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({
       baseURL, viewport: { width: 390, height: 664 }, screen: { width: 390, height: 844 },
-      isMobile: true, hasTouch: true, reducedMotion: 'reduce',
+      isMobile: true, hasTouch: true,
     })
     await context.route((url) => url.origin !== new URL(baseURL!).origin, (route) => route.abort())
     await watchGraphics(context, { hardware })
     const page = await context.newPage()
     await arrive(page, post)
-    const size = () => page.evaluate(() => {
-      const canvas = document.querySelector<HTMLCanvasElement>('.listing-field canvas')!
-      return { canvas: `${canvas.width}x${canvas.height}`, host: document.querySelector('.listing-field')!.getBoundingClientRect().height }
-    })
-    // Measure below the fixed top bar and sticky contents bar so viewport-height
-    // raster anti-aliasing on the top bar pill's rounded corners is excluded.
-    const frame = () => page.screenshot({ clip: { x: 0, y: 150, width: 390, height: 450 } })
-    const first = await size()
-    expect(first.host, 'the field is as tall as the screen').toBe(844)
-    const before = await frame()
-    for (const height of [750, 600, 700, 664]) {
-      await page.setViewportSize({ width: 390, height })
-      await page.mouse.wheel(0, 200)
-      await page.waitForTimeout(150)
-      expect(await size(), `with the window ${height}px tall`).toEqual(first)
-    }
-    await page.evaluate(() => scrollTo(0, 0))
-    await page.waitForTimeout(150)
-    expect(maxChannelDelta(decodePng(before), decodePng(await frame()), { x: 195, y: 225 }, 400), 'the frame, after the bars came and went').toBe(0)
-
-    // Playwright takes the screen to the new viewport here, so this checks
-    // only that a new width sizes the field again.
-    await page.setViewportSize({ width: 844, height: 340 })
-    await expect.poll(async () => (await size()).canvas, 'turned, the field is drawn again at the new width').toMatch(/^844x/)
+    await expect(page.locator('.listing-field canvas')).toHaveCount(0)
+    await expect(fieldButton(page)).toHaveCount(0)
     await context.close()
   })
+
 }
 
 /*
@@ -1128,7 +1123,7 @@ for (const scheme of ['dark', 'light'] as const) {
   test(`the field's button reads at 3:1 over the field, idle, hovered and focused, in ${scheme}`, async ({ browser, baseURL }) => {
     test.setTimeout(120_000)
     const readings: string[] = []
-    for (const [path, width, height] of [['/', 1440, 900], ['/', 390, 844], ['/about', 1440, 900], ['/about', 390, 844]] as const) {
+    for (const [path, width, height] of [['/', 1440, 900], ['/about', 1440, 900]] as const) {
       const context = await open(browser, baseURL!, scheme, width, height, { hardware: true })
       const page = await context.newPage()
       await arrive(page, path)
@@ -1309,7 +1304,7 @@ for (const [renderer, hardware] of renderers) {
           await page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ }).click()
           await expect(page.locator(ready['/topics/intune'])).toBeVisible()
           await readHero(page, '/topics/intune', reducedMotion === 'reduce' ? 1 : 3, readings, where)
-          await expectRenderer(page, hardware)
+          if (width > 767) await expectRenderer(page, hardware)
           await context.close()
         }
       }
@@ -1340,7 +1335,7 @@ for (const [renderer, hardware] of renderers) {
           expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px')
           await readHero(page, path, 3, readings, `${scheme} at ${width}`, true)
         }
-        await expectRenderer(page, hardware)
+        if (width > 767) await expectRenderer(page, hardware)
         await context.close()
       }
     }

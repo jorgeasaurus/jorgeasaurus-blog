@@ -101,12 +101,7 @@ export default function CodeBlock({ children }: { children?: React.ReactNode }) 
         </button>
       </div>
       <div className="code-block__body" ref={bodyRef}>
-        <pre
-          ref={preRef}
-          tabIndex={scrollable ? 0 : undefined}
-          role={scrollable ? 'region' : undefined}
-          aria-label={scrollable ? (language === 'Code' ? 'Code sample' : `${language} code sample`) : undefined}
-        >
+        <pre ref={preRef} tabIndex={scrollable ? 0 : undefined}>
           {children}
         </pre>
       </div>
