@@ -177,12 +177,62 @@ test('SPD-4: the landing page_view keeps the address captured at boot', async ({
       return entry[0] === 'config' && entry[1] === 'G-C1DN56HMMV' && payload?.send_page_view === false && payload.page_path === '/'
     })
   }), { timeout: 10_000 }).toBe(true)
+  const order = await page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer
+    return [...layer].map((entry) => entry[0] === 'event' ? `event:${entry[1]}` : String(entry[0]))
+  })
+  expect(order.indexOf('js')).toBeGreaterThan(-1)
+  expect(order.indexOf('config')).toBeGreaterThan(order.indexOf('js'))
+  expect(order.indexOf('event:page_view')).toBeGreaterThan(order.indexOf('config'))
   await page.locator('a[href="/about"]').first().click()
   await expect(page).toHaveURL(/\/about$/)
   await expect.poll(() => page.evaluate(() => {
     const layer = (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer
     return [...layer].filter((entry) => entry[0] === 'event' && entry[1] === 'page_view').map((entry) => (entry[2] as { page_path?: string }).page_path)
   }), { timeout: 5_000 }).toEqual(['/', '/about'])
+})
+
+test('SPD-4: trailing-slash cleanup does not queue a second landing page_view', async ({ page }) => {
+  await page.goto('/about/')
+  await expect(page).toHaveURL(/\/about$/)
+  await expect(page.locator('.about-portrait')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? []
+    return [...layer].some((entry) => entry[0] === 'config' && entry[1] === 'G-C1DN56HMMV')
+  }), { timeout: 10_000 }).toBe(true)
+  await page.waitForTimeout(2200)
+  const views = await page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer
+    return [...layer].filter((entry) => entry[0] === 'event' && entry[1] === 'page_view').map((entry) => (entry[2] as { page_path?: string }).page_path)
+  })
+  expect(views).toEqual(['/about'])
+})
+
+test('SPD-4: a search update then a result click records both views with the destination title', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.post-card')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? []
+    return [...layer].some((entry) => entry[0] === 'config' && entry[1] === 'G-C1DN56HMMV')
+  }), { timeout: 10_000 }).toBe(true)
+  const homeTitle = await page.title()
+  await page.getByRole('searchbox', { name: 'Search posts' }).fill('try catch')
+  await expect(page).toHaveURL(/\/\?q=try\+catch$/)
+  await page.locator('a[href="/powershell-try-catch-misses-errors"]').first().click()
+  await expect(page.locator('.post-content')).toBeVisible()
+  const postTitle = await page.title()
+  expect(postTitle).not.toBe(homeTitle)
+  await expect.poll(() => page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer
+    return [...layer].filter((entry) => entry[0] === 'event' && entry[1] === 'page_view').map((entry) => {
+      const payload = entry[2] as { page_path?: string; page_title?: string }
+      return { path: payload.page_path, title: payload.page_title }
+    })
+  }), { timeout: 5_000 }).toEqual([
+    { path: '/', title: homeTitle },
+    { path: '/?q=try+catch', title: homeTitle },
+    { path: '/powershell-try-catch-misses-errors', title: postTitle },
+  ])
 })
 
 test('SPD-4: a slow route change waits for the destination title before the page_view', async ({ page }) => {
