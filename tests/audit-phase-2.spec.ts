@@ -5,10 +5,11 @@ import { graphics, waitForField, watchGraphics } from './field.mjs'
 /*
   Audit baseline 2026-12-05, phase 2: SPD-2 (backdrop; its viewport matrix is
   in review-fixes.spec.ts), SPD-3 (post images), SPD-4 (self-hosted fonts,
-  route chunks, deferred Tag Manager), SPD-1 and the security headers
+  route chunks, deferred Google Analytics), SPD-1 and the security headers
   (vercel.json; the responses themselves can only be checked on Vercel).
 */
 
+const gtag = 'https://www.googletagmanager.com/gtag/js?id=G-C1DN56HMMV'
 const gtm = 'https://www.googletagmanager.com/gtm.js?id=GTM-MMLB6G5S'
 const slugs = [...readFileSync(new URL('../src/content/posts.ts', import.meta.url), 'utf8').matchAll(/slug: '([^']+)'/g)].map((match) => match[1])
 
@@ -117,15 +118,15 @@ test('SPD-4: both font families load from this origin, and only the preloaded te
   expect(fonts.filter((url) => new URL(url).pathname === preloads[0])).toHaveLength(1)
 })
 
-test('SPD-4: Tag Manager is requested once, after the page has loaded, with the data layer already in place', async ({ page }) => {
+test('SPD-4: Google Analytics is requested once, after the page has loaded, with the data layer already in place', async ({ page }) => {
   await page.addInitScript(() => {
-    const record = window as unknown as { gtmAppendedAt?: string; queuedBeforeGtm?: number }
+    const record = window as unknown as { gtagAppendedAt?: string; queuedBeforeGtag?: number }
     new MutationObserver((mutations) => {
       for (const mutation of mutations) {
         for (const node of mutation.addedNodes) {
           if (node instanceof HTMLScriptElement && node.src.includes('googletagmanager.com')) {
-            record.gtmAppendedAt = document.readyState
-            record.queuedBeforeGtm = (window as unknown as { dataLayer: unknown[] }).dataLayer.length
+            record.gtagAppendedAt = document.readyState
+            record.queuedBeforeGtag = (window as unknown as { dataLayer: unknown[] }).dataLayer.length
           }
         }
       }
@@ -134,15 +135,36 @@ test('SPD-4: Tag Manager is requested once, after the page has loaded, with the 
   const requested = recordRequests(page)
   await page.goto('/')
   await expect(page.locator('.post-card')).toBeVisible()
-  await expect.poll(() => requested.filter((url) => url === gtm).length, { timeout: 10_000 }).toBe(1)
+  await expect.poll(() => requested.filter((url) => url === gtag).length, { timeout: 10_000 }).toBe(1)
   const record = await page.evaluate(() => {
-    const state = window as unknown as { gtmAppendedAt?: string; queuedBeforeGtm?: number }
-    return { appendedAt: state.gtmAppendedAt, queued: state.queuedBeforeGtm }
+    const state = window as unknown as { gtagAppendedAt?: string; queuedBeforeGtag?: number }
+    return { appendedAt: state.gtagAppendedAt, queued: state.queuedBeforeGtag }
   })
   expect(record.appendedAt).toBe('complete')
   expect(record.queued).toBeGreaterThanOrEqual(1)
   await page.waitForTimeout(500)
-  expect(requested.filter((url) => url.includes('googletagmanager.com'))).toEqual([gtm])
+  expect(requested.filter((url) => url.includes('googletagmanager.com'))).toEqual([gtag])
+  expect(requested.filter((url) => url.includes('gtm.js') || url.includes('GTM-MMLB6G5S'))).toEqual([])
+  expect(requested).not.toContain(gtm)
+})
+
+test('SPD-4: a client-side navigation queues a GA4 page_view after the route title is written', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.post-card')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? []
+    return [...layer].some((entry) => entry[0] === 'config' && entry[1] === 'G-C1DN56HMMV')
+  }), { timeout: 10_000 }).toBe(true)
+  await page.locator('a[href="/about"]').first().click()
+  await expect(page).toHaveURL(/\/about$/)
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  await expect.poll(() => page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer
+    return [...layer].some((entry) => {
+      const payload = entry[2] as { page_path?: string } | undefined
+      return entry[0] === 'event' && entry[1] === 'page_view' && String(payload?.page_path ?? '').startsWith('/about')
+    })
+  }), { timeout: 5_000 }).toBe(true)
 })
 
 test('SPD-4: the listing does not fetch the article reader; a post page module-preloads its reader and content', async ({ page, request }) => {
@@ -194,6 +216,22 @@ test('SPD-1: theme-init is a hashed asset under /assets/', async ({ request }) =
   expect((await request.get(href!)).status()).toBe(200)
 })
 
+test('SPD-4: analytics-init is a hashed asset under /assets/, and the document has no inline tag bootstrap', async ({ request }) => {
+  const html = await (await request.get('/')).text()
+  expect(html).toMatch(/src="\/assets\/analytics-init-[a-f0-9]+\.js"/)
+  expect(html).toContain('defer')
+  expect(html).not.toContain('src="/analytics-init.js"')
+  expect(html).not.toContain('GTM-MMLB6G5S')
+  expect(html).not.toContain('gtm.js')
+  expect(html).not.toMatch(/<script>\s*window\.dataLayer/)
+  const href = html.match(/src="(\/assets\/analytics-init-[a-f0-9]+\.js)"/)?.[1]
+  expect(href).toBeTruthy()
+  const body = await (await request.get(href!)).text()
+  expect(body).toContain('G-C1DN56HMMV')
+  expect(body).toContain('https://www.googletagmanager.com/gtag/js?id=')
+  expect((await request.get(href!)).status()).toBe(200)
+})
+
 test('SPD-1 and security headers: vercel.json caches hashed assets for a year, images for 30 days, and sets the headers', () => {
   const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
     headers: { source: string; headers: { key: string; value: string }[] }[]
@@ -215,9 +253,14 @@ test('SPD-1 and security headers: vercel.json caches hashed assets for a year, i
   for (const directive of ["default-src 'self'", 'script-src', 'style-src', 'img-src', 'font-src', 'connect-src', 'frame-src', "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'"]) {
     expect(policy).toContain(directive)
   }
+  const scriptSrc = policy.split(';').map((directive) => directive.trim()).find((directive) => directive.startsWith('script-src'))
+  expect(scriptSrc).toBeTruthy()
+  expect(scriptSrc).not.toContain("'unsafe-inline'")
+  expect(scriptSrc).not.toContain("'sha256-")
   for (const host of ['https://*.googletagmanager.com', 'https://*.google-analytics.com', 'https://www.youtube-nocookie.com']) {
     expect(policy).toContain(host)
   }
+  expect(policy).toContain('https://*.analytics.google.com')
 })
 
 /* vite preview does not send vercel.json's headers, so these tests add the
@@ -235,9 +278,9 @@ async function serveWithSiteHeaders(page: Page, serves: (url: URL) => boolean) {
   })
 }
 
-/* The site as Vercel serves it, under its enforced policy. Tag Manager and
-   Vercel's analytics script are not reachable from the tests: stand-ins make
-   the requests the real ones make in production (a GA4 tag's script and
+/* The site as Vercel serves it, under its enforced policy. Google Analytics
+   and Vercel's analytics script are not reachable from the tests: stand-ins
+   make the requests the real ones make in production (a GA4 tag's script and
    hits, at the hosts Google's CSP guide lists; Vercel's script and beacon on
    this origin), each answered empty. Returns every refusal, from every
    document the page opens: the event, and the error the browser logs. */
@@ -251,16 +294,13 @@ async function serveLikeProduction(page: Page, baseURL: string) {
   }
   await page.route('https://*.google-analytics.com/**', answer('text/plain'))
   await page.route('https://*.analytics.google.com/**', answer('text/plain'))
-  await page.route('https://www.googletagmanager.com/gtag/**', answer('text/javascript'))
-  await page.route('https://www.googletagmanager.com/gtm.js**', answer('text/javascript', `
-    window.gtmLoaded = true
-    const tag = document.createElement('script')
-    tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-STANDIN'
-    document.head.append(tag)
+  await page.route('https://www.googletagmanager.com/gtag/**', answer('text/javascript', `
+    window.gtagLoaded = true
     navigator.sendBeacon('https://region1.google-analytics.com/g/collect?v=2')
     fetch('https://region1.analytics.google.com/g/collect?v=2', { method: 'POST', mode: 'no-cors', keepalive: true })
     new Image().src = 'https://www.google-analytics.com/g/collect?v=2'
   `))
+  await page.route('https://www.googletagmanager.com/gtm.js**', answer('text/javascript', 'window.gtmLoaded = true'))
   await page.route(`${origin}/_vercel/insights/view`, answer('text/plain'))
   await page.route(`${origin}/_vercel/insights/script.js`, answer('text/javascript', `
     window.vercelAnalyticsLoaded = true
@@ -281,12 +321,12 @@ async function serveLikeProduction(page: Page, baseURL: string) {
   return { refused, reached }
 }
 
-// Loaded and settled: its heading, Tag Manager's and Vercel's stand-ins, fonts.
+// Loaded and settled: its heading, Google Analytics' and Vercel's stand-ins, fonts.
 async function settled(page: Page) {
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
   await expect.poll(() => page.evaluate(() => {
-    const loaded = window as unknown as { gtmLoaded?: boolean; vercelAnalyticsLoaded?: boolean }
-    return Boolean(loaded.gtmLoaded && loaded.vercelAnalyticsLoaded)
+    const loaded = window as unknown as { gtagLoaded?: boolean; vercelAnalyticsLoaded?: boolean }
+    return Boolean(loaded.gtagLoaded && loaded.vercelAnalyticsLoaded)
   }), { timeout: 10_000 }).toBe(true)
   await page.evaluate(() => document.fonts.ready)
   await page.waitForLoadState('networkidle')
@@ -332,14 +372,14 @@ test('security headers: every kind of page loads under the enforced policy with 
   expect(refused).toEqual([])
   const origin = new URL(baseURL!).origin
   expect(new Set(reached)).toEqual(new Set([
-    gtm,
-    'https://www.googletagmanager.com/gtag/js?id=G-STANDIN',
+    gtag,
     'https://region1.google-analytics.com/g/collect?v=2',
     'https://region1.analytics.google.com/g/collect?v=2',
     'https://www.google-analytics.com/g/collect?v=2',
     `${origin}/_vercel/insights/script.js`,
     `${origin}/_vercel/insights/view`,
   ]))
+  expect([...reached].some((url) => url.includes('gtm.js') || url.includes('GTM-MMLB6G5S'))).toBe(false)
 })
 
 /*

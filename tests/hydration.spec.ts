@@ -51,7 +51,7 @@ for (const build of builds) {
             messages.push(`${message.type()}: ${message.text()}`)
           }
         })
-        // Third-party scripts (Tag Manager, Vercel Analytics) answer empty, so
+        // Third-party scripts (Google Analytics, Vercel Analytics) answer empty, so
         // what is logged is the page's own.
         const origin = new URL(build.baseURL).origin
         await context.route(
