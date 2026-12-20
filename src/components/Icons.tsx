@@ -102,3 +102,19 @@ export function IconMoon({ className }: IconProps) {
     </StrokeIcon>
   )
 }
+
+export function IconArrowDown({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M12 5v14M6 13l6 6 6-6" />
+    </StrokeIcon>
+  )
+}
+
+export function IconArrowOut({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M7 17 17 7M8.5 7H17v8.5" />
+    </StrokeIcon>
+  )
+}

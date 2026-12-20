@@ -1,6 +1,7 @@
-import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { use, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ControlButton } from './Controls'
 import { IconPause, IconPlay } from './Icons'
+import { FieldContext, reducedNow, subscribeReduced } from '../lib/fieldControl'
 import type { Motion } from '../lib/listingField'
 
 /*
@@ -18,23 +19,7 @@ import type { Motion } from '../lib/listingField'
   not held to an old "play".
 */
 const motionKey = 'listing-field-motion'
-const reducedQuery = '(prefers-reduced-motion: reduce)'
 
-interface FieldControl {
-  playing: boolean
-  toggle: () => void
-}
-
-// The button's state once the field is up; null until then.
-const FieldContext = createContext<FieldControl | null>(null)
-
-function subscribeReduced(onChange: () => void) {
-  const media = window.matchMedia(reducedQuery)
-  media.addEventListener('change', onChange)
-  return () => media.removeEventListener('change', onChange)
-}
-
-const reducedNow = () => window.matchMedia(reducedQuery).matches
 // The button is drawn only once the field is up and the page hydrated.
 const reducedInBuiltHtml = () => false
 
@@ -59,7 +44,7 @@ function storeMotion(motion: Motion) {
 
 export default function ListingField({ children }: { children: ReactNode }) {
   const host = useRef<HTMLDivElement>(null)
-  const [field, setField] = useState<{ follow: (motion: Motion) => void }>()
+  const [field, setField] = useState<{ follow: (motion: Motion) => void; cover: (covered: boolean) => void }>()
   const [motion, setMotion] = useState<Motion>()
   const reduced = useSyncExternalStore(subscribeReduced, reducedNow, reducedInBuiltHtml)
   const follow = useRef<(motion: Motion) => void>(undefined)
@@ -95,6 +80,8 @@ export default function ListingField({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const cover = useCallback((covered: boolean) => field?.cover(covered), [field])
+
   const systemPlays = !reduced
   const playing = motion ? motion === 'playing' : systemPlays
   const toggle = () => {
@@ -108,7 +95,7 @@ export default function ListingField({ children }: { children: ReactNode }) {
   return (
     <>
       <div ref={host} className="listing-field" aria-hidden="true" />
-      <FieldContext value={field ? { playing, toggle } : null}>{children}</FieldContext>
+      <FieldContext value={field ? { playing, toggle, cover } : null}>{children}</FieldContext>
     </>
   )
 }

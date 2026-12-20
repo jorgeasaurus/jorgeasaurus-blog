@@ -100,7 +100,7 @@ for (const width of [320, 390]) {
       await nav.getByRole('link', { name: 'About', exact: true }).tap()
       await expect(page).toHaveURL(/\/about$/)
       await page.getByRole('link', { name: 'Jorgeasaurus', exact: true }).tap()
-      await expect(page.getByRole('heading', { level: 1, name: 'Jorgeasaurus' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Endpoint drift, reconciled.' })).toBeVisible()
       // The category pills are links to the topic hubs (SEO-3).
       const intune = page.getByRole('group', { name: 'Category quick filters' }).getByRole('link', { name: /^Intune\b/ })
       await intune.scrollIntoViewIfNeeded()

@@ -53,8 +53,8 @@ test('SEO-2: the home page has a descriptive title, a visible tagline and one de
   expect(title).toBe('Jorgeasaurus: PowerShell, Intune and Microsoft Graph notes')
   expect(title.length).toBeLessThanOrEqual(60)
 
-  const heading = page.getByRole('heading', { level: 1 })
-  await expect(heading).toHaveText('Jorgeasaurus')
+  await expect(page.getByRole('heading', { level: 1, name: 'Endpoint drift, reconciled.' })).toBeVisible()
+  const heading = page.getByRole('heading', { level: 2, name: 'Field notes', exact: true })
   const tagline = page.locator('.site-tagline')
   await expect(tagline).toBeVisible()
   await expect(tagline).toHaveText('PowerShell, Intune and Microsoft Graph field notes')

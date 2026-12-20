@@ -225,14 +225,14 @@ test('legacy page urls land on the whole archive at the home url', async ({ page
 
 test('the archive groups every other note by year under real headings', async ({ page }) => {
   await page.goto('/')
-  // The page's whole outline: its h1 is the site's name, opening the listing.
-  const outline = await page.evaluate(() => [...document.querySelectorAll('#root h1, #root h2, #root h3, #root h4')]
+  // The listing's whole outline, under the page's h1, which the landing holds.
+  await expect(page.locator('#root h1')).toHaveText(['Endpoint drift, reconciled.'])
+  const outline = await page.evaluate(() => [...document.querySelectorAll('#field-notes :is(h1, h2, h3, h4)')]
     .filter((heading) => !heading.closest('.newsletter-signup'))
     .map((heading) => `${heading.tagName} ${heading.textContent?.trim()}`))
-  expect(outline[0]).toBe('H1 Jorgeasaurus')
-  expect(outline[1]).toBe('H2 Posts')
-  expect(outline[2]).toMatch(/^H3 PowerShell 7\.7: what to test before you upgrade/)
-  const years = outline.slice(3)
+  expect(outline[0]).toBe('H2 Field notes')
+  expect(outline[1]).toMatch(/^H3 PowerShell 7\.7: what to test before you upgrade/)
+  const years = outline.slice(2)
   expect(years).toEqual(['H3 2026', 'H3 2025', 'H3 2024', 'H3 2023'])
 
   const groups = await page.locator('.archive-year').evaluateAll((sections) => sections.map((section) => ({
@@ -307,7 +307,7 @@ test('opening home from a scrolled article starts at the top', async ({ page }) 
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40)
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Home', exact: true }).click()
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: 'Posts', exact: true })).toHaveCount(1)
+  await expect(page.getByRole('heading', { level: 2, name: 'Field notes', exact: true })).toHaveCount(1)
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(20)
 })
 
@@ -491,7 +491,7 @@ test('one filter system: no keyword control, and a keyword hub is named beside C
     expect(await page.locator('.post-card--featured .post-tags__link').evaluateAll((links) => links.map((link) => link.getAttribute('href'))))
       .toEqual(leadTags.map((tag) => `/topics/${tag.trim()}`))
     await expect(page.locator('.post-tags__link')).toHaveCount(leadTags.length)
-    await expect(page.locator('main a[href^="/topics/"]')).toHaveCount(3 + 1 + leadTags.length)
+    await expect(page.locator('#field-notes a[href^="/topics/"]')).toHaveCount(3 + 1 + leadTags.length)
 
     await page.goto('/?tag=windows')
     await expect(page).toHaveURL(/\/topics\/windows$/)
@@ -702,8 +702,14 @@ test('the search box is labelled, takes the keyboard, and Escape clears it', asy
   await hydrated(page)
   await expect(page.getByLabel('Search posts')).toHaveAttribute('type', 'search')
   await expect(page.getByLabel('Search posts')).toHaveAttribute('name', 'q')
+  // The skip link leads to the landing; its own link to the listing comes
+  // first there, and leaves the box as the next stop.
   await page.getByRole('link', { name: 'Skip to content' }).focus()
   await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Jump to field notes' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 2, name: 'Field notes', exact: true })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(searchBox(page)).toBeFocused()
   await page.keyboard.type('graph')

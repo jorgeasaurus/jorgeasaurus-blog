@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { brightestWindow, darkestWindow, decodePng, maxChannelDelta, measureBrightestGlass, measureText } from './contrast.mjs'
-import { preserveFieldBuffer, waitForField } from './field.mjs'
+import { preserveFieldBuffer, toListing, waitForField } from './field.mjs'
 
 /*
   The light interface: chosen by the reader's system alone. Every check here
@@ -29,6 +29,7 @@ async function settle(page: Page) {
 test('small text on a sheet clears WCAG AA over the brightest and the darkest of the band in light', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
+  await toListing(page)
   await waitForField(page)
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('light')
   for (const [label, pick] of [['brightest', brightestWindow], ['darkest', darkestWindow]] as const) {

@@ -32,6 +32,10 @@ export function mountListingField(host: HTMLElement, motion: Motion) {
     reducedMotion: override(motion),
   })
   follow(field, motion)
+  // Covered by the page in front of it, a moving field stops drawing until it
+  // shows again. One already held still is left alone: it draws nothing.
+  let covered = false
+  const moving = () => motion === 'playing' || (motion === undefined && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const resize = () => {
     if (hold()) field.update({ look: look() })
   }
@@ -70,7 +74,18 @@ export function mountListingField(host: HTMLElement, motion: Motion) {
   page.addEventListener('pointerleave', pass)
 
   return {
-    follow: (next: Motion) => follow(field, next),
+    follow: (next: Motion) => {
+      motion = next
+      follow(field, next)
+      if (covered && moving()) field.pause()
+    },
+    cover: (next: boolean) => {
+      if (next === covered) return
+      covered = next
+      if (!moving()) return
+      if (covered) field.pause()
+      else field.play()
+    },
     unmount: () => {
       window.removeEventListener('resize', resize)
       unsubscribeScheme()

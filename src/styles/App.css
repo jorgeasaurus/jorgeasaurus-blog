@@ -251,6 +251,7 @@
     --lightbox-scrim: rgba(232, 238, 234, 0.98);
     --lightbox-image-bg: rgba(11, 40, 24, 0.06);
 
+    --accent: var(--sprout);
     --link-ink: var(--sprout-bright);
     --marker-ink: var(--sprout);
     --toc-current-ink: var(--ink-1);
@@ -345,6 +346,7 @@
   --lightbox-scrim: rgba(232, 238, 234, 0.98);
   --lightbox-image-bg: rgba(11, 40, 24, 0.06);
 
+  --accent: var(--sprout);
   --link-ink: var(--sprout-bright);
   --marker-ink: var(--sprout);
   --toc-current-ink: var(--ink-1);

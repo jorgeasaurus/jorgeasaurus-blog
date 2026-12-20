@@ -31,8 +31,8 @@ const cases = [
   // Given both, the tag wins; a page number is dropped wherever it appears.
   ['/?category=intune&tag=jamf', '/topics/jamf', 'jamf'],
   ['/?category=career&page=3', '/topics/career', 'Career & AI'],
-  ['/?page=2', '/', 'Jorgeasaurus'],
-  ['/?page=abc', '/', 'Jorgeasaurus'],
+  ['/?page=2', '/', 'Endpoint drift, reconciled.'],
+  ['/?page=abc', '/', 'Endpoint drift, reconciled.'],
   // Other parameters stay.
   ['/?theme=classic&category=intune', '/topics/intune?theme=classic', 'Intune'],
   // What Vercel's redirect leaves behind: the hub, with the old query kept.
@@ -72,7 +72,7 @@ test('an old address reached inside the app is replaced the same way', async ({ 
   for (const [from, to, heading] of [
     ['/?tag=windows', '/topics/windows', 'Windows'],
     ['/?category=ai', '/topics/career', 'Career & AI'],
-    ['/?page=2', '/', 'Jorgeasaurus'],
+    ['/?page=2', '/', 'Endpoint drift, reconciled.'],
   ] as const) {
     await page.evaluate((url) => {
       history.pushState(null, '', url)

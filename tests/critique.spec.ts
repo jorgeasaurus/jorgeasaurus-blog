@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { decodePng, maxChannelDelta, measureBrightestGlass, measureText } from './contrast.mjs'
-import { preserveFieldBuffer, waitForField } from './field.mjs'
+import { preserveFieldBuffer, toListing, waitForField } from './field.mjs'
 
 const minimumContrast = 4.5
 
@@ -383,6 +383,7 @@ test('mobile header discloses navigation from one row', async ({ page }) => {
 test('small text on a sheet, and the tagline on the band, clear WCAG AA', async ({ page }) => {
   await preserveFieldBuffer(page.context())
   await page.goto('/')
+  await toListing(page)
   await waitForField(page)
 
   for (const selector of ['.post-card__meta', '.post-card__category', '.archive-row__date', '.category-pill']) {

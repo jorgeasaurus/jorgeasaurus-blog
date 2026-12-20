@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import SocialIcon from './SocialIcon'
 import { FieldButton } from './ListingField'
 import ThemeToggle from './ThemeToggle'
+import { jumpTo } from '../lib/scrollEngine'
 import { topicsPath } from '../lib/postSearch.mjs'
 
 const menuId = 'primary-menu'
@@ -135,7 +136,7 @@ export default function Topbar() {
       event.shiftKey ||
       event.altKey
     ) return
-    window.scrollTo(0, 0)
+    jumpTo(0)
   }
 
   function closeFromLink(event: MouseEvent<HTMLDivElement>) {

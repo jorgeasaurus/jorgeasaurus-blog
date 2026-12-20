@@ -139,3 +139,9 @@ export async function waitForField(page, timeout = 5000, band = '.listing-field'
     await page.waitForTimeout(100)
   }
 }
+
+/* The home page opens with its landing, which covers the field: what is read
+   there is read at its listing, where the page's own link to it lands. */
+export async function toListing(page) {
+  await page.locator('#field-notes').evaluate((listing) => listing.scrollIntoView())
+}

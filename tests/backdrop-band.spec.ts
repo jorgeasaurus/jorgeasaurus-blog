@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { contrastRatio, decodePng, maxChannelDelta, measureText, parseCssColor } from './contrast.mjs'
-import { drawn, graphics, preserveFieldBuffer, watchGraphics } from './field.mjs'
+import { drawn, graphics, preserveFieldBuffer, toListing, watchGraphics } from './field.mjs'
 import { siteName } from '../src/lib/pageMetadata.mjs'
 
 /*
@@ -88,6 +88,7 @@ async function open(browser: Browser, baseURL: string, colorScheme: 'dark' | 'li
 async function arrive(page: Page, path: string) {
   await page.goto(path)
   await expect(page.locator(ready[path])).toBeVisible()
+  if (path === '/') await toListing(page)
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none !important;transition:none !important}' })
   await page.evaluate(() => document.fonts.ready)
   if (!elsewhere.includes(path)) await expect.poll(async () => (await drawn(page)).lit, `the field on ${path}`).toBeGreaterThan(0)
@@ -242,7 +243,6 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
       requested.length = 0
       await arrive(page, path)
       await expect(page.locator('.listing-field canvas'), path).toHaveCount(1)
-      await expect(page.locator('canvas'), path).toHaveCount(1)
       expect(code(), path).toHaveLength(1)
       expect(photographs(), path).toEqual([])
       await expect(page.locator('footer.site-footer'), path).toHaveCount(1)
@@ -255,7 +255,7 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     await page.locator('.listing-field canvas').evaluate((canvas) => canvas.setAttribute('data-first', ''))
     requested.length = 0
     const same = async (where: string) => {
-      await expect(page.locator('canvas'), where).toHaveCount(1)
+      await expect(page.locator('.listing-field canvas'), where).toHaveCount(1)
       await expect(page.locator('.listing-field canvas[data-first]'), `${where}: the same canvas`).toHaveCount(1)
     }
     const pills = page.getByRole('group', { name: 'Category quick filters' })
@@ -326,7 +326,8 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
         const box = (element: Element | null) => element!.getBoundingClientRect().toJSON()
         const main = document.querySelector('main')!
         const content = Math.min(...[...main.children]
-          .filter((child) => getComputedStyle(child).position !== 'fixed')
+          // The landing runs edge to edge under the bar; its words start below it.
+          .filter((child) => getComputedStyle(child).position !== 'fixed' && !child.matches('.landing'))
           .map((child) => child.getBoundingClientRect())
           .filter((rect) => rect.height > 0)
           .map((rect) => rect.top))
@@ -364,7 +365,7 @@ for (const [renderer, hardware, width, height] of paths) {
     const first = await graphics(page)
     expect(first.live, 'live WebGL contexts once the field is up').toBeLessThanOrEqual(2)
     const same = async (where: string) => {
-      await expect(page.locator('canvas'), where).toHaveCount(1)
+      await expect(page.locator('.listing-field canvas'), where).toHaveCount(1)
       await expect(page.locator('.listing-field canvas[data-first]'), `${where}: the same canvas`).toHaveCount(1)
     }
 
@@ -377,6 +378,7 @@ for (const [renderer, hardware, width, height] of paths) {
       await same(`home again, trip ${trip}`)
     }
     expect((await graphics(page)).contexts, 'WebGL contexts made on the round trips').toBe(first.contexts)
+    await toListing(page)
     await expectDrifting(page, 'after the round trips')
 
     // From a post to a related one, by a pill to a hub, and by the bar to
@@ -398,6 +400,7 @@ for (const [renderer, hardware, width, height] of paths) {
     const after = await graphics(page)
     expect(after.contexts, 'WebGL contexts made from one page to the next').toBe(first.contexts)
     expect(after.live, 'live WebGL contexts').toBeLessThanOrEqual(first.live)
+    await toListing(page)
     await expectDrifting(page, 'after the pages')
     await expectRenderer(page, hardware)
     expect(errors).toEqual([])
@@ -704,7 +707,7 @@ test('a page left before the field\'s code arrives brings the field up on the ne
 
   await page.goBack()
   await expect(page.locator(ready['/'])).toBeVisible()
-  await expect(page.locator('canvas')).toHaveCount(1)
+  await expect(page.locator('.listing-field canvas')).toHaveCount(1)
   await expect(page.locator('.listing-field canvas[data-first]')).toHaveCount(1)
   await expect(fieldButton(page)).toHaveCount(1)
 })
@@ -929,6 +932,7 @@ test('on a phone the listing\'s hero sits on the field below the bar, and a post
       await page.goto(path)
       await page.locator(ready[path]).first().waitFor()
       await page.locator('.listing-field__toggle').waitFor()
+      if (path === '/') await toListing(page)
       return page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().toJSON()
         return { bar: box('.topbar'), hero: box('.listing-hero'), tagline: box('.site-tagline'), sheet: box('main .post-frame'), button: box('.listing-field__toggle') }
@@ -989,23 +993,25 @@ for (const [renderer, hardware] of renderers) {
 }
 
 /*
-  The home page opens with the site's name, its one h1, in display type on
-  the field, and the tagline under it, both above the sheet.
+  The home page's one h1 is its landing's. Its listing opens under a heading
+  of its own, in display type on the field, and the tagline under it, both
+  above the sheet.
 */
-test('the home page\'s heading is the site\'s name, set on the field with the tagline under it', async ({ page }) => {
+test('the home page\'s listing has its own heading, set on the field with the tagline under it', async ({ page }) => {
   for (const [width, height] of [[1440, 900], [390, 844], [320, 740]] as const) {
     await page.setViewportSize({ width, height })
     await arrive(page, '/')
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText(siteName)
+    await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Endpoint drift, reconciled.' })).toHaveCount(1)
+    await expect(page.getByRole('main').getByRole('heading', { level: 2, name: 'Field notes', exact: true })).toHaveCount(1)
     const read = await page.evaluate(() => {
       const element = (selector: string) => document.querySelector(selector)!
       const box = (selector: string) => element(selector).getBoundingClientRect().toJSON()
       const size = (selector: string) => Number.parseFloat(getComputedStyle(element(selector)).fontSize)
       return {
         bar: box('.topbar'), band: box('.listing-field'), sheet: box('.post-sheet'),
-        name: box('main h1'), tagline: box('main .site-tagline'),
-        nameSize: size('main h1'), taglineSize: size('main .site-tagline'),
+        name: box('#field-notes-heading'), tagline: box('main .site-tagline'),
+        nameSize: size('#field-notes-heading'), taglineSize: size('main .site-tagline'),
         overflow: document.documentElement.scrollWidth - innerWidth,
       }
     })
@@ -1050,14 +1056,14 @@ test('on the home page the name stays visible in the top bar and hero', async ({
 })
 
 /*
-  A hub opens as the home page does: the site's name in display type on the
-  field, with the tagline under it, each on the line it holds on the home
-  page, so pressing a pill moves neither. The name is painted once, there,
+  A hub opens as the home page's listing does: a line of display type on the
+  field, the site's name here, with the tagline under it, each on the line it
+  holds on the home page, so pressing a pill moves neither. The name is painted once, there,
   and not in the bar, whose link home keeps the name. The page's one h1 is
   the topic's, under the pills: the name is a line of display type, not a
   heading.
 */
-test('a hub shows the site\'s name and tagline where the home page does, painted once, and the topic\'s heading is its h1', async ({ page }) => {
+test('a hub shows the site\'s name and tagline where the home page\'s listing has its heading and tagline, painted once, and the topic\'s heading is its h1', async ({ page }) => {
   for (const [width, height] of [[1440, 900], [1024, 800], [390, 844], [320, 740]] as const) {
     await page.setViewportSize({ width, height })
     await arrive(page, '/')
@@ -1073,7 +1079,8 @@ test('a hub shows the site\'s name and tagline where the home page does, painted
     expect(await paintedNames(page), `hub at ${width}`).toEqual(['header', 'main'])
     const hub = await hero()
     for (const [index, line] of ['name', 'tagline'].entries()) {
-      for (const key of ['x', 'y', 'width', 'height'] as const) {
+      // The name and the listing's heading are different words.
+      for (const key of line === 'name' ? ['x', 'y', 'height'] as const : ['x', 'y', 'width', 'height'] as const) {
         expect(Math.abs(hub[index][key] - home[index][key]), `${line} ${key} at ${width}: ${home[index][key]} -> ${hub[index][key]}`).toBeLessThanOrEqual(1)
       }
     }
@@ -1220,7 +1227,7 @@ for (const scheme of ['dark', 'light'] as const) {
           return [...found].sort()
         })
         const expected = listing.includes(path)
-          ? [`${path === '/' ? 'h1' : 'p'}.listing-hero__name`, 'p.site-tagline'].sort()
+          ? [`${path === '/' ? 'h2' : 'p'}.listing-hero__name`, 'p.site-tagline'].sort()
           : []
         expect(bare, `${path} at ${width}`).toEqual(expected)
       }
@@ -1271,7 +1278,7 @@ for (const [renderer, hardware] of renderers) {
 */
 type Reading = [label: string, selector: string, floor: number]
 const hero: Record<string, Reading[]> = {
-  '/': [['name', 'main h1.listing-hero__name', 3], ['tagline', 'main .listing-hero .site-tagline', 4.5]],
+  '/': [['name', 'main h2.listing-hero__name', 3], ['tagline', 'main .listing-hero .site-tagline', 4.5]],
   '/topics/intune': [['name', 'main .listing-hero__name', 3], ['tagline', 'main .listing-hero .site-tagline', 4.5]],
 }
 
@@ -1451,7 +1458,7 @@ test('every post and the not-found page, at any address, draw the field and have
     await expect(page.locator(sheet), path).toBeVisible()
     if (heading) await expect(page.getByRole('main').getByRole('heading', { level: 1 }), path).toHaveText(heading)
     await expect.poll(async () => (await drawn(page)).lit, `the field on ${path}`).toBeGreaterThan(0)
-    await expect(page.locator('canvas'), path).toHaveCount(1)
+    await expect(page.locator('.listing-field canvas'), path).toHaveCount(1)
     await expect(fieldButton(page), path).toHaveCount(1)
   }
 })

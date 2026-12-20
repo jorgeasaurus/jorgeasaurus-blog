@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { decodePng } from './contrast.mjs'
+import { toListing } from './field.mjs'
 
 /*
   The fixes from the design review against production: the filters open the
@@ -40,6 +41,7 @@ test('the pills open the sheet and a pressed pill stays where it was', async ({ 
     await page.setViewportSize({ width, height })
     await page.goto('/')
     await settle(page)
+    await toListing(page)
     const order = await page.locator('.post-sheet > *').evaluateAll((nodes) => nodes.map((node) => node.className.split(' ')[0]))
     expect(order, `order at ${width}`).toEqual(['listing-tools', 'post-card', 'post-archive'])
 
@@ -48,7 +50,7 @@ test('the pills open the sheet and a pressed pill stays where it was', async ({ 
       await pill.scrollIntoViewIfNeeded()
       const box = async () => pill.evaluate((element) => {
         const rect = element.getBoundingClientRect()
-        return { x: rect.x, y: rect.y + window.scrollY, width: rect.width, height: rect.height }
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
       })
       const before = await box()
       await pill.click()
@@ -230,6 +232,7 @@ for (const scheme of ['dark', 'light'] as const) {
       for (const path of ['/', '/?category=career']) {
         await page.goto(path)
         await settle(page)
+        if (path === '/') await toListing(page)
         await page.waitForTimeout(150)
         const active = page.locator('.category-pill--active')
         const box = (await active.boundingBox())!
@@ -614,6 +617,7 @@ test('the top bar is a separate plate over the sheets, and the current page is m
 test('the whole lead is its link, a filter change is announced, and Clear filter hands focus to All', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
+  await toListing(page)
   const lead = page.locator('.post-card--featured')
   const href = await lead.locator('.post-card-link').getAttribute('href')
   const box = (await lead.boundingBox())!

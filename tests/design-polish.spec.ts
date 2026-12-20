@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { readingMinutesBySlug } from '../src/generated/readingMinutes'
 import { decodePng } from './contrast.mjs'
+import { toListing } from './field.mjs'
 
 const post = 'powershell-try-catch-misses-errors'
 
@@ -36,8 +37,10 @@ test('the reading time is given once: by the byline, or from 1320px by the readi
 // code, its language label and Copy, an article's dates, the lead's meta
 // line, the tag line and an archive row's date. Capitals are kept for the
 // code labels and the article's dates. Every other label is in the sans.
-const monoAllowed = 'pre, code, kbd, .code-block__header, .post-card-date, .post-card__meta, .post-tags, .archive-row__date, .brand-prompt'
-const capsAllowed = '.code-block__header, .post-card-date'
+// The landing's dials are the one other place, read like an instrument.
+const dials = '.converge__meter, .plane__readout'
+const monoAllowed = `pre, code, kbd, .code-block__header, .post-card-date, .post-card__meta, .post-tags, .archive-row__date, .brand-prompt, ${dials}, .plane__steps h3 > span, .plane__count`
+const capsAllowed = `.code-block__header, .post-card-date, ${dials}`
 
 test('small monospace capitals are kept for code and dates', async ({ page }) => {
   const paths = ['/', '/topics/intune', '/?tag=windows', '/topics', `/${post}`, '/intune-deployments-schedule-the-rollout', '/ai-agents-changed-how-i-build-things', '/projects', '/about']
@@ -172,7 +175,8 @@ for (const [name, path, sheet] of [['an article', `/${post}`, '.post-frame'], ['
     await page.goto(path)
     await expect(page.locator(sheet)).toBeVisible()
     await page.addStyleTag({ content: '*,*::before,*::after{animation:none !important;transition:none !important}' })
-    await page.evaluate(() => window.scrollTo(0, 1200))
+    if (path === '/') await toListing(page)
+    await page.evaluate(() => window.scrollBy(0, 1200))
     const points = await page.locator(sheet).evaluate((element) => {
       const rect = element.getBoundingClientRect()
       const y = Math.round(window.innerHeight / 2)

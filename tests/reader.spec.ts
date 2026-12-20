@@ -51,12 +51,12 @@ test('category chips are the one category filter beside the search box: no dropd
   await expect(page).toHaveURL(/\/$/)
 })
 
-test('homepage leads with the name and the latest note', async ({ page }) => {
+test('homepage opens with its landing, then the latest note', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Jorgeasaurus' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Endpoint drift, reconciled.' })).toBeVisible()
   await expect(page.locator('.hero-panel')).toHaveCount(0)
   await expect(page.getByText('Learn. Build. Automate.')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Posts', exact: true })).toHaveCount(1)
+  await expect(page.getByRole('heading', { level: 2, name: 'Field notes', exact: true })).toHaveCount(1)
   const card = page.locator('.post-card--featured')
   await expect(card).not.toContainText('Latest dispatch')
   await expect(card).not.toContainText(/No\. \d+/)

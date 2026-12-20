@@ -79,7 +79,7 @@ async function postHead(page: Page, post: typeof firstPost) {
 }
 
 async function homeHead(page: Page) {
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Jorgeasaurus')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Endpoint drift, reconciled.')
   await meta(page, 'name="robots"', 'index,follow')
   await meta(page, 'property="og:type"', 'website')
   await meta(page, 'property="og:image"', `${origin}/images/social-card.png`)

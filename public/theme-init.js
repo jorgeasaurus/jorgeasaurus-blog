@@ -12,4 +12,11 @@
   } catch {
     // Follow the system color scheme when storage is unavailable.
   }
+  // The built home page opens with its landing. A link to a search shows the
+  // listing alone, so keep the landing from being drawn before the script
+  // takes it away (src/styles/landing.css, src/pages/Home.tsx).
+  var page = window.location
+  if (page.pathname === '/' && (new URLSearchParams(page.search).get('q') || '').trim()) {
+    document.documentElement.dataset.search = ''
+  }
 })()

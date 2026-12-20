@@ -20,7 +20,7 @@ test('the reader is the only interface', async ({ page }) => {
   const messages = watchThemeErrors(page)
   await page.goto('/')
   await expectReader(page)
-  await expect(page.getByRole('heading', { level: 1, name: 'Jorgeasaurus' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Endpoint drift, reconciled.' })).toBeVisible()
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.jorgeasaur.us/')
   expect(await page.evaluate(() => localStorage.getItem('blog-theme'))).toBeNull()
   expect(await page.evaluate(() => document.cookie)).not.toContain('blog-theme')
@@ -48,7 +48,7 @@ test('a stored admin preference renders the reader', async ({ page }) => {
   })
   await page.goto('/')
   await expectReader(page)
-  await expect(page.getByRole('heading', { level: 1, name: 'Jorgeasaurus' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Endpoint drift, reconciled.' })).toBeVisible()
 })
 
 test('blocked storage still renders the reader', async ({ context, page, baseURL }) => {
