@@ -8,6 +8,7 @@ import powershell from 'highlight.js/lib/languages/powershell'
 import { optimizedSrc } from './src/lib/optimizedImage.mjs'
 import { headingIds, resolveAnchor } from './src/lib/anchors.mjs'
 import { previewBuiltPages } from './scripts/lib/preview-built-pages.mjs'
+import { analyticsInitAsset } from './scripts/lib/analytics-init-asset.mjs'
 import { themeInitAsset } from './scripts/lib/theme-init-asset.mjs'
 
 interface MdxNode {
@@ -180,6 +181,7 @@ export default defineConfig({
     },
     react(),
     themeInitAsset(),
+    analyticsInitAsset(),
     previewBuiltPages(),
   ],
   // scripts/generate-post-html.mjs reads the manifest to module-preload each
