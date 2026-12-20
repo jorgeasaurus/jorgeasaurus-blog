@@ -43,7 +43,7 @@ export async function GET() {
 
 export async function POST(request) {
   const origin = request.headers.get('origin')
-  const host = request.headers.get('host')
+  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host')
   if (!isAllowedOrigin(origin, host)) {
     return json({ count: null, message: 'Forbidden origin.' }, { status: 403 })
   }
