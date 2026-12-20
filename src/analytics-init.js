@@ -1,8 +1,10 @@
 /*
   Google Analytics 4 loads once the page has loaded and the browser is idle,
   so it stays out of the first paint. The queue below exists as soon as this
-  script runs, so nothing pushed before the tag arrives is lost. Client-side
-  navigations send a page_view after the route title is written.
+  script runs, so nothing pushed before the tag arrives is lost. The landing
+  page_view is queued at boot with the address captured then. Later
+  client-side navigations send a page_view after the route title is written.
+  Hash-only changes, such as article outline links, are not page views.
 */
 (function () {
   var measurementId = 'G-C1DN56HMMV'
@@ -13,37 +15,61 @@
   window.gtag = gtag
   gtag('js', new Date())
 
-  function sendPageView() {
+  function pagePath() {
+    return location.pathname + location.search
+  }
+
+  function pageLocation() {
+    return location.origin + pagePath()
+  }
+
+  function sendPageView(title, path, href) {
     gtag('event', 'page_view', {
-      page_title: document.title,
-      page_location: location.href,
-      page_path: location.pathname + location.search,
+      page_title: title,
+      page_location: href,
+      page_path: path,
     })
   }
 
+  var landingTitle = document.title
+  var landingPath = pagePath()
+  var landingLocation = pageLocation()
+  sendPageView(landingTitle, landingPath, landingLocation)
+
   function trackClientRoutes() {
-    var last = location.href
+    var last = landingPath
+    var pending = 0
+    var flushPending = null
     function send() {
-      if (location.href === last) return
-      last = location.href
-      sendPageView()
+      var path = pagePath()
+      if (path === last) return
+      last = path
+      sendPageView(document.title, path, pageLocation())
     }
     function schedule() {
+      if (flushPending) flushPending()
+      var token = ++pending
       var previous = document.title
       var done = false
+      var observer
       function finish() {
-        if (done) return
+        if (done || token !== pending) return
         done = true
+        flushPending = null
         observer.disconnect()
         send()
       }
-      var observer = new MutationObserver(function () {
+      flushPending = finish
+      observer = new MutationObserver(function () {
         if (document.title !== previous) finish()
       })
       var title = document.querySelector('title')
       if (title) observer.observe(title, { childList: true, characterData: true, subtree: true })
-      setTimeout(finish, 100)
+      // Pages whose title stays the same still record a view after this wait.
+      // Lazy routes can keep the previous title until their chunk commits.
+      setTimeout(finish, 2000)
     }
+    if (pagePath() !== last) schedule()
     var push = history.pushState
     var replace = history.replaceState
     history.pushState = function () {
@@ -60,7 +86,12 @@
   }
 
   function load() {
-    gtag('config', measurementId)
+    gtag('config', measurementId, {
+      send_page_view: false,
+      page_title: landingTitle,
+      page_location: landingLocation,
+      page_path: landingPath,
+    })
     trackClientRoutes()
     var script = document.createElement('script')
     script.async = true
