@@ -88,6 +88,10 @@ The template alias is `newsletter-adhoc`. It includes `SUBJECT`, `PREHEADER`, `E
 
 GitHub Actions uses the same three values as repository secrets. On pushes to `main`, `.github/workflows/newsletter-draft.yml` uses `scripts/resolve-newsletter-draft.mjs` and creates a draft only when the diff adds exactly one post slug; edits or ambiguous pushes should use `workflow_dispatch` with a slug. It waits for `https://www.jorgeasaur.us/<slug>`, creates a Resend Broadcast draft, then tags `newsletter-draft/<slug>` to avoid duplicate drafts. Send the draft manually from Resend Broadcasts.
 
+## Visit Counter
+
+The footer shows a site-wide visit counter backed by `/api/visits` and Upstash Redis (or Vercel KV). Connect an Upstash Redis database to the Vercel project via **Storage → Marketplace → Upstash Redis** (which injects `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN`). Optional: set `VISITS_COUNTER_KEY` (defaults to `visits:total`). When those variables are not set, `/api/visits` returns `{ count: null, configured: false }` and the footer omits the counter cleanly.
+
 ## Project Structure
 
 - `src/content/` contains post metadata, MDX posts, and post image mappings.

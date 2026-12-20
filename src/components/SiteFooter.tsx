@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom'
 import SocialIcon from './SocialIcon'
+import VisitCounter from './VisitCounter'
 import { person } from '../lib/person.mjs'
 import { youtubeLinkFrom } from '../lib/youtube.mjs'
 
@@ -46,6 +47,7 @@ export default function SiteFooter({ campaign }: { campaign?: string }) {
           </a>
         </li>
       </ul>
+      <VisitCounter />
     </footer>
   )
 }
