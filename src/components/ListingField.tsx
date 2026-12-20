@@ -122,6 +122,7 @@ export default function ListingField({ children }: { children: ReactNode }) {
       if (idle) cancelIdleCallback(idle)
       if (timer) window.clearTimeout(timer)
       unmount?.()
+      setField(undefined)
     }
   }, [wanted])
 

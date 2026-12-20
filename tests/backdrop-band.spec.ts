@@ -227,6 +227,20 @@ test('a phone-sized window does not fetch or draw the listing field', async ({ p
   }
 })
 
+test('crossing the phone breakpoint tears the field down and remounts it before the button returns', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await arrive(page, '/')
+  await expect(fieldButton(page)).toHaveCount(1)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(fieldButton(page)).toHaveCount(0)
+  await expect(page.locator('.listing-field canvas')).toHaveCount(0)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(page.locator('.listing-field canvas')).toHaveCount(1)
+  await expect(fieldButton(page)).toHaveCount(1)
+  await fieldButton(page).click()
+  await expect(page.getByRole('button', { name: 'Play background animation' })).toBeVisible()
+})
+
 for (const [width, height] of [[1440, 900]] as const) {
   /*
     Every page of the site fetches the field's code once it is up; the
