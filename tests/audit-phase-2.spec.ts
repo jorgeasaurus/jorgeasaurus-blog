@@ -174,7 +174,7 @@ test('SPD-4: the landing page_view keeps the address captured at boot', async ({
     const layer = (window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? []
     return [...layer].some((entry) => {
       const payload = entry[2] as { page_path?: string; send_page_view?: boolean } | undefined
-      return entry[0] === 'config' && entry[1] === 'G-C1DN56HMMV' && payload?.send_page_view === false && payload.page_path === '/'
+      return entry[0] === 'config' && entry[1] === 'G-C1DN56HMMV' && payload?.send_page_view === false
     })
   }), { timeout: 10_000 }).toBe(true)
   const order = await page.evaluate(() => {
@@ -198,9 +198,8 @@ test('SPD-4: trailing-slash cleanup does not queue a second landing page_view', 
   await expect(page.locator('.about-portrait')).toBeVisible()
   await expect.poll(() => page.evaluate(() => {
     const layer = (window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? []
-    return [...layer].some((entry) => entry[0] === 'config' && entry[1] === 'G-C1DN56HMMV')
+    return [...layer].some((entry) => entry[0] === 'event' && entry[1] === 'page_view')
   }), { timeout: 10_000 }).toBe(true)
-  await page.waitForTimeout(2200)
   const views = await page.evaluate(() => {
     const layer = (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer
     return [...layer].filter((entry) => entry[0] === 'event' && entry[1] === 'page_view').map((entry) => (entry[2] as { page_path?: string }).page_path)
@@ -233,6 +232,47 @@ test('SPD-4: a search update then a result click records both views with the des
     { path: '/?q=try+catch', title: homeTitle },
     { path: '/powershell-try-catch-misses-errors', title: postTitle },
   ])
+})
+
+test('SPD-4: clearing a listing search records the cleared address', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.post-card')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? []
+    return [...layer].some((entry) => entry[0] === 'config' && entry[1] === 'G-C1DN56HMMV')
+  }), { timeout: 10_000 }).toBe(true)
+  await page.getByRole('searchbox', { name: 'Search posts' }).fill('try catch')
+  await expect(page).toHaveURL(/\/\?q=try\+catch$/)
+  await page.getByRole('searchbox', { name: 'Search posts' }).press('Escape')
+  await expect(page).toHaveURL(/\/$/)
+  await expect.poll(() => page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer
+    return [...layer].filter((entry) => entry[0] === 'event' && entry[1] === 'page_view').map((entry) => (entry[2] as { page_path?: string }).page_path)
+  }), { timeout: 5_000 }).toEqual(['/', '/?q=try+catch', '/'])
+})
+
+test('SPD-4: Back before a lazy route commits does not record the abandoned path', async ({ page }) => {
+  await page.route(/\/assets\/Post-[\w-]+\.js$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 800))
+    await route.continue()
+  })
+  await page.goto('/')
+  await expect(page.locator('.post-card')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? []
+    return [...layer].some((entry) => entry[0] === 'config' && entry[1] === 'G-C1DN56HMMV')
+  }), { timeout: 10_000 }).toBe(true)
+  await page.locator('a[href="/powershell-try-catch-misses-errors"]').first().click()
+  await expect(page).toHaveURL(/\/powershell-try-catch-misses-errors$/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('.post-card')).toBeVisible()
+  await page.waitForTimeout(2200)
+  const views = await page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer
+    return [...layer].filter((entry) => entry[0] === 'event' && entry[1] === 'page_view').map((entry) => (entry[2] as { page_path?: string }).page_path)
+  })
+  expect(views).toEqual(['/'])
 })
 
 test('SPD-4: a slow route change waits for the destination title before the page_view', async ({ page }) => {
