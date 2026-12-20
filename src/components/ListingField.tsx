@@ -10,7 +10,8 @@ import type { Motion } from '../lib/listingField'
   keeps drifting; the button is each page's own (FieldButton, in PageShell),
   where it follows the navigation in the tab order. The built page carries
   the field's element empty; the field's code is its own chunk, fetched once
-  the page is up. The button comes with the field.
+  the page has loaded and the browser is idle. The button comes with the
+  field. A phone-sized window skips the chunk.
 
   The reader's choice is kept only where it differs from what the system
   asks (still under reduced motion, moving otherwise), and it ends when the
@@ -19,6 +20,7 @@ import type { Motion } from '../lib/listingField'
 */
 const motionKey = 'listing-field-motion'
 const reducedQuery = '(prefers-reduced-motion: reduce)'
+const compactQuery = '(max-width: 767px)'
 
 interface FieldControl {
   playing: boolean
@@ -28,15 +30,28 @@ interface FieldControl {
 // The button's state once the field is up; null until then.
 const FieldContext = createContext<FieldControl | null>(null)
 
-function subscribeReduced(onChange: () => void) {
-  const media = window.matchMedia(reducedQuery)
+function subscribeMedia(query: string, onChange: () => void) {
+  const media = window.matchMedia(query)
   media.addEventListener('change', onChange)
   return () => media.removeEventListener('change', onChange)
 }
 
+function subscribeReduced(onChange: () => void) {
+  return subscribeMedia(reducedQuery, onChange)
+}
+
+function subscribeFieldGate(onChange: () => void) {
+  return subscribeMedia(compactQuery, onChange)
+}
+
 const reducedNow = () => window.matchMedia(reducedQuery).matches
+const compactNow = () => window.matchMedia(compactQuery).matches
+// Skip the canvas on a phone-sized window. Reduced motion still draws a
+// still frame on a wide window, and the reader can play it.
+const fieldWantedNow = () => !compactNow()
 // The button is drawn only once the field is up and the page hydrated.
 const reducedInBuiltHtml = () => false
+const fieldWantedInBuiltHtml = () => false
 
 // Storage the browser blocks throws; the choice then lasts as long as the page.
 function storedMotion(): Motion {
@@ -62,6 +77,7 @@ export default function ListingField({ children }: { children: ReactNode }) {
   const [field, setField] = useState<{ follow: (motion: Motion) => void }>()
   const [motion, setMotion] = useState<Motion>()
   const reduced = useSyncExternalStore(subscribeReduced, reducedNow, reducedInBuiltHtml)
+  const wanted = useSyncExternalStore(subscribeFieldGate, fieldWantedNow, fieldWantedInBuiltHtml)
   const follow = useRef<(motion: Motion) => void>(undefined)
 
   // A change in the system's setting is newer than the reader's choice.
@@ -72,43 +88,59 @@ export default function ListingField({ children }: { children: ReactNode }) {
   }), [])
 
   useEffect(() => {
+    if (!wanted) return
     let unmount: (() => void) | undefined
     let left = false
-    void import('../lib/listingField').then(({ mountListingField }) => {
-      if (left || !host.current) return
-      // A kept choice the system now asks for anyway is no longer a choice.
-      let stored = storedMotion()
-      if (stored && (stored === 'paused') === reducedNow()) {
-        stored = undefined
-        storeMotion(undefined)
-      }
-      const mounted = mountListingField(host.current, stored)
-      unmount = mounted.unmount
-      follow.current = mounted.follow
-      setMotion(stored)
-      setField(mounted)
-    })
+    let idle = 0
+    let timer = 0
+    const mount = () => {
+      void import('../lib/listingField').then(({ mountListingField }) => {
+        if (left || !host.current) return
+        // A kept choice the system now asks for anyway is no longer a choice.
+        let stored = storedMotion()
+        if (stored && (stored === 'paused') === reducedNow()) {
+          stored = undefined
+          storeMotion(undefined)
+        }
+        const mounted = mountListingField(host.current, stored)
+        unmount = mounted.unmount
+        follow.current = mounted.follow
+        setMotion(stored)
+        setField(mounted)
+      })
+    }
+    const whenIdle = () => {
+      if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(mount, { timeout: 2000 })
+      else timer = setTimeout(mount, 200)
+    }
+    if (document.readyState === 'complete') whenIdle()
+    else window.addEventListener('load', whenIdle, { once: true })
     return () => {
       left = true
       follow.current = undefined
+      window.removeEventListener('load', whenIdle)
+      if (idle) cancelIdleCallback(idle)
+      if (timer) window.clearTimeout(timer)
       unmount?.()
+      setField(undefined)
     }
-  }, [])
+  }, [wanted])
 
+  const active = wanted ? field : undefined
   const systemPlays = !reduced
   const playing = motion ? motion === 'playing' : systemPlays
   const toggle = () => {
     const next = playing ? 'paused' : 'playing'
     const chosen = (next === 'playing') === systemPlays ? undefined : next
     storeMotion(chosen)
-    field?.follow(chosen)
+    active?.follow(chosen)
     setMotion(chosen)
   }
 
   return (
     <>
       <div ref={host} className="listing-field" aria-hidden="true" />
-      <FieldContext value={field ? { playing, toggle } : null}>{children}</FieldContext>
+      <FieldContext value={active ? { playing, toggle } : null}>{children}</FieldContext>
     </>
   )
 }

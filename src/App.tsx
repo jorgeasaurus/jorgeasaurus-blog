@@ -1,13 +1,11 @@
 import { Navigate, Outlet, Routes, Route } from 'react-router-dom'
 import { Analytics } from '@vercel/analytics/react'
 import { Suspense } from 'react'
-import Home from './pages/Home.tsx'
 import NotFound from './pages/NotFound.tsx'
 import RouteLoading from './components/RouteLoading.tsx'
 import ListingField from './components/ListingField.tsx'
 import SocialCard from './pages/SocialCard.tsx'
-import Topics from './pages/Topics.tsx'
-import { About, Post, Projects } from './routes.ts'
+import { About, Home, Post, Projects, Topics } from './routes.ts'
 
 // The pages, under whichever router renders them: the browser's (main.tsx)
 // or the build's, which writes each page's HTML (entry-server.tsx). The

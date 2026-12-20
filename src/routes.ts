@@ -2,9 +2,9 @@ import { createElement, use, type ComponentType } from 'react'
 import NotFound from './pages/NotFound.tsx'
 
 /*
-  The article reader, About and Projects are each their own chunk, so the
-  listing's script does not carry them (SPD-4). The social card page is half
-  a kilobyte and stays in the main script.
+  The listing, topic index, article reader, About and Projects are each
+  their own chunk, so a page's script does not carry the others (SPD-4).
+  The social card page is half a kilobyte and stays in the main script.
 
   A route renders its page as soon as the chunk is in. Until then it suspends:
   the router navigates inside a transition, so the page being left stays on
@@ -69,6 +69,8 @@ function lazyRoute(load: () => Promise<RouteModule>): LazyRoute {
   return Object.assign(Route, { preload })
 }
 
+export const Home = lazyRoute(() => import('./pages/Home.tsx'))
+export const Topics = lazyRoute(() => import('./pages/Topics.tsx'))
 export const Post = lazyRoute(() =>
   Promise.all([import('./pages/Post.tsx'), import('./pages/postContent.ts')])
     .then(([page, content]) => ({ default: page.default, prepare: content.prepare })))
@@ -76,11 +78,11 @@ export const About = lazyRoute(() => import('./pages/About.tsx'))
 export const Projects = lazyRoute(() => import('./pages/Projects.tsx'))
 
 // Paths, as App.tsx routes them, to the chunk they need (none for the pages
-// in the main script).
+// in the main script). Topic hubs reuse the listing.
 const pages: Record<string, LazyRoute | undefined> = {
-  '': undefined,
+  '': Home,
   '/social-card': undefined,
-  '/topics': undefined,
+  '/topics': Topics,
   '/about': About,
   '/projects': Projects,
 }
@@ -91,6 +93,10 @@ const pages: Record<string, LazyRoute | undefined> = {
  */
 export function preloadRoute(pathname: string): Promise<boolean> {
   const path = pathname.toLowerCase().replace(/\/+$/, '')
-  const page = path in pages ? pages[path] : /^\/(?:post\/)?[^/]+$/.test(path) ? Post : undefined
+  const page = path in pages
+    ? pages[path]
+    : path.startsWith('/topics/')
+      ? Home
+      : /^\/(?:post\/)?[^/]+$/.test(path) ? Post : undefined
   return page ? page.preload(pathname) : Promise.resolve(true)
 }

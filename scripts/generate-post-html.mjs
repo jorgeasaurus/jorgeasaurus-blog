@@ -75,11 +75,12 @@ const modulePreloads = (...sources) => {
 const routeSources = {
   about: ['src/pages/About.tsx'],
   projects: ['src/pages/Projects.tsx'],
+  topics: ['src/pages/Topics.tsx'],
 }
 
 const [template, posts] = await Promise.all([readFile(indexPath, 'utf8'), loadPostsWithModified()])
 const pages = [
-  { path: 'index.html', route: '/', metadata: getPageMetadata('home') },
+  { path: 'index.html', route: '/', metadata: { ...getPageMetadata('home'), modulePreloads: modulePreloads('src/pages/Home.tsx') } },
   ...['about', 'projects', 'topics', 'social-card'].map((kind) => ({
     path: `${kind}/index.html`,
     route: `/${kind}`,
@@ -97,7 +98,7 @@ const pages = [
   ...buildTopics(posts).map((topic) => ({
     path: `${topic.path.slice(1)}/index.html`,
     route: topic.path,
-    metadata: getPageMetadata('topic', { topic }),
+    metadata: { ...getPageMetadata('topic', { topic }), modulePreloads: modulePreloads('src/pages/Home.tsx') },
   })),
   // Rendered from a path only the catch-all route matches.
   { path: '404.html', route: null, renderPath: '/404/not-found', metadata: getPageMetadata('not-found') },

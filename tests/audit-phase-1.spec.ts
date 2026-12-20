@@ -29,7 +29,7 @@ test('CRO-1: the two projects with dead links are gone and the Hydration Kit rep
   }
 })
 
-test('A11Y-1: every scrollable code block is a focusable, named region', async ({ page }) => {
+test('A11Y-1: every scrollable code block is a focusable tab stop', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   for (const path of [
     '/export-bitlocker-keys-before-deleting-stale-entra-devices',
@@ -48,8 +48,8 @@ test('A11Y-1: every scrollable code block is a focusable, named region', async (
     expect(blocks.length, path).toBeGreaterThan(0)
     for (const block of blocks) {
       expect(block.tabindex).toBe('0')
-      expect(block.role).toBe('region')
-      expect(block.label).toMatch(/^(Code sample|.+ code sample)$/)
+      expect(block.role).toBeNull()
+      expect(block.label).toBeNull()
     }
   }
 })

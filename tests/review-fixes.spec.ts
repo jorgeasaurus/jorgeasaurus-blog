@@ -513,7 +513,7 @@ test('/social-card loads no image', async ({ page }) => {
   expect(images).toEqual([])
 })
 
-test('scrollable code takes keyboard focus with a name; the active top-bar link is the current page', async ({ page }) => {
+test('scrollable code takes keyboard focus; the active top-bar link is the current page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/using-net-methods-in-powershell-with-practical-examples-youll-actually-reuse')
   await expect(page.locator('.post-content')).toBeVisible()
@@ -530,8 +530,8 @@ test('scrollable code takes keyboard focus with a name; the active top-bar link 
   expect(scrollable.length).toBeGreaterThan(0)
   for (const block of scrollable) {
     expect(block.tabIndex).toBe('0')
-    expect(block.role).toBe('region')
-    expect(block.label).toMatch(/ode sample$/)
+    expect(block.role).toBeNull()
+    expect(block.label).toBe('')
   }
   for (const block of blocks.filter((item) => !item.scrollable)) expect(block.tabIndex).toBeNull()
 

@@ -721,7 +721,7 @@ test('the search box is labelled, takes the keyboard, and Escape clears it', asy
 })
 
 test('a search typed before the script runs is kept when the page hydrates', async ({ page }) => {
-  await page.route(/\/assets\/.*\.js$/, async (route) => {
+  await page.route(/\/assets\/(?!theme-init-).*\.js$/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500))
     await route.continue()
   })
@@ -735,7 +735,7 @@ test('a search typed before the script runs is kept when the page hydrates', asy
 })
 
 test('on a search address, the address wins over text typed before the script runs, and stays', async ({ page }) => {
-  await page.route(/\/assets\/.*\.js$/, async (route) => {
+  await page.route(/\/assets\/(?!theme-init-).*\.js$/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500))
     await route.continue()
   })
