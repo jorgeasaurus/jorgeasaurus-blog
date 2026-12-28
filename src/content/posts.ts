@@ -2,6 +2,15 @@ import { type PostMeta } from '../lib/posts'
 
 const posts: PostMeta[] = [
   {
+    slug: 'allowlist-vs-code-mcp-servers-with-intune',
+    category: 'intune',
+    title: 'Allowlist VS Code MCP servers on managed devices with Intune',
+    date: '2026-12-29',
+    description:
+      'Allowlist MCP servers in VS Code with Copilot managed settings and Intune Remediations, and check which agent harness enforces the list.',
+    tags: ['vscode', 'intune', 'powershell', 'windows', 'remediations'],
+  },
+  {
     slug: 'intune-software-compliance-local-ai-agents',
     category: 'intune',
     title: 'Intune software compliance for local AI agents',
