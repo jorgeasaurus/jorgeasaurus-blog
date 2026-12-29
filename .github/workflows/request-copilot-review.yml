@@ -2,14 +2,14 @@ name: Request Copilot review
 
 on:
   pull_request:
-    types: [synchronize]
+    types: [opened, ready_for_review, synchronize]
 
 permissions:
   pull-requests: write
 
 jobs:
   request:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - name: Request Copilot pull request review

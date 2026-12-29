@@ -15,7 +15,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: newsletter-draft-${{ github.event_name == 'workflow_dispatch' && inputs.slug || github.sha }}
@@ -25,22 +25,25 @@ jobs:
   draft:
     name: Create Resend draft
     runs-on: ubuntu-latest
+    outputs:
+      should_tag: ${{ steps.draft-result.outputs.should_tag }}
+      tag: ${{ steps.post.outputs.tag }}
     env:
       SITE_URL: https://www.jorgeasaur.us
     steps:
       - name: Check out repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Set up Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Check newsletter scripts
         run: npm run check:js
@@ -55,30 +58,33 @@ jobs:
       - name: Check draft tag
         id: draft-tag
         if: steps.post.outputs.skip != 'true'
+        env:
+          POST_TAG: ${{ steps.post.outputs.tag }}
+          POST_SLUG: ${{ steps.post.outputs.slug }}
         run: |
           set -euo pipefail
 
           git fetch --tags --force
 
-          if git rev-parse -q --verify "refs/tags/${{ steps.post.outputs.tag }}" >/dev/null; then
+          if git rev-parse -q --verify "refs/tags/${POST_TAG}" >/dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Draft tag already exists for ${{ steps.post.outputs.slug }}."
+            echo "Draft tag already exists for ${POST_SLUG}."
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Wait for production post
         if: steps.post.outputs.skip != 'true' && steps.draft-tag.outputs.exists != 'true'
+        env:
+          POST_URL: ${{ steps.post.outputs.url }}
         run: |
           set -euo pipefail
 
-          URL="${{ steps.post.outputs.url }}"
-
           for attempt in {1..60}; do
-            STATUS="$(curl -sSL -o /tmp/newsletter-post.html -w "%{http_code}" "$URL" || true)"
+            STATUS="$(curl -sSL -o /tmp/newsletter-post.html -w "%{http_code}" "$POST_URL" || true)"
 
             if [ "$STATUS" = "200" ] && grep -q "<title>" /tmp/newsletter-post.html; then
-              echo "Production post is live: $URL"
+              echo "Production post is live: $POST_URL"
               exit 0
             fi
 
@@ -86,7 +92,7 @@ jobs:
             sleep 10
           done
 
-          echo "Timed out waiting for production post: $URL" >&2
+          echo "Timed out waiting for production post: $POST_URL" >&2
           exit 1
 
       - name: Create Resend broadcast draft
@@ -95,14 +101,41 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           NEWSLETTER_SEGMENT_ID: ${{ secrets.NEWSLETTER_SEGMENT_ID }}
           NEWSLETTER_FROM: ${{ secrets.NEWSLETTER_FROM }}
-        run: npm run newsletter:latest -- --draft --slug "${{ steps.post.outputs.slug }}"
+          POST_SLUG: ${{ steps.post.outputs.slug }}
+        run: npm run newsletter:latest -- --draft --slug "$POST_SLUG"
+
+      - name: Record draft status
+        id: draft-result
+        run: |
+          if [ "${SKIP}" != "true" ] && [ "${EXISTS}" != "true" ]; then
+            echo "should_tag=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_tag=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          SKIP: ${{ steps.post.outputs.skip }}
+          EXISTS: ${{ steps.draft-tag.outputs.exists }}
+
+  tag:
+    name: Tag drafted post
+    needs: draft
+    if: needs.draft.outputs.should_tag == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Tag drafted post
-        if: steps.post.outputs.skip != 'true' && steps.draft-tag.outputs.exists != 'true'
+        env:
+          POST_TAG: ${{ needs.draft.outputs.tag }}
         run: |
           set -euo pipefail
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag "${{ steps.post.outputs.tag }}"
-          git push origin "refs/tags/${{ steps.post.outputs.tag }}"
+          git tag "$POST_TAG"
+          git push origin "refs/tags/${POST_TAG}"
