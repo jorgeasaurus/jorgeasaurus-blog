@@ -39,3 +39,11 @@ test('security headers: built pages load hashed analytics-init and do not mentio
     assert.equal(html.includes('src="/analytics-init.js"'), false, file)
   }
 })
+
+test('security headers: vercel.json sends Strict-Transport-Security on /(.*)', () => {
+  const hsts = headers
+    .find(({ source }) => source === '/(.*)')
+    ?.headers.find(({ key }) => key === 'Strict-Transport-Security')?.value
+  assert.ok(hsts, 'vercel.json sends no Strict-Transport-Security header for /(.*)')
+  assert.match(hsts, /max-age=\d+/u)
+})

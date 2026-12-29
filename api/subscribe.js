@@ -1,4 +1,6 @@
 import { createResend, subscribeContactToSegment } from '../lib/resend.mjs'
+import { checkSubscribeRateLimit } from '../lib/rate-limit.mjs'
+import { isAllowedOrigin } from '../lib/visits.mjs'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -23,6 +25,14 @@ export async function OPTIONS() {
 }
 
 export async function POST(request) {
+  const origin = request.headers.get('origin')
+  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host')
+  const fetchSite = request.headers.get('sec-fetch-site')
+
+  if (!isAllowedOrigin(origin, host) || (fetchSite && fetchSite !== 'same-origin')) {
+    return json({ message: 'Forbidden origin.' }, { status: 403 })
+  }
+
   let payload
 
   try {
@@ -41,6 +51,25 @@ export async function POST(request) {
 
   if (!emailPattern.test(email) || email.length > 254) {
     return json({ message: 'Send a valid email address.' }, { status: 400 })
+  }
+
+  try {
+    const rateLimit = await checkSubscribeRateLimit(request)
+    if (!rateLimit.allowed) {
+      return json(
+        { message: 'Too many signup attempts. Try again in a few minutes.' },
+        {
+          status: 429,
+          headers: {
+            'retry-after': String(rateLimit.retryAfterSeconds),
+          },
+        }
+      )
+    }
+  } catch (error) {
+    console.error('newsletter_signup_rate_limit_error', {
+      message: error.message,
+    })
   }
 
   const apiKey = process.env.RESEND_API_KEY
