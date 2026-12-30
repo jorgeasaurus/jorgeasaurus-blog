@@ -2,6 +2,15 @@ import { type PostMeta } from '../lib/posts'
 
 const posts: PostMeta[] = [
   {
+    slug: 'i-write-zero-code-now',
+    category: 'career',
+    title: 'I write zero code now',
+    date: '2026-12-30',
+    description:
+      'AI agents need less steering and correction from me. I am more productive and write no code, and I am not sure how long an IT admin like me is still needed.',
+    tags: ['ai', 'career', 'it-admin', 'automation'],
+  },
+  {
     slug: 'allowlist-vs-code-mcp-servers-with-intune',
     category: 'intune',
     title: 'Allowlist VS Code MCP servers on managed devices with Intune',
