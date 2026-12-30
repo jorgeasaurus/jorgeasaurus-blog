@@ -16,6 +16,7 @@ import type { Topic } from '../lib/topics.mjs'
 import posts from '../content/posts'
 import { siteName, siteTagline } from '../lib/pageMetadata.mjs'
 import PageShell from '../components/PageShell'
+import BrandMark from '../components/BrandMark'
 
 const allPosts = sortPostsByDate(posts)
 
@@ -66,10 +67,22 @@ function Listing({ topic }: { topic?: Topic }) {
     <PageShell>
       <section className="content-area">
         <div className="listing-hero">
-          {topic
-            ? <p className="listing-hero__name">{siteName}</p>
-            : <h1 className="listing-hero__name">{siteName}</h1>}
-          <p className="site-tagline">{siteTagline}</p>
+          <div className="listing-hero__top">
+            {topic
+              ? <p className="listing-hero__name">{siteName}</p>
+              : <h1 className="listing-hero__name">{siteName}</h1>}
+            <BrandMark className="listing-hero__mark" />
+          </div>
+          <div className="listing-hero__stamp-row">
+            <span className="brand-pill">Field Notes</span>
+            <span className="listing-hero__dash" aria-hidden="true">&mdash;</span>
+            <p className="site-tagline">{siteTagline}</p>
+          </div>
+          <div className="listing-hero__meta" aria-hidden="true">
+            <span>Endpoint Systems Dept.</span>
+            <span>Microsoft MVP</span>
+            <span>&copy; 2026 Jorgeasaurus</span>
+          </div>
         </div>
         {!topic && <h2 className="visually-hidden">Posts</h2>}
         <div className="post-sheet">

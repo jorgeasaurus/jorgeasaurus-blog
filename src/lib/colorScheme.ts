@@ -8,7 +8,7 @@
 export type ColorScheme = 'light' | 'dark'
 
 const storageKey = 'site-color-scheme'
-const lightQuery = '(prefers-color-scheme: light)'
+const darkQuery = '(prefers-color-scheme: dark)'
 const listeners = new Set<() => void>()
 
 let memoryOverride: ColorScheme | undefined
@@ -48,7 +48,7 @@ function notify() {
 
 export function subscribeColorScheme(listener: () => void) {
   listeners.add(listener)
-  const media = typeof window !== 'undefined' ? window.matchMedia(lightQuery) : null
+  const media = typeof window !== 'undefined' ? window.matchMedia(darkQuery) : null
   media?.addEventListener('change', listener)
   const onStorage = (event: StorageEvent) => {
     if (event.key !== storageKey) return
@@ -67,12 +67,12 @@ export function subscribeColorScheme(listener: () => void) {
 export function getEffectiveColorScheme(): ColorScheme {
   ensureInitialized()
   if (memoryOverride) return memoryOverride
-  if (typeof window !== 'undefined' && window.matchMedia(lightQuery).matches) return 'light'
-  return 'dark'
+  if (typeof window !== 'undefined' && window.matchMedia(darkQuery).matches) return 'dark'
+  return 'light'
 }
 
 export function getServerColorScheme(): ColorScheme {
-  return 'dark'
+  return 'light'
 }
 
 export function toggleColorScheme() {

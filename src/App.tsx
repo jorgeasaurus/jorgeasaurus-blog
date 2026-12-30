@@ -3,15 +3,11 @@ import { Analytics } from '@vercel/analytics/react'
 import { Suspense } from 'react'
 import NotFound from './pages/NotFound.tsx'
 import RouteLoading from './components/RouteLoading.tsx'
-import ListingField from './components/ListingField.tsx'
 import SocialCard from './pages/SocialCard.tsx'
 import { About, Home, Post, Projects, Topics } from './routes.ts'
 
 // The pages, under whichever router renders them: the browser's (main.tsx)
-// or the build's, which writes each page's HTML (entry-server.tsx). The
-// drifting field lies behind every page of the site, held above its routes
-// so that it stays up from one page to the next. The social card is a
-// picture rather than a page of the site, and draws its own field.
+// or the build's, which writes each page's HTML (entry-server.tsx).
 function App() {
   return (
     <>
@@ -19,11 +15,9 @@ function App() {
         <Route path="/social-card" element={<SocialCard />} />
         <Route
           element={
-            <ListingField>
-              <Suspense fallback={<RouteLoading />}>
-                <Outlet />
-              </Suspense>
-            </ListingField>
+            <Suspense fallback={<RouteLoading />}>
+              <Outlet />
+            </Suspense>
           }
         >
           <Route path="/" element={<Home />} />

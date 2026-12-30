@@ -184,10 +184,9 @@ test('SEO-5: every other page points at the compressed site card', async () => {
   assert.match(read('../index.html'), new RegExp(`<meta property="og:image" content="${siteUrl}${siteCardImage.src}" />`, 'u'))
 })
 
-// The cards are the listing's field round the text, which sits on the page's
-// tone: most of a card is that tone (--deep-forest), and the field shows in
-// its full green (--sprout). A photograph has neither.
-test('SEO-5: every generated card is the field on the page\'s tone, not a photograph', async () => {
+// The cards are Swiss poster prints: crisp white paper (#ffffff) with bold
+// Forest Green (#165b37) typography and emblem. A photograph has neither.
+test('SEO-5: every generated card uses the crisp paper ground and forest green ink, not a photograph', async () => {
   const near = (pixel, [red, green, blue], tolerance) =>
     Math.abs(pixel[0] - red) <= tolerance && Math.abs(pixel[1] - green) <= tolerance && Math.abs(pixel[2] - blue) <= tolerance
   const files = [siteCardImage.src, ...posts.filter((post) => !post.socialImage).map((post) => postCardImage(post.slug).src)]
@@ -197,12 +196,12 @@ test('SEO-5: every generated card is the field on the page\'s tone, not a photog
     let ink = 0
     for (let index = 0; index < data.length; index += 3) {
       const pixel = data.subarray(index, index + 3)
-      if (near(pixel, [4, 8, 6], 6)) tone += 1
-      if (near(pixel, [157, 240, 182], 16)) ink += 1
+      if (near(pixel, [255, 255, 255], 6)) tone += 1
+      if (near(pixel, [22, 91, 55], 18)) ink += 1
     }
     const pixels = info.width * info.height
-    assert.ok(tone / pixels > 0.5, `${file}: ${(100 * tone / pixels).toFixed(1)}% on the page's tone`)
-    assert.ok(ink / pixels > 0.002, `${file}: ${(100 * ink / pixels).toFixed(2)}% in the field's green`)
+    assert.ok(tone / pixels > 0.5, `${file}: ${(100 * tone / pixels).toFixed(1)}% on the paper ground`)
+    assert.ok(ink / pixels > 0.01, `${file}: ${(100 * ink / pixels).toFixed(2)}% in forest green ink`)
   }
 })
 

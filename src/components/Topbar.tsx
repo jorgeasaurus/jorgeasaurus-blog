@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import SocialIcon from './SocialIcon'
-import { FieldButton } from './ListingField'
+import BrandMark from './BrandMark'
 import ThemeToggle from './ThemeToggle'
 import { topicsPath } from '../lib/postSearch.mjs'
 
@@ -166,7 +166,7 @@ export default function Topbar() {
       ref={navRef}
     >
       <Link to="/" className="brand-link" onClick={scrollListingToTop}>
-        <span className="brand-prompt" aria-hidden="true">&gt;</span>
+        <BrandMark className="brand-mark--nav" />
         <span className="brand-name">Jorgeasaurus</span>
       </Link>
       <button
@@ -207,7 +207,6 @@ export default function Topbar() {
       </div>
       <div className="topbar-controls">
         <ThemeToggle />
-        <FieldButton />
       </div>
     </nav>
   )
