@@ -1,0 +1,571 @@
+---
+title: "Allowlist VS Code MCP servers on managed devices with Intune"
+date: "2026-12-29"
+description: "Allowlist MCP servers in VS Code with Copilot managed settings and Intune Remediations, and check which agent harness enforces the list."
+tags: ["vscode", "intune", "powershell", "windows", "remediations"]
+---
+
+A developer can add a Model Context Protocol (MCP) server to VS Code in a few clicks. The server can run local code or reach a remote service with that developer's permissions. An extension allowlist does not stop it, and neither does an inventory of installed apps.
+
+VS Code can enforce an MCP server allowlist from policy. On managed Windows devices, Intune can deliver that policy as registry values. The catch is the registry path. VS Code reads two policy namespaces, and they do not cover the same agent sessions.
+
+Put the allowlist in the Copilot managed settings path, `HKLM\SOFTWARE\Policies\GitHubCopilot`. Use the VS Code device policy path, `HKLM\SOFTWARE\Policies\Microsoft\VSCode`, only when you accept its coverage limits. Deliver either one with Intune Remediations. Windows does not let imported ADMX templates write to `Software\Policies\Microsoft\VSCode`, and GitHub documents plain registry strings for the Copilot path.
+
+If you already manage the extension allowlist this way, read [Manage VS Code extensions with Intune Remediations](/manage-vs-code-extensions-with-intune-remediations) first. The script pattern here follows that post.
+
+## Pick the policy path that covers your harness
+
+VS Code documents three places to govern MCP servers in [Manage AI settings in enterprise environments](https://code.visualstudio.com/docs/enterprise/manage-ai-settings):
+
+- **Copilot enterprise-managed settings.** Keys `allowedMcpServers` and `deniedMcpServers`. GitHub can deliver them from a `.github-private` repository, from MDM, or from a file on disk.
+- **VS Code device policies.** Policies `ChatAllowedMcpServers`, `ChatDeniedMcpServers`, `ChatAllowManagedMcpServersOnly`, and `ChatMCP`.
+- **GitHub organization and enterprise settings.** The MCP registry URL and the registry-only access policy.
+
+The harness decides which of these a session enforces. A harness is the agent runtime that runs a chat session. Current VS Code builds offer the Copilot harness, the Local harness, Claude, and Codex. VS Code documents the Local harness as deprecated, with removal planned for February 2027.
+
+VS Code records how far each device policy reaches in Copilot harness sessions. In the VS Code 1.151.1 source file [`agentHostPolicySupport.ts`](https://github.com/microsoft/vscode/blob/1.151.1/src/vs/platform/agentHost/common/agentHostPolicySupport.ts), the MCP policies carry these notes:
+
+| Device policy | Copilot harness coverage | Source note |
+| --- | --- | --- |
+| `ChatMCP` | Partial | Independent runtime discovery does not consult VS Code MCP access. |
+| `ChatAllowedMcpServers` | Partial | Workbench server starts and client-forwarded servers are filtered. Runtime-discovered servers are not. |
+| `ChatDeniedMcpServers` | Partial | Same note as `ChatAllowedMcpServers`. |
+| `ChatAllowManagedMcpServersOnly` | Partial | Same note as `ChatAllowedMcpServers`. |
+| `McpGalleryServiceUrl` | Enforced | Governs gallery browsing and installation in the workbench. |
+
+The same file says that runtime-native managed setting enforcement still needs execution verification. Treat the managed settings path as the documented control for Copilot harness sessions, and confirm it on a test VM.
+
+Precedence matters when both paths set a list. VS Code documents that Copilot enterprise-managed settings take precedence over VS Code device policies for the same control, and that the values do not merge. Starting with VS Code 1.145, a managed allowlist also takes precedence over registry-only access for editor-managed servers. That override does not apply to servers owned by an Agent Host. A server in the registry that does not match the managed allowlist is blocked.
+
+GitHub marks the private registry policy as public preview. GitHub recommends the managed settings allowlist instead, because registry enforcement matches server names only, and users can rename servers.
+
+## Know the matcher rules before you write a list
+
+Each allowlist or denylist entry uses exactly one matcher:
+
+| Matcher | Matches | Notes |
+| --- | --- | --- |
+| `serverUrl` | A remote server URL | Supports `*` wildcards. Scheme and host are case-insensitive. The path is case-sensitive. A pattern with no path matches any path. |
+| `serverCommand` | A local server | The command and each argument must match exactly, in order. No wildcards. |
+| `serverName` | The configured server name | The user chooses this name. Use it only for convenience. |
+
+Other rules from the VS Code and GitHub references:
+
+- If the allowlist has command entries, a local server must match a command entry, not a name entry.
+- If the allowlist has URL entries, a remote server must match a URL entry, not a name entry.
+- Omit the allowlist to allow all servers, subject to the denylist.
+- Set the allowlist to `[]` to block all servers. GitHub notes that built-in default servers are excepted.
+- Deny entries win over allow entries.
+- Built-in first-party servers, such as the built-in GitHub MCP server, are exempt from `[]` and from `deniedMcpServers`.
+- User and workspace configuration cannot widen the allowlist or remove deny entries.
+- VS Code checks commands and URLs again after it resolves variables.
+
+Copilot connectors are remote MCP servers. If you set an allowlist and want connectors, add their URLs or the connector wildcard from [Configuring an MCP server allowlist for your enterprise](https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-mcp-usage/configure-enterprise-allowlist). The connector wildcard `https://api.github.com/copilot-connectors/api/v1/connectors/*/mcp` allows every current and future Copilot connector.
+
+This example allows the Microsoft Learn MCP server, the Playwright MCP server pinned to `0.0.88`, and Copilot connectors. It denies the Azure Data Explorer connector URL, which also matches the connector wildcard:
+
+```json
+[
+  { "serverUrl": "https://learn.microsoft.com/api/mcp" },
+  { "serverCommand": ["npx", "-y", "@playwright/mcp@0.0.88"] },
+  {
+    "serverUrl":
+      "https://api.github.com/copilot-connectors/api/v1/connectors/*/mcp"
+  }
+]
+```
+
+```json
+[
+  {
+    "serverUrl":
+      "https://api.github.com/copilot-connectors/api/v1/connectors/kusto/mcp"
+  }
+]
+```
+
+A command entry matches arguments exactly. `@playwright/mcp@0.0.88` matches only a configuration that also says `@playwright/mcp@0.0.88`. If a developer uses `@playwright/mcp@latest`, that server does not match the pinned entry. List each argument form you approve. The npm dist-tag `latest` for `@playwright/mcp` was `0.0.88` on December 29, 2026.
+
+## Deliver the policy with Intune Remediations
+
+VS Code documents imported ADMX templates as one way to set its policies in Intune. Windows limits where ingested ADMX policies can write. The [ADMX ingestion overview](https://learn.microsoft.com/en-us/windows/client-management/win32-and-centennial-app-policy-configuration) lists the allowed locations under `Software\Policies\Microsoft`, and `Software\Policies\Microsoft\VSCode` is not one of them. [Manage VS Code extensions with Intune Remediations](/manage-vs-code-extensions-with-intune-remediations) covers this limit for `AllowedExtensions`. The Copilot path, `SOFTWARE\Policies\GitHubCopilot`, sits outside `Software\Policies\Microsoft`. GitHub documents native MDM delivery as string values in that key, and it does not publish an ADMX template for it.
+
+Remediations write the registry values directly. Confirm the [Remediations prerequisites](https://learn.microsoft.com/en-us/intune/device-management/tools/deploy-remediations#prerequisites) first. Devices must be Microsoft Entra joined or hybrid joined, and users need a qualifying Windows license.
+
+Both scripts write machine-level values. Every VS Code user on the device gets the same list. Assign the package to device groups.
+
+By default, `$WriteVSCodeDevicePolicy` is `$false`. The scripts then write only `HKLM\SOFTWARE\Policies\GitHubCopilot`. That Copilot path applies to VS Code Stable, VS Code Insiders, Copilot CLI, and the GitHub Copilot app. Set `$WriteVSCodeDevicePolicy` to `$true` only when you also write the VS Code device policy path. `HKLM\SOFTWARE\Policies\Microsoft\VSCode` applies to VS Code Stable only. VS Code Insiders uses `HKLM\SOFTWARE\Policies\Microsoft\VSCodeInsiders`. macOS and Linux use different policy formats.
+
+The scripts share one configuration block. Keep it identical in both files.
+
+### Detection script
+
+Detection exits `0` when every managed value has the expected type and content. It exits `1` when remediation must run.
+
+```powershell
+#Requires -Version 5.1
+
+[CmdletBinding()]
+param()
+
+# Keep this block identical in the remediation script.
+$AllowedMcpServers = @(
+    [ordered]@{ serverUrl = 'https://learn.microsoft.com/api/mcp' }
+    [ordered]@{
+        serverCommand = @('npx', '-y', '@playwright/mcp@0.0.88')
+    }
+    [ordered]@{
+        serverUrl = 'https://api.github.com/copilot-connectors/' +
+            'api/v1/connectors/*/mcp'
+    }
+)
+$DeniedMcpServers = @(
+    [ordered]@{
+        serverUrl = 'https://api.github.com/copilot-connectors/' +
+            'api/v1/connectors/kusto/mcp'
+    }
+)
+# Optional VS Code device policy values. Leave $false unless you
+# reviewed the Copilot harness coverage limits.
+$WriteVSCodeDevicePolicy = $false
+
+function ConvertTo-McpPolicyJson {
+    param([object[]]$Entries)
+
+    $Valid = @('serverUrl', 'serverCommand', 'serverName')
+    foreach ($Entry in $Entries) {
+        $Keys = @($Entry.Keys)
+        if ($Keys.Count -ne 1 -or $Valid -cnotcontains $Keys[0]) {
+            throw 'Each entry needs exactly one matcher key.'
+        }
+        if ($Keys[0] -ceq 'serverCommand') {
+            $Command = @($Entry['serverCommand'])
+            if ($Command.Count -eq 0) {
+                throw 'serverCommand needs at least one string.'
+            }
+            foreach ($Part in $Command) {
+                if ($Part -isnot [string] -or $Part.Length -eq 0) {
+                    throw 'serverCommand items must be non-empty strings.'
+                }
+            }
+        }
+        else {
+            $Text = $Entry[$Keys[0]]
+            if ($Text -isnot [string] -or $Text.Length -eq 0) {
+                throw "$($Keys[0]) must be a non-empty string."
+            }
+        }
+    }
+
+    if ($Entries.Count -eq 0) {
+        return '[]'
+    }
+    return ConvertTo-Json -InputObject @($Entries) -Compress -Depth 5
+}
+
+function Get-ComparableJson {
+    param([string]$Json)
+
+    if ($null -eq $Json) {
+        throw 'JSON value is missing.'
+    }
+
+    $Trimmed = $Json.Trim()
+    if ($Trimmed -match '^\[\s*\]$') {
+        return '[]'
+    }
+    if ($Trimmed -notmatch '^\[[\s\S]*\]$') {
+        throw 'JSON value is not a JSON array.'
+    }
+
+    $Parsed = ConvertFrom-Json -InputObject $Trimmed -ErrorAction Stop
+    $Items = @($Parsed)
+    foreach ($Item in $Items) {
+        if ($null -eq $Item) {
+            throw 'JSON array contains a null entry.'
+        }
+        if ($Item -isnot [pscustomobject]) {
+            throw 'JSON array entries must be objects.'
+        }
+    }
+
+    if ($Items.Count -eq 0) {
+        return '[]'
+    }
+    if ($Items.Count -eq 1) {
+        $Body = ConvertTo-Json -InputObject $Items[0] -Compress -Depth 5
+        return "[$Body]"
+    }
+    return ConvertTo-Json -InputObject $Items -Compress -Depth 5
+}
+
+function Test-PolicyValue {
+    param(
+        [string]$Path,
+        [string]$Name,
+        [string]$ExpectedJson,
+        [Microsoft.Win32.RegistryValueKind]$ExpectedKind
+    )
+
+    if (-not (Test-Path -LiteralPath $Path)) {
+        return $false
+    }
+
+    try {
+        $Key = Get-Item -LiteralPath $Path -ErrorAction Stop
+        if ($Key.GetValueNames() -notcontains $Name) {
+            return $false
+        }
+        if ($Key.GetValueKind($Name) -ne $ExpectedKind) {
+            return $false
+        }
+
+        $Raw = Get-ItemPropertyValue -LiteralPath $Path -Name $Name `
+            -ErrorAction Stop
+        if ($ExpectedKind -eq
+            [Microsoft.Win32.RegistryValueKind]::MultiString) {
+            $Raw = [string]::Join([Environment]::NewLine, [string[]]$Raw)
+        }
+    }
+    catch {
+        Write-Output "MCP policy read failed: $($_.Exception.Message)"
+        exit 1
+    }
+
+    try {
+        return (Get-ComparableJson -Json $Raw) -ceq
+            (Get-ComparableJson -Json $ExpectedJson)
+    }
+    catch {
+        return $false
+    }
+}
+
+try {
+    $AllowedJson = ConvertTo-McpPolicyJson -Entries $AllowedMcpServers
+    $DeniedJson = ConvertTo-McpPolicyJson -Entries $DeniedMcpServers
+}
+catch {
+    Write-Output "MCP policy definition is invalid: $($_.Exception.Message)"
+    exit 1
+}
+
+$String = [Microsoft.Win32.RegistryValueKind]::String
+$Multi = [Microsoft.Win32.RegistryValueKind]::MultiString
+$CopilotPath = 'HKLM:\SOFTWARE\Policies\GitHubCopilot'
+$VSCodePath = 'HKLM:\SOFTWARE\Policies\Microsoft\VSCode'
+
+$Checks = @(
+    [pscustomobject]@{
+        Path = $CopilotPath
+        Name = 'allowedMcpServers'
+        Json = $AllowedJson
+        Kind = $String
+    }
+    [pscustomobject]@{
+        Path = $CopilotPath
+        Name = 'deniedMcpServers'
+        Json = $DeniedJson
+        Kind = $String
+    }
+)
+
+if ($WriteVSCodeDevicePolicy) {
+    $Checks += [pscustomobject]@{
+        Path = $VSCodePath
+        Name = 'ChatAllowedMcpServers'
+        Json = $AllowedJson
+        Kind = $Multi
+    }
+    $Checks += [pscustomobject]@{
+        Path = $VSCodePath
+        Name = 'ChatDeniedMcpServers'
+        Json = $DeniedJson
+        Kind = $Multi
+    }
+}
+
+$Drift = @()
+foreach ($Check in $Checks) {
+    $Ok = Test-PolicyValue -Path $Check.Path -Name $Check.Name `
+        -ExpectedJson $Check.Json -ExpectedKind $Check.Kind
+    if (-not $Ok) {
+        $Drift += "$($Check.Path)\$($Check.Name)"
+    }
+}
+
+if ($Drift.Count -gt 0) {
+    Write-Output "MCP policy drift: $($Drift -join '; ')"
+    exit 1
+}
+
+Write-Output 'MCP server policy values match the desired configuration.'
+exit 0
+```
+
+### Remediation script
+
+Remediation writes the Copilot managed settings as `REG_SZ`, which GitHub documents for native MDM delivery. If you enable the VS Code device policy values, it writes them as `REG_MULTI_SZ`. The VS Code ADMX file defines `ChatAllowedMcpServers` and `ChatDeniedMcpServers` as `multiText`, the same element type as `AllowedExtensions`.
+
+```powershell
+#Requires -Version 5.1
+
+[CmdletBinding()]
+param()
+
+# Keep this block identical in the detection script.
+$AllowedMcpServers = @(
+    [ordered]@{ serverUrl = 'https://learn.microsoft.com/api/mcp' }
+    [ordered]@{
+        serverCommand = @('npx', '-y', '@playwright/mcp@0.0.88')
+    }
+    [ordered]@{
+        serverUrl = 'https://api.github.com/copilot-connectors/' +
+            'api/v1/connectors/*/mcp'
+    }
+)
+$DeniedMcpServers = @(
+    [ordered]@{
+        serverUrl = 'https://api.github.com/copilot-connectors/' +
+            'api/v1/connectors/kusto/mcp'
+    }
+)
+# Optional VS Code device policy values. Leave $false unless you
+# reviewed the Copilot harness coverage limits.
+$WriteVSCodeDevicePolicy = $false
+
+function ConvertTo-McpPolicyJson {
+    param([object[]]$Entries)
+
+    $Valid = @('serverUrl', 'serverCommand', 'serverName')
+    foreach ($Entry in $Entries) {
+        $Keys = @($Entry.Keys)
+        if ($Keys.Count -ne 1 -or $Valid -cnotcontains $Keys[0]) {
+            throw 'Each entry needs exactly one matcher key.'
+        }
+        if ($Keys[0] -ceq 'serverCommand') {
+            $Command = @($Entry['serverCommand'])
+            if ($Command.Count -eq 0) {
+                throw 'serverCommand needs at least one string.'
+            }
+            foreach ($Part in $Command) {
+                if ($Part -isnot [string] -or $Part.Length -eq 0) {
+                    throw 'serverCommand items must be non-empty strings.'
+                }
+            }
+        }
+        else {
+            $Text = $Entry[$Keys[0]]
+            if ($Text -isnot [string] -or $Text.Length -eq 0) {
+                throw "$($Keys[0]) must be a non-empty string."
+            }
+        }
+    }
+
+    if ($Entries.Count -eq 0) {
+        return '[]'
+    }
+    return ConvertTo-Json -InputObject @($Entries) -Compress -Depth 5
+}
+
+function Get-ComparableJson {
+    param([string]$Json)
+
+    if ($null -eq $Json) {
+        throw 'JSON value is missing.'
+    }
+
+    $Trimmed = $Json.Trim()
+    if ($Trimmed -match '^\[\s*\]$') {
+        return '[]'
+    }
+    if ($Trimmed -notmatch '^\[[\s\S]*\]$') {
+        throw 'JSON value is not a JSON array.'
+    }
+
+    $Parsed = ConvertFrom-Json -InputObject $Trimmed -ErrorAction Stop
+    $Items = @($Parsed)
+    foreach ($Item in $Items) {
+        if ($null -eq $Item) {
+            throw 'JSON array contains a null entry.'
+        }
+        if ($Item -isnot [pscustomobject]) {
+            throw 'JSON array entries must be objects.'
+        }
+    }
+
+    if ($Items.Count -eq 0) {
+        return '[]'
+    }
+    if ($Items.Count -eq 1) {
+        $Body = ConvertTo-Json -InputObject $Items[0] -Compress -Depth 5
+        return "[$Body]"
+    }
+    return ConvertTo-Json -InputObject $Items -Compress -Depth 5
+}
+
+function Set-PolicyValue {
+    param(
+        [string]$Path,
+        [string]$Name,
+        [string]$Json,
+        [ValidateSet('String', 'MultiString')]
+        [string]$Type
+    )
+
+    if (-not (Test-Path -LiteralPath $Path)) {
+        $null = New-Item -Path $Path -Force -ErrorAction Stop
+    }
+
+    $Value = $Json
+    if ($Type -eq 'MultiString') {
+        $Value = [string[]]$Json
+    }
+
+    $null = New-ItemProperty -LiteralPath $Path -Name $Name `
+        -PropertyType $Type -Value $Value -Force -ErrorAction Stop
+
+    $Key = Get-Item -LiteralPath $Path -ErrorAction Stop
+    $Kind = $Key.GetValueKind($Name).ToString()
+    if ($Kind -ne $Type) {
+        throw "Read-back of $Name returned type '$Kind'."
+    }
+
+    $Raw = Get-ItemPropertyValue -LiteralPath $Path -Name $Name
+    if ($Type -eq 'MultiString') {
+        $Raw = [string]::Join([Environment]::NewLine, [string[]]$Raw)
+    }
+    if ((Get-ComparableJson -Json $Raw) -cne
+        (Get-ComparableJson -Json $Json)) {
+        throw "Read-back of $Name does not match the requested list."
+    }
+}
+
+try {
+    $AllowedJson = ConvertTo-McpPolicyJson -Entries $AllowedMcpServers
+    $DeniedJson = ConvertTo-McpPolicyJson -Entries $DeniedMcpServers
+
+    $CopilotPath = 'HKLM:\SOFTWARE\Policies\GitHubCopilot'
+    Set-PolicyValue -Path $CopilotPath -Name 'allowedMcpServers' `
+        -Json $AllowedJson -Type 'String'
+    Set-PolicyValue -Path $CopilotPath -Name 'deniedMcpServers' `
+        -Json $DeniedJson -Type 'String'
+
+    if ($WriteVSCodeDevicePolicy) {
+        $VSCodePath = 'HKLM:\SOFTWARE\Policies\Microsoft\VSCode'
+        Set-PolicyValue -Path $VSCodePath -Name 'ChatAllowedMcpServers' `
+            -Json $AllowedJson -Type 'MultiString'
+        Set-PolicyValue -Path $VSCodePath -Name 'ChatDeniedMcpServers' `
+            -Json $DeniedJson -Type 'MultiString'
+    }
+
+    Write-Output 'MCP server policy values were written and verified.'
+    exit 0
+}
+catch {
+    Write-Error "Failed to write MCP server policy: $($_.Exception.Message)"
+    exit 1
+}
+```
+
+The scripts compare normalized JSON. Entry order still counts as drift, so keep the order stable.
+
+With the sample denylist left as is, both scripts write `deniedMcpServers`. An empty denylist writes `[]`, which blocks nothing. If you do not want a denylist value, remove the denylist entry from `$Checks` in detection and the `deniedMcpServers` write in remediation.
+
+### Create the script package
+
+1. Save both scripts as UTF-8.
+2. In the Intune admin center, go to **Devices** > **Manage devices** > **Scripts and remediations**.
+3. Create a script package and upload both scripts.
+4. Set **Run this script using the logged-on credentials** to **No**.
+5. Set **Run script in 64-bit PowerShell** to **Yes**.
+6. Assign the package to a pilot device group on a daily schedule.
+
+SYSTEM can write `HKLM\SOFTWARE\Policies`. `HKLM\SOFTWARE\Policies` is shared between the 32-bit and 64-bit registry views.
+
+Make sure no other policy owns these values. Check server-managed Copilot settings, other Remediations, platform scripts, and Group Policy. GitHub documents that MDM-managed settings take precedence over server-managed settings. If several managed sources define `allowedMcpServers`, GitHub documents that the effective allowlist is the intersection. If several managed sources define `deniedMcpServers`, GitHub documents that the effective denylist is the union.
+
+## Check the result on a test VM
+
+Registry state and editor enforcement are separate checks. Run both.
+
+1. Wait for the scheduled Remediation run, or use the **Run remediation** device action, which Microsoft documents as preview.
+2. Read the registry values:
+
+```powershell
+$CopilotPath = 'HKLM:\SOFTWARE\Policies\GitHubCopilot'
+$Key = Get-Item -LiteralPath $CopilotPath -ErrorAction Stop
+foreach ($Name in 'allowedMcpServers', 'deniedMcpServers') {
+    [pscustomobject]@{
+        Name = $Name
+        Type = $Key.GetValueKind($Name).ToString()
+        Data = Get-ItemPropertyValue -LiteralPath $CopilotPath -Name $Name
+    }
+}
+```
+
+3. Confirm each type is `String` and each value parses as your list.
+4. Close every VS Code process, then open VS Code again.
+5. Run **Developer: Policy Diagnostics** from the Command Palette.
+6. Find `chat.mcp.allowedServers` and `chat.mcp.deniedServers` in the applied policy table. Check the policy source column.
+7. Start a session in the harness your developers use.
+8. Add an approved server and confirm that it starts.
+9. Add a server that is not on the list and confirm that VS Code blocks it.
+10. Add a denied server that also matches an allow entry and confirm that VS Code blocks it.
+
+GitHub documents that clients check for updated MDM policies hourly, and that **Developer: Sync Account Policy** forces a check in VS Code. Review the diagnostics report before you share it. It can contain account and session details.
+
+If the registry value exists but the diagnostics report does not list the policy, check the value type and the JSON. Look for policy parsing errors in the window log.
+
+In the Copilot harness, starting a server from **MCP: List Servers** before the first chat message fails with the error `Cannot start an MCP server before the session runtime has been created. Send a message first.`, which does not indicate a policy block, so send a message first.
+
+When the policy blocks a server, the Agent Host log (`agenthost.log`) and the server output show the following message, where `<server-name>` is the configured name of the server:
+
+```text
+MCP server "<server-name>" is blocked by the managed policy
+```
+
+On a test VM with VS Code 1.151.1, the Copilot harness ran the allowed server and blocked the unlisted server and the denied server. The deny entry took precedence over the matching allow wildcard. The built-in GitHub MCP server also ran.
+
+## Know what breaks
+
+- **Wrong registry path.** A correct list under `Software\Policies\Microsoft\VSCode` does not reach runtime-discovered servers in Copilot harness sessions, according to the VS Code coverage notes.
+- **Name matchers.** A user can rename a server. A name entry does not verify the command or the URL.
+- **Argument drift.** `npx -y @playwright/mcp@0.0.88` does not match `npx @playwright/mcp@0.0.88`. Include every argument.
+- **Missing connectors.** An allowlist without connector URLs blocks Copilot connectors.
+- **Claude and Codex.** Any Copilot managed setting disables the Claude and Codex harnesses by default unless `vscode.allowedHarnesses` is configured. VS Code 1.147 and later support that key. VS Code documents that Claude and Codex sessions run without Copilot managed permission, sandbox, MCP, and plugin controls.
+- **Custom agent profiles.** GitHub documents that these lists apply to servers in user and repository settings, not to servers defined in repository custom agent profiles.
+- **Local administrators.** A local administrator can change registry values. Remediations repair drift on the next run. They are not a tamper-proof boundary.
+- **Registry-only policy fetch failures.** VS Code documents that if no registry policy is cached and the first fetch fails, registry policy alone does not restrict MCP access. MDM-delivered values load from the device.
+- **Other editors and AI extensions.** Third-party AI extensions such as Cline and Continue, and other editors, ignore the GitHubCopilot and VSCode policies. Pair this allowlist with an extension allowlist.
+- **Command string matching.** `serverCommand` matches the command string, not the resolved binary path or signature. A user-writable PATH shim can satisfy a bare `npx`.
+
+For the detection side of unmanaged AI tooling, see [Intune software compliance for local AI agents](/intune-software-compliance-local-ai-agents).
+
+## Rollout checklist
+
+- [ ] Record the VS Code version on pilot devices. Use 1.145 or later, where VS Code documents managed allowlist precedence over registry-only access.
+- [ ] Inventory the MCP servers developers use, including local commands with exact arguments.
+- [ ] Choose matchers by URL or command. Use names only when identity does not matter.
+- [ ] Decide whether Copilot connectors stay available, and add their URLs if they do.
+- [ ] Plan for Claude and Codex. Any Copilot managed setting disables those harnesses unless you configure `vscode.allowedHarnesses` on VS Code 1.147 or later.
+- [ ] Keep the configuration block identical in detection and remediation.
+- [ ] Leave `$WriteVSCodeDevicePolicy` set to `$false` unless you reviewed the harness coverage limits.
+- [ ] Assign the package to a pilot device group.
+- [ ] Verify the registry type and content on a test VM.
+- [ ] Verify the policy source in **Developer: Policy Diagnostics**.
+- [ ] Test an approved server, an unlisted server, and a denied server in the harness your developers use.
+- [ ] Expand the assignment after the pilot shows the expected blocks.
+
+## References
+
+- [VS Code: Manage AI settings in enterprise environments](https://code.visualstudio.com/docs/enterprise/manage-ai-settings)
+- [VS Code: Enterprise policy deployment and reference](https://code.visualstudio.com/docs/enterprise/policies)
+- [VS Code: Agent Host policy support inventory](https://github.com/microsoft/vscode/blob/1.151.1/src/vs/platform/agentHost/common/agentHostPolicySupport.ts)
+- [GitHub: Enterprise managed settings reference](https://docs.github.com/en/copilot/reference/enterprise-administrators/enterprise-managed-settings)
+- [GitHub: Choosing how to deploy enterprise-managed settings](https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-enterprise/use-managed-settings/deploy-managed-settings)
+- [GitHub: Configuring an MCP server allowlist for your enterprise](https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-mcp-usage/configure-enterprise-allowlist)
+- [GitHub: MCP private registry enforcement](https://docs.github.com/en/copilot/reference/mcp-allowlist-enforcement)
+- [GitHub changelog: MCP allowlists in enterprise managed settings](https://github.blog/changelog/2026-08-06-mcp-allowlists-in-enterprise-managed-settings/)
+- [Windows: ADMX policy ingestion restrictions](https://learn.microsoft.com/en-us/windows/client-management/win32-and-centennial-app-policy-configuration)
+- [Microsoft Intune: Use Remediations](https://learn.microsoft.com/en-us/intune/device-management/tools/deploy-remediations)

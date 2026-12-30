@@ -110,6 +110,7 @@ test('posts group by year, newest year first, keeping their order', () => {
 })
 
 const categoryBySlug = {
+  'allowlist-vs-code-mcp-servers-with-intune': 'intune',
   'intune-software-compliance-local-ai-agents': 'intune',
   'powershell-7-7-what-to-test-before-you-upgrade': 'powershell',
   'export-bitlocker-keys-before-deleting-stale-entra-devices': 'intune',
