@@ -517,6 +517,16 @@ GitHub documents that clients check for updated MDM policies hourly, and that **
 
 If the registry value exists but the diagnostics report does not list the policy, check the value type and the JSON. Look for policy parsing errors in the window log.
 
+In the Copilot harness, starting a server from **MCP: List Servers** before the first chat message fails with the error `Cannot start an MCP server before the session runtime has been created. Send a message first.`, which does not indicate a policy block, so send a message first.
+
+When the policy blocks a server, the Agent Host log (`agenthost.log`) and the server output show the following message, where `<server-name>` is the configured name of the server:
+
+```text
+MCP server "<server-name>" is blocked by the managed policy
+```
+
+On a test VM with VS Code 1.151.1, the Copilot harness ran the allowed server and blocked the unlisted server and the denied server. The deny entry took precedence over the matching allow wildcard. The built-in GitHub MCP server also ran.
+
 ## Know what breaks
 
 - **Wrong registry path.** A correct list under `Software\Policies\Microsoft\VSCode` does not reach runtime-discovered servers in Copilot harness sessions, according to the VS Code coverage notes.
