@@ -15,8 +15,10 @@ import { topicBySlug } from '../lib/siteTopics'
 import type { Topic } from '../lib/topics.mjs'
 import posts from '../content/posts'
 import { siteName, siteTagline } from '../lib/pageMetadata.mjs'
+import { siteYear } from '../lib/siteYear'
 import PageShell from '../components/PageShell'
 import BrandMark from '../components/BrandMark'
+import { HeroFieldBackdrop } from '../components/ListingField'
 
 const allPosts = sortPostsByDate(posts)
 
@@ -41,11 +43,7 @@ export default function Home() {
   same sheet (the page is not remounted), so pressing one changes what is
   below the pills and never moves them. A hub names its topic under them.
   A search narrows the listing as it is typed; when it finds nothing, the
-  sheet says so and offers the way back. The drifting field lies behind the
-  listing, the home page and every hub alike. Above the sheet the site's name
-  is set on it, with the tagline under it, in the same place on each. On the
-  home page the name is the page's heading; on a hub the topic's own heading
-  under the pills is, and the name is a line of display type.
+  sheet says so and offers the way back.
 */
 function Listing({ topic }: { topic?: Topic }) {
   const listed = topic?.posts ?? allPosts
@@ -67,20 +65,23 @@ function Listing({ topic }: { topic?: Topic }) {
     <PageShell>
       <section className="content-area">
         <div className="listing-hero">
-          <div className="listing-hero__top">
-            {topic
-              ? <p className="listing-hero__name">{siteName}</p>
-              : <h1 className="listing-hero__name">{siteName}</h1>}
-            <BrandMark className="listing-hero__mark" />
-          </div>
-          <div className="listing-hero__stamp-row">
-            <span className="brand-pill">Field Notes</span>
-            <span className="listing-hero__dash" aria-hidden="true">&mdash;</span>
-            <p className="site-tagline">{siteTagline}</p>
-          </div>
-          <div className="listing-hero__meta" aria-hidden="true">
-            <span className="listing-hero__dept">Endpoint Systems Dept. &mdash; Microsoft MVP</span>
-            <span className="listing-hero__edition">{listed.length} {listed.length === 1 ? 'Note' : 'Notes'} / &copy; 2026</span>
+          <HeroFieldBackdrop />
+          <div className="listing-hero__inner">
+            <div className="listing-hero__top">
+              {topic
+                ? <p className="listing-hero__name">{siteName}</p>
+                : <h1 className="listing-hero__name">{siteName}</h1>}
+              <BrandMark className="listing-hero__mark" />
+            </div>
+            <div className="listing-hero__stamp-row">
+              <span className="brand-pill">Field Notes</span>
+              <span className="listing-hero__dash" aria-hidden="true">&mdash;</span>
+              <p className="site-tagline">{siteTagline}</p>
+            </div>
+            <div className="listing-hero__meta" aria-hidden="true">
+              <span className="listing-hero__dept">Endpoint Systems Dept. &mdash; Microsoft MVP</span>
+              <span className="listing-hero__edition">{listed.length} {listed.length === 1 ? 'Note' : 'Notes'} / &copy; {siteYear}</span>
+            </div>
           </div>
         </div>
         {!topic && <h2 className="visually-hidden">Posts</h2>}

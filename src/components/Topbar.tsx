@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } fr
 import { Link, useLocation } from 'react-router-dom'
 import SocialIcon from './SocialIcon'
 import BrandMark from './BrandMark'
+import { FieldButton } from './ListingField'
 import ThemeToggle from './ThemeToggle'
 import { topicsPath } from '../lib/postSearch.mjs'
 
@@ -207,6 +208,7 @@ export default function Topbar() {
       </div>
       <div className="topbar-controls">
         <ThemeToggle />
+        <FieldButton />
       </div>
     </nav>
   )

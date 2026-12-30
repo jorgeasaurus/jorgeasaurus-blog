@@ -150,6 +150,10 @@ function contrast(a, b) {
 }
 
 function cardHtml({ title, category }) {
+  const siteYear = posts.reduce((latest, post) => {
+    const year = Number.parseInt(post.date.slice(0, 4), 10)
+    return Number.isFinite(year) && year > latest ? year : latest
+  }, 2026)
   const brandMarkSvg = `<svg class="mark" viewBox="0 0 108 44" fill="none" aria-hidden="true">
   <rect x="2" y="2" width="104" height="40" rx="20" stroke="currentColor" stroke-width="3.5" />
   <path d="M 38 2 A 20 20 0 0 0 38 42" stroke="currentColor" stroke-width="3.5" />
@@ -163,7 +167,7 @@ function cardHtml({ title, category }) {
     <span class="pill">${escapeXml(category)}</span>
   </div>
   <h1>${escapeXml(title)}</h1>
-  <div class="foot"><span>Field Notes Dept.</span><span>&copy; 2026 / jorgeasaur.us</span></div>`
+  <div class="foot"><span>Field Notes Dept.</span><span>&copy; ${siteYear} / jorgeasaur.us</span></div>`
     : `<div class="brand-site">
     <h1>Jorgeasaurus</h1>
     ${brandMarkSvg}
@@ -173,7 +177,7 @@ function cardHtml({ title, category }) {
     <span class="dash">&mdash;</span>
     <p class="tagline">Learn. Build. Automate.</p>
   </div>
-  <div class="foot"><span>Endpoint Systems Dept.</span><span>&copy; 2026 / jorgeasaur.us</span></div>`
+  <div class="foot"><span>Endpoint Systems Dept.</span><span>&copy; ${siteYear} / jorgeasaur.us</span></div>`
 
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><style>

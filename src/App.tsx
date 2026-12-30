@@ -3,6 +3,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { Suspense } from 'react'
 import NotFound from './pages/NotFound.tsx'
 import RouteLoading from './components/RouteLoading.tsx'
+import ListingField from './components/ListingField.tsx'
 import SocialCard from './pages/SocialCard.tsx'
 import { About, Home, Post, Projects, Topics } from './routes.ts'
 
@@ -15,9 +16,11 @@ function App() {
         <Route path="/social-card" element={<SocialCard />} />
         <Route
           element={
-            <Suspense fallback={<RouteLoading />}>
-              <Outlet />
-            </Suspense>
+            <ListingField>
+              <Suspense fallback={<RouteLoading />}>
+                <Outlet />
+              </Suspense>
+            </ListingField>
           }
         >
           <Route path="/" element={<Home />} />

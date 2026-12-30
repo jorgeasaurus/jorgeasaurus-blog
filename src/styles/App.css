@@ -328,6 +328,8 @@
 }
 
 @media print {
+  .listing-field,
+  .listing-field__toggle,
   .theme-toggle {
     display: none;
   }
@@ -801,14 +803,36 @@ code {
   text-wrap: balance;
 }
 
-/* ── Home / Hub Poster Hero ── */
+/* ── Home / Hub Poster Hero with Contained Kinetic Dither Field ── */
 .listing-hero {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: var(--s-4) 0 var(--s-6);
+  border-bottom: 2.5px solid var(--forest);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.listing-field {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%);
+}
+
+:root[data-color-scheme='dark'] .listing-field {
+  opacity: 0.24;
+}
+
+.listing-hero__inner {
+  position: relative;
+  z-index: 1;
   display: grid;
   gap: var(--s-4);
   width: 100%;
-  margin: 0;
-  padding: var(--s-2) 0 var(--s-6);
-  border-bottom: 2.5px solid var(--forest);
 }
 
 .listing-hero__top {
@@ -823,15 +847,19 @@ code {
   max-width: 100%;
   margin: 0;
   color: var(--forest);
-  font-size: min(clamp(2.7rem, 1.15rem + 7.2vw, 5.75rem), 14.5vw);
+  font-size: min(clamp(2.65rem, 1.15rem + 7.2vw, 5.75rem), 14.5vw);
   font-weight: 700;
   line-height: 0.9;
   letter-spacing: -0.055em;
+  text-shadow:
+    0 0 12px var(--paper),
+    0 0 24px var(--paper);
 }
 
 .listing-hero__mark {
   height: clamp(2.1rem, 1.1rem + 3.4vw, 4.1rem);
   color: var(--forest);
+  filter: drop-shadow(0 0 10px var(--paper));
 }
 
 .listing-hero__stamp-row {
@@ -839,6 +867,10 @@ code {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
+}
+
+.listing-hero .brand-pill {
+  background: var(--paper);
 }
 
 .listing-hero__dash {
@@ -858,6 +890,9 @@ code {
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.25;
+  text-shadow:
+    0 0 10px var(--paper),
+    0 0 20px var(--paper);
 }
 
 .listing-hero__meta {
@@ -872,6 +907,9 @@ code {
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.25;
+  text-shadow:
+    0 0 10px var(--paper),
+    0 0 18px var(--paper);
 }
 
 .listing-hero__edition {
@@ -999,16 +1037,20 @@ code {
   outline-offset: 2px;
 }
 
-.theme-toggle {
+.theme-toggle,
+.listing-field__toggle {
   --control-foreground: var(--forest);
-  box-shadow: inset 0 0 0 1.5px var(--forest);
+  --control-glass: var(--well);
+  box-shadow: inset 0 0 0 1px var(--hairline);
   flex: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .theme-toggle.control:hover {
+  .theme-toggle.control:hover,
+  .listing-field__toggle.control:hover {
     --control-foreground: var(--forest-on-solid);
     background-color: var(--forest);
+    box-shadow: inset 0 0 0 1.5px var(--forest);
   }
 }
 
@@ -1333,12 +1375,12 @@ code {
 
 .category-pill {
   --control-foreground: var(--forest);
-  --control-glass: var(--paper);
+  --control-glass: var(--well);
   flex: none;
   text-decoration: none;
   max-width: 100%;
   padding-inline: 14px;
-  box-shadow: inset 0 0 0 1.5px var(--forest);
+  box-shadow: inset 0 0 0 1px var(--hairline);
   font-size: var(--fs-meta);
   font-weight: 700;
   letter-spacing: -0.015em;
@@ -2455,7 +2497,8 @@ code {
 
 .article-action {
   --control-foreground: var(--forest);
-  box-shadow: inset 0 0 0 1.5px var(--forest);
+  --control-glass: var(--well);
+  box-shadow: inset 0 0 0 1px var(--hairline);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -2514,7 +2557,8 @@ a.control {
 
 .youtube-links__link {
   --control-foreground: var(--forest);
-  box-shadow: inset 0 0 0 1.5px var(--forest);
+  --control-glass: var(--well);
+  box-shadow: inset 0 0 0 1px var(--hairline);
   font-weight: 700;
 }
 
@@ -3917,6 +3961,7 @@ a.control {
   .post-card-tags a,
   .article-action,
   .code-block__copy,
+  .listing-field__toggle,
   .theme-toggle,
   .reading-status,
   .site-tagline,
@@ -3930,6 +3975,7 @@ a.control {
 
   .category-pill,
   .article-action,
+  .listing-field__toggle,
   .theme-toggle {
     --control-foreground: var(--contrast-ink);
   }
@@ -3996,19 +4042,20 @@ a.control {
     min-height: 44px;
     margin-left: auto;
     padding: 0 16px;
-    border: 1.5px solid var(--forest);
+    border: 1px solid var(--hairline);
     border-radius: var(--radius-pill);
-    background: var(--paper);
+    background: var(--well);
     color: var(--forest);
     font: inherit;
     font-size: var(--fs-small);
     font-weight: 700;
     cursor: pointer;
-    transition: background-color var(--t-light) var(--ease-light), color var(--t-light) var(--ease-light);
+    transition: background-color var(--t-light) var(--ease-light), border-color var(--t-light) var(--ease-light), color var(--t-light) var(--ease-light);
   }
 
   .nav-toggle:hover,
   .nav-toggle[aria-expanded='true'] {
+    border-color: var(--forest);
     background: var(--forest);
     color: var(--forest-on-solid);
   }
@@ -4089,7 +4136,7 @@ a.control {
 
 @media (max-width: 720px) {
   .blog-shell {
-    --fixed-nav-gap: 18px;
+    --fixed-nav-gap: 14px;
     --fixed-nav-offset: 10px;
     --sheet-pad: 16px;
     padding-bottom: var(--s-5);
@@ -4107,8 +4154,11 @@ a.control {
   }
 
   .listing-hero {
-    gap: var(--s-3);
-    padding-bottom: var(--s-5);
+    padding: var(--s-2) 0 var(--s-4);
+  }
+
+  .listing-hero__inner {
+    gap: var(--s-2);
   }
 
   .listing-hero__mark {
@@ -4261,7 +4311,7 @@ a.control {
   }
 
   .post-card {
-    padding-block: var(--s-6) var(--s-5);
+    padding-block: var(--s-5);
   }
 
   .post-card-title {

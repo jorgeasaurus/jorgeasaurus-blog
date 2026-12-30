@@ -1,5 +1,6 @@
 import usePageMetadata from '../hooks/usePageMetadata'
 import BrandMark from '../components/BrandMark'
+import { siteYear } from '../lib/siteYear'
 
 /*
   The site's link-preview card as a page: pure white poster ground with bold
@@ -23,7 +24,7 @@ export default function SocialCard() {
         </div>
         <div className="social-card-foot" aria-hidden="true">
           <span>Endpoint Systems Dept.</span>
-          <span>&copy; 2026 / jorgeasaur.us</span>
+          <span>&copy; {siteYear} / jorgeasaur.us</span>
         </div>
       </section>
     </main>
