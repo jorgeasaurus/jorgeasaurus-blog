@@ -29,6 +29,9 @@ export default function PostCard({ post, minutes = 0 }: PostCardProps) {
     <article
       className={`post-card post-card--featured glass-panel ${image ? 'post-card--with-image' : 'post-card--text'}`}
     >
+      <div className="post-card__rail" aria-hidden="true">
+        <span className="brand-pill brand-pill--solid">Latest</span>
+      </div>
       <div className="post-card-body">
         <h3 className="post-card-title">
           <Link to={`/${post.slug}`} className="post-card-link">

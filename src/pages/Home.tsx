@@ -79,9 +79,8 @@ function Listing({ topic }: { topic?: Topic }) {
             <p className="site-tagline">{siteTagline}</p>
           </div>
           <div className="listing-hero__meta" aria-hidden="true">
-            <span>Endpoint Systems Dept.</span>
-            <span>Microsoft MVP</span>
-            <span>&copy; 2026 Jorgeasaurus</span>
+            <span className="listing-hero__dept">Endpoint Systems Dept. &mdash; Microsoft MVP</span>
+            <span className="listing-hero__edition">{listed.length} {listed.length === 1 ? 'Note' : 'Notes'} / &copy; 2026</span>
           </div>
         </div>
         {!topic && <h2 className="visually-hidden">Posts</h2>}
