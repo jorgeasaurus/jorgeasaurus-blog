@@ -8,10 +8,7 @@ import SocialCard from './pages/SocialCard.tsx'
 import { About, Home, Post, Projects, Topics } from './routes.ts'
 
 // The pages, under whichever router renders them: the browser's (main.tsx)
-// or the build's, which writes each page's HTML (entry-server.tsx). The
-// drifting field lies behind every page of the site, held above its routes
-// so that it stays up from one page to the next. The social card is a
-// picture rather than a page of the site, and draws its own field.
+// or the build's, which writes each page's HTML (entry-server.tsx).
 function App() {
   return (
     <>

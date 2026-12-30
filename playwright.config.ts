@@ -10,10 +10,9 @@ export default defineConfig({
     // (--wake-all) helpers that inherit stdio pipes and outlive the browser, so
     // Playwright's 'close' wait never resolves and workers hang after the last
     // test. Bundled Chromium does not start those helpers.
-    // The site is dark unless the reader's system asks for light; Playwright
-    // emulates light by default, so the suite reads the dark interface unless
-    // a test asks for light (tests/light-scheme.spec.ts).
-    colorScheme: 'dark',
+    // The site defaults to crisp archival white (#ffffff) regardless of OS
+    // color-scheme; dark mode is opted into explicitly via the topbar toggle.
+    colorScheme: 'light',
     trace: 'retain-on-failure',
   },
   webServer: [
