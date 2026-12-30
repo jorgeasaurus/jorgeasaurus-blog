@@ -170,6 +170,7 @@ export default function Topbar() {
         <BrandMark className="brand-mark--nav" />
         <span className="brand-name">Jorgeasaurus</span>
       </Link>
+      <FieldButton />
       <button
         className="nav-toggle"
         type="button"
@@ -208,7 +209,6 @@ export default function Topbar() {
       </div>
       <div className="topbar-controls">
         <ThemeToggle />
-        <FieldButton />
       </div>
     </nav>
   )

@@ -608,16 +608,8 @@
 .topbar-controls {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 6px;
   flex: none;
-}
-
-/* Keep primary links still when the listing pause control mounts or leaves. */
-@media (min-width: 768px) {
-  .topbar-controls {
-    min-width: calc(40px + 6px + 40px);
-  }
 }
 
 .topbar-controls:empty {
