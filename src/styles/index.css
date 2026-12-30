@@ -32,31 +32,11 @@
 }
 
 /*
-  Dark: inverted nocturnal Forest Green poster, chosen when the reader's
-  system prefers dark (unless overridden with data-color-scheme="light") or
-  explicitly enabled via the topbar toggle. The social card keeps its crisp
-  white & forest green published poster look in both schemes.
+  Dark: inverted nocturnal Forest Green poster, enabled only when the reader
+  explicitly toggles dark mode via the topbar switch (data-color-scheme="dark").
+  The site defaults to crisp pure white paper (#ffffff) regardless of OS scheme.
+  The social card keeps its crisp white & forest green published poster look.
 */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-color-scheme='light']):not(:has(.social-card-page)) {
-    --forest: #6ce59e;
-    --forest-deep: #a5f3c4;
-    --forest-ink: #6ce59e;
-    --forest-on-solid: #082014;
-    --ink: #f4fbf6;
-    --ink-1: #edf8f1;
-    --ink-2: #c5e3d1;
-    --ink-3: #95c5a9;
-    --ink-4: rgba(149, 197, 169, 0.55);
-    --sprout: #6ce59e;
-    --sprout-bright: #a5f3c4;
-    --deep-forest: #0a1f14;
-    --paper: #0a1f14;
-    --paper-subtle: #102d1e;
-    --scheme: dark;
-  }
-}
-
 :root[data-color-scheme='dark']:not(:has(.social-card-page)) {
   --forest: #6ce59e;
   --forest-deep: #a5f3c4;
