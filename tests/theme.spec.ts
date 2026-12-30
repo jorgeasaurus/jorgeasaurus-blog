@@ -107,7 +107,7 @@ test('primary navigation stays inside the pill from 901 to 1080px', async ({ pag
     const navBox = await nav.boundingBox()
     expect(navBox, `nav at ${width}`).not.toBeNull()
     // CRO-4: Start here and Topics sit beside the pages every visit uses.
-    expect(await nav.getByRole('link').allTextContents(), `links at ${width}`).toEqual(['>Jorgeasaurus', 'Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS'])
+    expect(await nav.getByRole('link').allTextContents(), `links at ${width}`).toEqual(['Jorgeasaurus', 'Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS'])
     for (const name of ['Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS']) {
       const link = nav.getByRole('link', { name, exact: true })
       await expect(link).toBeVisible()

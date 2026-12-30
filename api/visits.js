@@ -54,9 +54,10 @@ export async function POST(request) {
   }
 
   const userAgent = request.headers.get('user-agent') ?? ''
+  const isPreview = process.env.VERCEL_ENV === 'preview'
 
   try {
-    const count = isBotUserAgent(userAgent)
+    const count = isPreview || isBotUserAgent(userAgent)
       ? await getVisitCount(config)
       : await incrementVisitCount(config)
     return json({ count })

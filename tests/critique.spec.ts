@@ -124,7 +124,7 @@ test('the top bar holds the wordmark, five destinations and RSS just above 840px
   const navBox = await nav.boundingBox()
   expect(navBox).not.toBeNull()
   // CRO-4: Start here and Topics sit beside the pages every visit uses.
-  expect(await nav.getByRole('link').allTextContents()).toEqual(['>Jorgeasaurus', 'Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS'])
+  expect(await nav.getByRole('link').allTextContents()).toEqual(['Jorgeasaurus', 'Home', 'Start here', 'Topics', 'Projects', 'About', 'RSS'])
   await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(nav.locator('[aria-current="page"]')).toHaveCount(1)
   for (const name of ['GitHub', 'LinkedIn', 'YouTube']) {

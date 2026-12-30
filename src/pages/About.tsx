@@ -11,6 +11,7 @@ export default function About() {
       <article className="about-panel glass-panel">
         <div className="about-header">
           <div className="about-heading">
+            <span className="brand-pill">{person.credential}</span>
             <h1>{person.name}</h1>
             <p className="about-lede">{person.description}</p>
           </div>

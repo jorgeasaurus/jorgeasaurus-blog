@@ -1,34 +1,25 @@
-import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ControlButton } from './Controls'
 import { IconPause, IconPlay } from './Icons'
 import type { Motion } from '../lib/listingField'
 
 /*
-  The drifting field (src/lib/listingField.ts) behind every page of the site,
-  and the button that pauses and plays it (WCAG 2.2.2). The field is held
-  above the routes (App.tsx), so from one page to the next it stays up and
-  keeps drifting; the button is each page's own (FieldButton, in PageShell),
-  where it follows the navigation in the tab order. The built page carries
-  the field's element empty; the field's code is its own chunk, fetched once
-  the page has loaded and the browser is idle. The button comes with the
-  field. A phone-sized window skips the chunk.
-
-  The reader's choice is kept only where it differs from what the system
-  asks (still under reduced motion, moving otherwise), and it ends when the
-  system's setting changes, so a reader who later turns reduced motion on is
-  not held to an old "play".
+  Hero-contained drifting Bayer-dithered ASCII field and its WCAG 2.2.2
+  pause/play toggle in the top bar. ListingField provides the controller
+  context around a page that includes <HeroFieldBackdrop /> inside its poster
+  hero; on pages without a hero field, FieldButton renders nothing.
 */
 const motionKey = 'listing-field-motion'
 const reducedQuery = '(prefers-reduced-motion: reduce)'
 const compactQuery = '(max-width: 767px)'
 
-interface FieldControl {
+interface FieldPlayback {
   playing: boolean
   toggle: () => void
 }
 
-// The button's state once the field is up; null until then.
-const FieldContext = createContext<FieldControl | null>(null)
+const FieldStateContext = createContext<FieldPlayback | null>(null)
+const FieldHostContext = createContext<((node: HTMLDivElement | null) => void) | null>(null)
 
 function subscribeMedia(query: string, onChange: () => void) {
   const media = window.matchMedia(query)
@@ -46,14 +37,10 @@ function subscribeFieldGate(onChange: () => void) {
 
 const reducedNow = () => window.matchMedia(reducedQuery).matches
 const compactNow = () => window.matchMedia(compactQuery).matches
-// Skip the canvas on a phone-sized window. Reduced motion still draws a
-// still frame on a wide window, and the reader can play it.
 const fieldWantedNow = () => !compactNow()
-// The button is drawn only once the field is up and the page hydrated.
 const reducedInBuiltHtml = () => false
 const fieldWantedInBuiltHtml = () => false
 
-// Storage the browser blocks throws; the choice then lasts as long as the page.
 function storedMotion(): Motion {
   try {
     const value = localStorage.getItem(motionKey)
@@ -73,14 +60,17 @@ function storeMotion(motion: Motion) {
 }
 
 export default function ListingField({ children }: { children: ReactNode }) {
-  const host = useRef<HTMLDivElement>(null)
+  const [hostNode, setHostNode] = useState<HTMLDivElement | null>(null)
   const [field, setField] = useState<{ follow: (motion: Motion) => void }>()
   const [motion, setMotion] = useState<Motion>()
   const reduced = useSyncExternalStore(subscribeReduced, reducedNow, reducedInBuiltHtml)
   const wanted = useSyncExternalStore(subscribeFieldGate, fieldWantedNow, fieldWantedInBuiltHtml)
   const follow = useRef<(motion: Motion) => void>(undefined)
 
-  // A change in the system's setting is newer than the reader's choice.
+  const registerHost = useCallback((node: HTMLDivElement | null) => {
+    setHostNode(node)
+  }, [])
+
   useEffect(() => subscribeReduced(() => {
     storeMotion(undefined)
     setMotion(undefined)
@@ -88,21 +78,20 @@ export default function ListingField({ children }: { children: ReactNode }) {
   }), [])
 
   useEffect(() => {
-    if (!wanted) return
+    if (!wanted || !hostNode) return
     let unmount: (() => void) | undefined
     let left = false
     let idle = 0
     let timer = 0
     const mount = () => {
       void import('../lib/listingField').then(({ mountListingField }) => {
-        if (left || !host.current) return
-        // A kept choice the system now asks for anyway is no longer a choice.
+        if (left || !hostNode || !hostNode.isConnected) return
         let stored = storedMotion()
         if (stored && (stored === 'paused') === reducedNow()) {
           stored = undefined
           storeMotion(undefined)
         }
-        const mounted = mountListingField(host.current, stored)
+        const mounted = mountListingField(hostNode, stored)
         unmount = mounted.unmount
         follow.current = mounted.follow
         setMotion(stored)
@@ -110,8 +99,8 @@ export default function ListingField({ children }: { children: ReactNode }) {
       })
     }
     const whenIdle = () => {
-      if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(mount, { timeout: 2000 })
-      else timer = setTimeout(mount, 200)
+      if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(mount, { timeout: 1200 })
+      else timer = setTimeout(mount, 150)
     }
     if (document.readyState === 'complete') whenIdle()
     else window.addEventListener('load', whenIdle, { once: true })
@@ -124,44 +113,61 @@ export default function ListingField({ children }: { children: ReactNode }) {
       unmount?.()
       setField(undefined)
     }
-  }, [wanted])
+  }, [wanted, hostNode])
 
-  const active = wanted ? field : undefined
+  const activeField = wanted && hostNode ? field : undefined
   const systemPlays = !reduced
   const playing = motion ? motion === 'playing' : systemPlays
-  const toggle = () => {
-    const next = playing ? 'paused' : 'playing'
-    const chosen = (next === 'playing') === systemPlays ? undefined : next
-    storeMotion(chosen)
-    active?.follow(chosen)
-    setMotion(chosen)
-  }
+
+  const playback = useMemo<FieldPlayback | null>(() => {
+    if (!activeField) return null
+    return {
+      playing,
+      toggle: () => {
+        const next = playing ? 'paused' : 'playing'
+        const chosen = (next === 'playing') === systemPlays ? undefined : next
+        storeMotion(chosen)
+        activeField.follow(chosen)
+        setMotion(chosen)
+      },
+    }
+  }, [activeField, playing, systemPlays])
 
   return (
-    <>
-      <div ref={host} className="listing-field" aria-hidden="true" />
-      <FieldContext value={active ? { playing, toggle } : null}>{children}</FieldContext>
-    </>
+    <FieldHostContext value={registerHost}>
+      <FieldStateContext value={playback}>
+        {children}
+      </FieldStateContext>
+    </FieldHostContext>
   )
+}
+
+export function HeroFieldBackdrop() {
+  const registerHost = use(FieldHostContext)
+  const hostRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!registerHost) return
+    registerHost(hostRef.current)
+    return () => registerHost(null)
+  }, [registerHost])
+
+  if (!registerHost) return null
+  return <div ref={hostRef} className="listing-field" aria-hidden="true" />
 }
 
 const subscribeNever = () => () => {}
 
-/*
-  The field's button, on a page the field is up behind. The field can come
-  up while the page's own HTML is still being hydrated, and that HTML has no
-  button, so the button waits for the page to be hydrated.
-*/
 export function FieldButton() {
-  const field = use(FieldContext)
+  const playback = use(FieldStateContext)
   const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false)
-  if (!field || !hydrated) return null
+  if (!playback || !hydrated) return null
   return (
     <ControlButton
       className="listing-field__toggle"
-      icon={field.playing ? <IconPause /> : <IconPlay />}
-      aria-label={field.playing ? 'Pause background animation' : 'Play background animation'}
-      onClick={field.toggle}
+      icon={playback.playing ? <IconPause /> : <IconPlay />}
+      aria-label={playback.playing ? 'Pause background animation' : 'Play background animation'}
+      onClick={playback.toggle}
     />
   )
 }

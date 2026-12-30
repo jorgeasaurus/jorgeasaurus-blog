@@ -24,7 +24,7 @@ const pills = [
   ...categories.map(({ slug, label }) => ({ slug, label, to: topicPath(slug), count: topicBySlug.get(slug)?.posts.length ?? 0 })),
 ]
 
-const pressedTint = { '--control-tint': 'var(--sprout-bright)' } as CSSProperties
+const pressedTint = { '--control-tint': 'var(--forest-on-solid)' } as CSSProperties
 
 export const searchFieldId = 'post-search'
 

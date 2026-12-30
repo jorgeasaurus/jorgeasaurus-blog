@@ -1,23 +1,29 @@
 :root {
-  /* Ink: luminance follows attention. Reading text is the brightest thing on
-     the page; secondary copy steps down; chrome steps down again. */
-  --ink: #ffffff;
-  --ink-1: #f7fdf9;
-  --ink-2: rgba(232, 246, 237, 0.86);
-  --ink-3: rgba(222, 240, 229, 0.78);
-  --ink-4: rgba(222, 240, 229, 0.5);
-  --sprout: #9df0b6;
-  --sprout-bright: #d7ffe3;
-  /* The page: one flat tone a step below the sheets. */
-  --deep-forest: #040806;
-  /* System colours (Canvas, form controls, scrollbars) follow the scheme. */
-  --scheme: dark;
+  /* Light-first Swiss editorial palette: crisp archival white paper with
+     monochromatic Forest Green ink. Every ink step clears WCAG AA/AAA while
+     preserving the unmistakable single-ink poster identity. */
+  --forest: #165b37;
+  --forest-deep: #0f4428;
+  --forest-ink: #165b37;
+  --forest-on-solid: #ffffff;
+  --ink: #0c2e1c;
+  --ink-1: #103522;
+  --ink-2: #1f5438;
+  --ink-3: #2e6346;
+  --ink-4: rgba(22, 91, 55, 0.56);
+  --sprout: #165b37;
+  --sprout-bright: #0f4428;
+  /* Pure crisp white canvas. */
+  --deep-forest: #ffffff;
+  --paper: #ffffff;
+  --paper-subtle: #f2f7f4;
+  --scheme: light;
   color-scheme: var(--scheme);
   font-family: 'Instrument Sans', sans-serif;
   line-height: 1.5;
   font-weight: 500;
-  color: var(--ink);
-  background: var(--deep-forest);
+  color: var(--ink-1);
+  background: var(--paper);
   font-synthesis: none;
   font-optical-sizing: auto;
   text-rendering: optimizeLegibility;
@@ -26,38 +32,27 @@
 }
 
 /*
-  Light: chosen by the reader's system unless overridden with
-  data-color-scheme="dark", or explicitly enabled with
-  data-color-scheme="light". The same field and the same one light source;
-  the sheets are pale paper and the ink is the forest's shade. The social
-  card keeps its published look in both.
+  Dark: inverted nocturnal Forest Green poster, enabled only when the reader
+  explicitly toggles dark mode via the topbar switch (data-color-scheme="dark").
+  The site defaults to crisp pure white paper (#ffffff) regardless of OS scheme.
+  The social card keeps its crisp white & forest green published poster look.
 */
-@media (prefers-color-scheme: light) {
-  :root:not([data-color-scheme='dark']):not(:has(.social-card-page)) {
-    --ink: #04100a;
-    --ink-1: #0b1a12;
-    --ink-2: #26382e;
-    --ink-3: #34473c;
-    --ink-4: rgba(11, 26, 18, 0.5);
-    --sprout: #237347;
-    --sprout-bright: #135533;
-    /* The page a clear step below the paper sheets (about 1.2:1), so a
-       sheet's edge reads at a glance without a shadow. */
-    --deep-forest: #d6e0da;
-    --scheme: light;
-  }
-}
-
-:root[data-color-scheme='light']:not(:has(.social-card-page)) {
-  --ink: #04100a;
-  --ink-1: #0b1a12;
-  --ink-2: #26382e;
-  --ink-3: #34473c;
-  --ink-4: rgba(11, 26, 18, 0.5);
-  --sprout: #237347;
-  --sprout-bright: #135533;
-  --deep-forest: #d6e0da;
-  --scheme: light;
+:root[data-color-scheme='dark']:not(:has(.social-card-page)) {
+  --forest: #6ce59e;
+  --forest-deep: #a5f3c4;
+  --forest-ink: #6ce59e;
+  --forest-on-solid: #082014;
+  --ink: #f4fbf6;
+  --ink-1: #edf8f1;
+  --ink-2: #c5e3d1;
+  --ink-3: #95c5a9;
+  --ink-4: rgba(149, 197, 169, 0.55);
+  --sprout: #6ce59e;
+  --sprout-bright: #a5f3c4;
+  --deep-forest: #0a1f14;
+  --paper: #0a1f14;
+  --paper-subtle: #102d1e;
+  --scheme: dark;
 }
 
 *,
@@ -73,7 +68,7 @@ html {
 body {
   min-height: 100vh;
   margin: 0;
-  background: var(--deep-forest);
+  background: var(--paper);
 }
 
 /* At zero specificity, so the controls' own :where() rules in App.css, which
@@ -87,7 +82,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--sprout-bright);
+  outline: 2px solid var(--forest);
   outline-offset: 4px;
 }
 

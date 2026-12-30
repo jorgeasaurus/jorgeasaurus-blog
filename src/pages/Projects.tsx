@@ -214,7 +214,10 @@ export default function Projects() {
     <PageShell>
       <article className="projects-sheet glass-panel">
         <header className="projects-header">
-          <h1>Projects</h1>
+          <div className="projects-header__row">
+            <h1>Projects</h1>
+            <span className="brand-pill">Tools &amp; Open Source</span>
+          </div>
         </header>
         <section className="projects-section" aria-labelledby="live-projects">
           <h2 id="live-projects" className="projects-section__title">Live projects</h2>
