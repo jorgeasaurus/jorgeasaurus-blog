@@ -7,10 +7,11 @@
     "year": 2026
   },
   "/images/og/allowlist-vs-code-mcp-servers-with-intune.png": {
-    "settings": 2,
-    "field": "325939db0dbb1aaf",
+    "settings": 3,
+    "theme": "forest-swiss",
     "title": "Allowlist VS Code MCP servers on managed devices with Intune",
-    "category": "Intune"
+    "category": "Intune",
+    "year": 2026
   },
   "/images/og/are-you-even-good-enough-to-have-imposter-syndrome.png": {
     "settings": 3,
