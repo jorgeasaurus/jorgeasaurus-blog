@@ -85,7 +85,7 @@ export default function ListingField({ children }: { children: ReactNode }) {
     let timer = 0
     const mount = () => {
       void import('../lib/listingField').then(({ mountListingField }) => {
-        if (left || !hostNode) return
+        if (left || !hostNode || !hostNode.isConnected) return
         let stored = storedMotion()
         if (stored && (stored === 'paused') === reducedNow()) {
           stored = undefined

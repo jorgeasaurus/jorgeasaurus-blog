@@ -42,15 +42,19 @@ const MIN_CONTRAST = 4.5
 const ORIGIN = 'https://og-card.invalid'
 
 const posts = await loadPosts()
+const siteYear = posts.reduce((latest, post) => {
+  const year = Number.parseInt(post.date.slice(0, 4), 10)
+  return Number.isFinite(year) && year > latest ? year : latest
+}, 2026)
 
 // Each card to write, with the record that says what it is drawn from.
 const cards = [
-  { file: siteCardImage.src, record: { settings: SETTINGS, theme: 'forest-swiss' } },
+  { file: siteCardImage.src, record: { settings: SETTINGS, theme: 'forest-swiss', year: siteYear } },
   ...posts.filter((post) => !post.socialImage).map((post) => ({
     file: postCardImage(post.slug).src,
     title: post.title,
     category: categoryLabel(post.category),
-    record: { settings: SETTINGS, theme: 'forest-swiss', title: post.title, category: categoryLabel(post.category) },
+    record: { settings: SETTINGS, theme: 'forest-swiss', title: post.title, category: categoryLabel(post.category), year: siteYear },
   })),
 ]
 
@@ -150,10 +154,6 @@ function contrast(a, b) {
 }
 
 function cardHtml({ title, category }) {
-  const siteYear = posts.reduce((latest, post) => {
-    const year = Number.parseInt(post.date.slice(0, 4), 10)
-    return Number.isFinite(year) && year > latest ? year : latest
-  }, 2026)
   const brandMarkSvg = `<svg class="mark" viewBox="0 0 108 44" fill="none" aria-hidden="true">
   <rect x="2" y="2" width="104" height="40" rx="20" stroke="currentColor" stroke-width="3.5" />
   <path d="M 38 2 A 20 20 0 0 0 38 42" stroke="currentColor" stroke-width="3.5" />

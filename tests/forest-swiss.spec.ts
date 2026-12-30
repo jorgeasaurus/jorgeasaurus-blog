@@ -109,4 +109,17 @@ test('converged visual hierarchy: tonal idle pills, inverted Deep Forest code bl
       expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(1)
     }
   }
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/topics/remediations')
+  const headingFits = await page.locator('.topic-intro h1').evaluate((el) => el.scrollWidth - el.clientWidth)
+  expect(headingFits).toBeLessThanOrEqual(1)
+
+  await page.goto(postPath)
+  const footerDelta = await page.evaluate(() => {
+    const footer = document.querySelector('.site-footer')!.getBoundingClientRect()
+    const main = document.querySelector('.page-main')!.getBoundingClientRect()
+    return Math.abs(main.width - footer.width)
+  })
+  expect(footerDelta).toBeLessThanOrEqual(1)
 })

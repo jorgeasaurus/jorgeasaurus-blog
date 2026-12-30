@@ -12,6 +12,13 @@ import { fieldLook } from './fieldLook.mjs'
 export type Motion = 'playing' | 'paused' | undefined
 
 export function mountListingField(host: HTMLElement, motion: Motion) {
+  const surface = host.parentElement
+  if (!host.isConnected || !surface) {
+    return {
+      follow: () => {},
+      unmount: () => {},
+    }
+  }
   const look = () => ({ ...fieldLook.look, scale: cloudScale(host) })
   const field = background(host, {
     preset: drift,
@@ -48,7 +55,6 @@ export function mountListingField(host: HTMLElement, motion: Motion) {
     attributeFilter: ['data-color-scheme'],
   })
 
-  const surface = host.parentElement!
   const pass = (event: PointerEvent) => {
     if (!event.isTrusted) return
     const { clientX, clientY, pointerId, pointerType } = event
