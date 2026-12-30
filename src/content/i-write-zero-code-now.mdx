@@ -1,0 +1,94 @@
+---
+title: "I write zero code now"
+date: "2026-12-30"
+description: "AI agents need less steering and correction from me. I am more productive and write no code, and I am not sure how long an IT admin like me is still needed."
+tags: ["ai", "career", "it-admin", "automation"]
+---
+
+I write zero code now.
+
+I am a glorified project manager. I describe what I want, an agent builds it, and I review what comes back. I am more productive than I have ever been. I am also concerned about when I will not be needed anymore.
+
+## The steering keeps shrinking
+
+When I started working with agents, they needed constant correction. An agent would lose the thread, invent a Graph property, or fix one thing and break two others. I stayed close to the work because the work needed me.
+
+That distance keeps growing. The agent needs less steering and less correction from me than it did before. I give it a goal, and it works until the goal is met. Frontier agents have already run on their own for a long time. In one [Cursor experiment](https://cursor.com/blog/scaling-agents), hundreds of agents building a browser from scratch ran for close to a week. In an [OpenAI test](https://developers.openai.com/blog/run-long-horizon-tasks-with-codex/), Codex ran for about 25 hours without interruption.
+
+The speed of that change is what makes me nervous. The days when I am truly needed for the work feel numbered.
+
+## The tools are for us
+
+Everyone is building tools that make our work easier. Better editors, better terminals, better dashboards for Intune, better ways to review a pull request.
+
+Most of those tools assume a person in the middle. They show you the diff, the error, and the device status so that you can decide what to do next. Current trends suggest that we will not even need the tools, because the tools are aids for a human layer that is slowly evaporating.
+
+If the agent reads the logs, runs the tests, and checks the result itself, the dashboard built for my eyes has no reader.
+
+## The meat proxy
+
+A [meat proxy](https://www.cnet.com/tech/services-and-software/meat-proxy-ai-vocabulary-workplace-behavior/) is a person who passes along AI output without reading or checking it. With agents needing fewer corrections, that term describes a risk I take seriously.
+
+I approve pull requests that I did not write. I merge changes that an agent planned, built, and checked. I am the name on the change, and the agent did the work.
+
+I still review that work. I worry about becoming a meat proxy by accident, without ever deciding to stop checking. If an agent keeps returning good results, it gets easier to pass its next answer along to a user or to approve its next Intune change after a quick look.
+
+The output is real. The role feels different from the one I trained for.
+
+## What an admin's day looks like now
+
+Think about a normal week in endpoint management.
+
+A ticket asks why a compliance policy marks devices as noncompliant. An agent can pull the policy, read the device report, compare the settings, and write the fix.
+
+A new app needs packaging. An agent can write the install command, the detection rule, and the uninstall command, then test them on a test VM.
+
+A remediation script fails on a handful of devices. An agent can read the logs, find the pattern, and open a pull request.
+
+In each case, my part shrinks to three questions. Is this the right goal? Is this safe to deploy? Who answers for it if it breaks?
+
+## What the human layer still does
+
+This is my current view. I do not claim it lasts.
+
+Today, I still decide what "done" means. An agent can meet the goal it was given. Someone has to decide whether that goal was the right one, and whether "the script ran" is the same as "the devices are healthy."
+
+I still own the risk. A policy assigned to all devices can break a lot of machines at once. Someone has to judge the blast radius, pick the pilot group, and decide when a change waits for the next maintenance window.
+
+I still say no. An agent will happily do what you ask, including a change that nobody should push to production right before a long weekend. Someone has to refuse.
+
+I am still accountable. When a device breaks, the user calls a person. Change control asks a person. If a bad change pages someone at 2 AM, it pages a person. Nobody pages the agent. The company can hold a person responsible even when that person wrote none of the code.
+
+In [September I wrote](https://www.jorgeasaur.us/ai-will-take-the-repeatable-work) that accountability is not job security. I still believe that. A company can keep one person accountable and remove the rest of the team.
+
+## What changed since May
+
+In [May I wrote](https://www.jorgeasaur.us/ai-agents-changed-how-i-build-things) that the agent is part of the loop, but it is not driving. I am.
+
+I would not write that sentence the same way today. The agent drives more of the loop now. I set the destination and check the result.
+
+That is the part that worries me most. The less the agent needs correction, the less I practice the skills that let me correct it. If I stop reading the code, I slowly lose the ability to tell good code from bad code. Then my review becomes a formality. I could pass an agent's work along unchecked and only realize it after something breaks.
+
+## Where the next admin learns
+
+Entry-level workers are already dealing with this change, and I am concerned about them and about future generations.
+
+Help desk and junior admin roles have been common ways into IT. In those roles, you reset passwords, imaged machines, wrote your first PowerShell script, and sometimes broke a test device. Then you figured out why it broke and how to fix it. Much of that work was repetitive, and doing it taught you how the systems behave when something goes wrong.
+
+If agents do that work, how does the next admin build the judgment I described above? Deciding whether a change is safe, or telling a department no, depends on knowing what can go wrong.
+
+In their [August 2026 update](https://digitaleconomy.stanford.edu/news/canariesaug26/), Stanford Digital Economy Lab researchers used ADP payroll data and reported that as of June 2026, employment among workers ages 22 to 25 in highly AI-exposed occupations was about 19% below where it would have been if it had kept pace with similarly aged workers in less-exposed occupations. Experienced workers showed no comparable gap. They said this appears to come mainly from reduced hiring of young workers rather than increased separations.
+
+The researchers call these descriptive patterns and say their data cannot establish how much of the gap AI caused. This update also reports results across occupations, with no separate figure for help desk or junior admin jobs. Still, fewer first jobs would mean fewer places to learn.
+
+I do not know what happens to people starting careers now, or to the kids who will start after them. New admins may learn faster with an agent that explains a script or answers a question. I still wonder who will have enough hands-on experience to check that agent if they never did the junior work. If companies stop hiring juniors for the work itself, they would have to pay juniors to learn. I doubt every company would do that.
+
+## We have crossed into a new era
+
+I do not know what the end state looks like. I do know that we have crossed into a new era.
+
+Admins have heard this before. Scripting was supposed to replace us, and then the cloud. Both changed the job. Neither removed the need for someone who understood the systems. This time feels different to me, because the part being automated now includes the planning and the checking that I used to do by hand. I cannot tell you whether that difference changes the outcome.
+
+For now, I keep doing the parts that are still mine. I define done. I judge the blast radius. I say no when a change is not worth the risk. I put my name on the result.
+
+I also keep reading the code, even when I do not write it, so that I can still notice when the agent is wrong.
